@@ -24,7 +24,8 @@ afterEach(() => {
 
 /** The app, the relay and a pretend Claude API. The SDK in between is the real one. */
 async function connect(api: RequestListener, origin?: string) {
-  const app = await listen(relay(new Anthropic({ apiKey: 'test', baseURL: await listen(api), maxRetries: 0 })))
+  const baseURL = await listen(api)
+  const app = await listen(relay(() => new Anthropic({ apiKey: 'test', baseURL, maxRetries: 0 })))
   const real = fetch
   vi.stubGlobal('fetch', (path: string, init: RequestInit) =>
     path.startsWith('/api/claude') ? real(app + (path.slice('/api/claude'.length) || '/'), { ...init, headers: { origin: origin ?? app } }) : real(path, init))
@@ -91,6 +92,14 @@ describe('asking Claude', () => {
     vi.unstubAllGlobals()
     await connect(refuse(400, 'Your credit balance is too low to access the Anthropic API.'))
     await expect(ask(question)).rejects.toMatchObject({ message: 'Your credit balance is too low to access the Anthropic API.', setup: false })
+  })
+
+  test('a new key or sign-in counts at the next try, and then stays', async () => {
+    const keys = ['wrong', 'right']
+    const baseURL = await listen((req, res) => void res.writeHead(req.headers.authorization === 'Bearer right' ? 200 : 401).end('{}'))
+    const app = await listen(relay(() => new Anthropic({ apiKey: keys.shift()!, baseURL, maxRetries: 0 })))
+    const status = async () => (await fetch(`${app}/status`, { method: 'POST', headers: { origin: app } })).status
+    expect([await status(), await status(), await status()]).toEqual([401, 200, 200])
   })
 
   test('a refused, cut off or broken answer is not treated as an answer', async () => {
