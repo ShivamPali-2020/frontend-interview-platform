@@ -103,7 +103,13 @@ export async function addEpisodes(text: string) {
   }
   return rejected
 }
-export const updateEpisode = (id: number, changes: Partial<Omit<Episode, 'id'>>) => db.episodes.update(id, changes)
+/** Course videos get a row the first time you interact with them. */
+export const saveEpisode = (video: Pick<Episode, 'title' | 'url'>, changes: Partial<Omit<Episode, 'id'>>) =>
+  db.transaction('rw', db.episodes, async () => {
+    const saved = await db.episodes.get({ url: video.url })
+    if (saved) await db.episodes.update(saved.id, changes)
+    else await db.episodes.add({ done: false, revise: false, confidence: 0, notes: '', ...changes, title: video.title, url: video.url })
+  })
 export const deleteEpisode = (id: number) => db.episodes.delete(id)
 
 // Backup

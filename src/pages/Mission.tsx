@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import {
@@ -8,6 +9,7 @@ import {
 import { Editor } from '../Editor'
 import { missions, type Mission } from '../missions'
 import { run, type RunResult } from '../runner/run'
+import { hue, Scene } from '../Scene'
 
 export default function MissionPage() {
   const { slug } = useParams()
@@ -26,7 +28,7 @@ function Workspace({ mission }: { mission: Mission }) {
   const [doc, setDoc] = useState<{ code: string; version: number }>()
   const code = useRef('')
   const [running, setRunning] = useState(false)
-  const [result, setResult] = useState<RunResult>()
+  const [result, setResult] = useState<RunResult & { runId: number }>()
 
   useEffect(() => {
     let active = true
@@ -62,7 +64,7 @@ function Workspace({ mission }: { mission: Mission }) {
     const submitted = code.current
     const stage = progress.twistOpen ? 2 : 1
     const outcome = await run({ ...mission, code: submitted, stage })
-    setResult(outcome)
+    setResult({ ...outcome, runId: Date.now() })
     setRunning(false)
     await addAttempt({
       missionId: mission.slug,
@@ -75,7 +77,7 @@ function Workspace({ mission }: { mission: Mission }) {
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] lg:h-full lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div style={hue(mission.slug)} className="grid grid-cols-[minmax(0,1fr)] lg:h-full lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <section className="flex min-h-0 flex-col border-line lg:border-r">
         <div role="tablist" className="flex shrink-0 gap-5 border-b border-line px-5 text-sm">
           {TABS.map((name) => (
@@ -84,13 +86,14 @@ function Workspace({ mission }: { mission: Mission }) {
               role="tab"
               aria-selected={tab === name}
               onClick={() => setTab(name)}
-              className={`border-b-2 py-2.5 ${tab === name ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+              className={`relative py-3 ${tab === name ? 'text-ink' : 'text-muted hover:text-ink'}`}
             >
               {name}
+              {tab === name && <motion.span layoutId="tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" />}
             </button>
           ))}
         </div>
-        <div role="tabpanel" className="min-h-0 flex-1 px-5 py-6 lg:overflow-auto">
+        <motion.div key={tab} role="tabpanel" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="min-h-0 flex-1 px-5 py-6 lg:overflow-auto">
           {tab === 'Solve' && <SolvePanel mission={mission} twistOpen={progress.twistOpen} due={progress.due} />}
           {tab === 'Review' && <ReviewPanel mission={mission} attempts={attempts} onLoad={replace} />}
           {tab === 'Explanation' &&
@@ -107,14 +110,14 @@ function Workspace({ mission }: { mission: Mission }) {
                 </button>
               </div>
             ))}
-        </div>
+        </motion.div>
       </section>
 
       <section className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_60vh_auto] lg:grid-rows-[auto_minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex items-center gap-3 border-b border-line px-4 py-2 text-sm">
           <span className="mr-auto font-mono text-muted">solution.js</span>
           <button className="btn" onClick={() => replace(mission.starter)}>Reset</button>
-          <button className="btn-primary" onClick={submit} disabled={running}>{running ? 'Running…' : 'Run checks ⌘↵'}</button>
+          <motion.button whileTap={{ scale: 0.95 }} className="btn-primary" onClick={submit} disabled={running}>{running ? 'Running…' : 'Run checks ⌘↵'}</motion.button>
         </div>
         <Editor key={doc.version} value={doc.code} onChange={edit} onRun={submit} />
         <Results result={result} running={running} solved={progress.unlocked} />
@@ -123,11 +126,13 @@ function Workspace({ mission }: { mission: Mission }) {
   )
 }
 
-function Results({ result, running, solved }: { result?: RunResult; running: boolean; solved: boolean }) {
+function Results({ result, running, solved }: { result?: RunResult & { runId: number }; running: boolean; solved: boolean }) {
   const passed = result?.checks.filter((c) => c.pass).length ?? 0
   const allPassed = !!result && !result.error && passed === result.checks.length
   return (
-    <div className="min-h-40 overflow-auto border-t border-line bg-panel px-4 py-3 text-sm" aria-live="polite" aria-busy={running}>
+    <div className="relative min-h-40 overflow-auto border-t border-line bg-panel px-4 py-3 text-sm" aria-live="polite" aria-busy={running}>
+      {running && <span className="absolute inset-x-0 top-0 h-0.5 overflow-hidden"><span className="sweep block h-full animate-[sweep_1s_ease-in-out_infinite] bg-accent" /></span>}
+      {allPassed && !running && <Burst key={result.runId} />}
       {!result && <p className="text-muted">Run the checks to see how your code behaves. Your code saves as you type.</p>}
       {result && (
         <>
@@ -138,13 +143,20 @@ function Results({ result, running, solved }: { result?: RunResult; running: boo
           {result.error && <pre className="mb-2 font-mono whitespace-pre-wrap text-fail">{result.error}</pre>}
           <ul className="space-y-1.5">
             {result.checks.map((c, i) => (
-              <li key={i} className="grid grid-cols-[2.5rem_1fr]">
+              <motion.li
+                // A new run remounts the list, so the results animate again.
+                key={`${result.runId}-${i}`}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.05, type: 'spring', stiffness: 300, damping: 26 }}
+                className="grid grid-cols-[2.5rem_1fr]"
+              >
                 <span className={c.pass ? 'text-pass' : 'text-fail'}>{c.pass ? 'Pass' : 'Fail'}</span>
                 <span>
                   {c.hidden ? `Hidden check ${c.pass ? 'passed' : 'failed'}` : c.name}
                   {!c.hidden && c.error && <span className="mt-0.5 block font-mono text-xs text-muted">{c.error}</span>}
                 </span>
-              </li>
+              </motion.li>
             ))}
           </ul>
           {result.logs.length > 0 && (
@@ -159,20 +171,49 @@ function Results({ result, running, solved }: { result?: RunResult; running: boo
   )
 }
 
+function Burst() {
+  const calm = useReducedMotion()
+  if (calm) return null
+  return (
+    <span aria-hidden className="pointer-events-none fixed right-[29vw] bottom-[30vh] z-10">
+      {Array.from({ length: 28 }, (_, i) => {
+        const angle = (i / 28) * Math.PI * 2
+        const reach = 90 + ((i * 53) % 130)
+        return (
+          <motion.span
+            key={i}
+            className={`absolute block rounded-xs ${i % 3 ? 'bg-accent' : 'bg-ink'}`}
+            style={{ width: 5 + (i % 3) * 3, height: 5 + (i % 2) * 6 }}
+            initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
+            animate={{ x: Math.cos(angle) * reach, y: Math.sin(angle) * reach + 60, opacity: 0, rotate: 260 }}
+            transition={{ duration: 1.3, ease: [0.15, 0.7, 0.3, 1] }}
+          />
+        )
+      })}
+    </span>
+  )
+}
+
 function SolvePanel({ mission: m, twistOpen, due }: { mission: Mission; twistOpen: boolean; due: boolean }) {
   return (
     <article className="max-w-prose space-y-7 leading-relaxed">
       <header>
-        <p className="text-sm text-muted">{m.difficulty}, about {m.minutes} minutes</p>
-        <h1 className="mt-1 text-2xl font-medium tracking-tight">{m.title}</h1>
+        <div className="mb-5 rounded-2xl bg-accent/10"><Scene slug={m.slug} className="mx-auto h-32" /></div>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-balance">{m.title}</h1>
+        <p className="mt-2 text-sm text-muted">{m.difficulty}, about {m.minutes} minutes</p>
         {due && <p className="mt-2 text-sm text-accent">Revision: press Reset and solve it again from memory.</p>}
       </header>
       {twistOpen && (
-        <section className="reveal rounded-lg border border-accent/50 bg-panel p-4">
-          <h2 className="mb-2 font-medium text-accent">The twist</h2>
+        <motion.section
+          initial={{ opacity: 0, y: -16, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 180, damping: 16, delay: 0.2 }}
+          className="rounded-2xl border border-accent/50 bg-accent/10 p-5"
+        >
+          <h2 className="mb-2 font-display text-xl font-semibold text-accent">The twist</h2>
           <p className="mb-3"><Rich text={m.twist.story} /></p>
           <List items={m.twist.requirements} />
-        </section>
+        </motion.section>
       )}
       <div className="space-y-3">{m.story.map((p) => <p key={p}><Rich text={p} /></p>)}</div>
       <Section title="What is going wrong"><p><Rich text={m.problem} /></p></Section>

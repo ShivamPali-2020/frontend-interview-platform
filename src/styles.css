@@ -1,9 +1,11 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
 @theme {
   --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --color-canvas: #0a0a0b;
   --color-panel: #111113;
@@ -34,6 +36,31 @@
   @apply rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink placeholder:text-faint;
 }
 
-@keyframes reveal { from { opacity: 0; transform: translateY(8px); } }
-.reveal { animation: reveal 300ms ease-out; }
-@media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+/* Mission scenes. Each SVG part sets its own delay and travel distance. */
+@keyframes fly {
+  0% { transform: translate(0, 0); opacity: 0; }
+  8%, 45% { opacity: 1; }
+  55%, 100% { transform: translate(var(--x), var(--y)); opacity: 0; }
+}
+@keyframes blink {
+  0%, 100% { opacity: 0.16; }
+  6%, 34% { opacity: 1; }
+  60% { opacity: 0.16; }
+}
+@keyframes grow {
+  0% { transform: scaleX(0); }
+  60%, 90% { transform: scaleX(1); }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes expire { to { stroke-dashoffset: 1; } }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+.scene :is(.fly, .grow) { transform-box: fill-box; }
+.scene .fly { animation: fly 3s cubic-bezier(0.4, 0, 0.2, 1) infinite both; }
+.scene .blink { animation: blink var(--t, 3.6s) ease-out infinite both; }
+.scene .grow { animation: grow 3.6s cubic-bezier(0.3, 0, 0.2, 1) infinite both; transform-origin: left; }
+.scene .expire { stroke-dasharray: 1; stroke-dashoffset: 0; animation: expire 4s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *, .sweep { animation: none !important; }
+}

@@ -1,11 +1,12 @@
 # Design system
 
-A quiet, dark engineering workspace. Tokens live in `src/styles.css`; use them, not raw colours.
+A dark engineering workspace where motion shows how code behaves. Tokens live in `src/styles.css`; use them, not raw colours.
 
-- **Surfaces:** `canvas` → `panel` → `raised`. Hierarchy comes from this ladder and 1px `line` borders. No card shadows.
+- **Surfaces:** `canvas` → `panel` → `raised`, with 1px `line` borders. No card shadows.
 - **Text:** `ink` for content, `muted` for supporting text, `faint` for metadata.
-- **Accent:** amber, only for the primary action, focus, active tab and the twist. One accent per module; JavaScript is amber.
-- **Status:** `pass` and `fail` are always paired with a word or symbol, never colour alone.
-- **Type:** Geist Sans for prose, Geist Mono for code, case numbers and API names. Headings use tight tracking and medium weight.
-- **Layout:** missions are a numbered case log, not a card grid. The workspace is brief on the left, code and results on the right; it stacks on small screens.
-- **Motion:** only when something is revealed, such as a twist. Respect reduced motion.
+- **Colour:** each mission owns a hue. Wrap its UI in `hue(slug)` and every accent utility follows. Amber is the default.
+- **Status:** `pass` and `fail` are always paired with a word, never colour alone.
+- **Type:** Bricolage Grotesque for headings and stories, Geist Sans for text, Geist Mono for code.
+- **Missions:** illustrated cards. The scene shows the problem, never the solution.
+- **Workspace:** brief on the left, code and results on the right; stacks on small screens.
+- **Motion:** springs for things you move or trigger, loops only for scenes and the home event loop. Must have a purpose: explain, confirm or guide. Everything respects reduced motion, and long loops can be paused.

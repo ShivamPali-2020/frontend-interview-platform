@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { expect, test } from 'vitest'
 import {
   addAttempt, addEpisodes, exportData, getAttempts, getEpisodes, getRevisions, importData,
-  nextInterval, progressOf, rate, reveal, saveDraft, startOfDay, streak, type Attempt,
+  nextInterval, progressOf, rate, reveal, saveDraft, saveEpisode, startOfDay, streak, type Attempt,
 } from './db'
 
 const attempt = (over: Partial<Attempt> = {}): Attempt => ({
@@ -52,4 +52,13 @@ test('episodes, then export and import', async () => {
   expect(await getEpisodes()).toHaveLength(1)
   expect(await getAttempts('m')).toHaveLength(1)
   expect((await getRevisions())[0]?.intervalDays).toBe(1)
+})
+
+test('saving a course video updates one row and keeps earlier notes', async () => {
+  const video = { title: 'Closures', url: 'https://a.test/closures' }
+  await saveEpisode(video, { notes: 'scope travels with the function' })
+  await saveEpisode(video, { done: true })
+  const rows = (await getEpisodes()).filter((e) => e.url === video.url)
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({ done: true, notes: 'scope travels with the function' })
 })

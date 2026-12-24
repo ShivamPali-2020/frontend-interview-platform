@@ -1,8 +1,10 @@
 import { lazy, StrictMode, Suspense, useEffect, useState } from 'react'
+import { MotionConfig, motion } from 'motion/react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import { Episodes } from './pages/Episodes'
 import { Home } from './pages/Home'
+import { Loop } from './pages/Loop'
 import './styles.css'
 
 const Mission = lazy(() => import('./pages/Mission'))
@@ -10,9 +12,14 @@ const Mission = lazy(() => import('./pages/Mission'))
 // Asks the browser not to evict our data when disk space runs low.
 void navigator.storage?.persist?.()
 
-const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'text-ink' : 'text-muted hover:text-ink')
+const NAV = [
+  { to: '/', label: 'Missions' },
+  { to: '/episodes', label: 'Namaste JavaScript' },
+  { to: '/event-loop', label: 'Event loop' },
+]
 
 function App() {
+  const { pathname } = useLocation()
   const [error, setError] = useState('')
   useEffect(() => {
     const show = (event: PromiseRejectionEvent) => setError(String(event.reason?.message ?? event.reason))
@@ -22,13 +29,21 @@ function App() {
 
   return (
     <div className="flex min-h-full flex-col lg:h-full">
-      <header className="flex h-12 shrink-0 items-center gap-6 border-b border-line px-5 text-sm">
-        <Link to="/" className="flex items-center gap-2 font-medium tracking-tight">
+      <header className="flex h-14 shrink-0 items-center gap-4 overflow-x-auto border-b border-line px-5 text-sm">
+        <Link to="/" className="flex items-center gap-2 font-display text-base font-semibold tracking-tight max-sm:hidden">
           <span className="size-2.5 rounded-xs bg-accent" /> Casework
         </Link>
-        <nav className="flex gap-5">
-          <NavLink to="/" className={navClass}>Missions</NavLink>
-          <NavLink to="/episodes" className={navClass}>Namaste JavaScript</NavLink>
+        <nav className="flex gap-1">
+          {NAV.map(({ to, label }) => (
+            <NavLink key={to} to={to} className={({ isActive }) => `relative rounded-full px-3 py-1.5 whitespace-nowrap ${isActive ? 'text-ink' : 'text-muted hover:text-ink'}`}>
+              {({ isActive }) => (
+                <>
+                  {isActive && <motion.span layoutId="nav" className="absolute inset-0 rounded-full bg-raised" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                  <span className="relative">{label}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
         </nav>
       </header>
       {error && (
@@ -37,24 +52,29 @@ function App() {
           <button onClick={() => setError('')}>Dismiss</button>
         </p>
       )}
-      <main className="min-h-0 flex-1 lg:overflow-auto">
+      <motion.main layoutScroll className="min-h-0 flex-1 lg:overflow-auto">
         <Suspense fallback={<p className="p-6 text-muted">Opening workspace…</p>}>
+          <motion.div key={pathname} className="lg:h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/missions/:slug" element={<Mission />} />
             <Route path="/episodes" element={<Episodes />} />
+            <Route path="/event-loop" element={<Loop />} />
             <Route path="*" element={<p className="p-6 text-muted">Nothing here. <Link className="underline" to="/">Back to missions</Link></p>} />
           </Routes>
+          </motion.div>
         </Suspense>
-      </main>
+      </motion.main>
     </div>
   )
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </MotionConfig>
   </StrictMode>,
 )
