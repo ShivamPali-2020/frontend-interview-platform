@@ -6,7 +6,7 @@ import { check, type Connection } from '../ai/ask'
 import { providers, type Provider } from '../ai/config'
 import { interviewer, LEVELS, opening, TOPICS, type Setup } from '../ai/interview'
 import { Presence } from '../ai/Presence'
-import { Choice, Connect, nameOf, Problem, Thinking } from '../ai/ui'
+import { Connect, nameOf, Problem, Thinking } from '../ai/ui'
 import { canListen, useMic, useSpeaker, useVoices } from '../ai/voice'
 import { addInterview, getInterviews, type Interview } from '../db'
 import { hue } from '../Scene'
@@ -51,6 +51,7 @@ function Lobby({ past }: { past: Interview[] }) {
   // Until you choose one, the first service with a key.
   const provider = setup.provider ?? providers.find((p) => !problemOf(p)?.setup) ?? 'claude'
   const problem = problemOf(provider)
+  const choose = (provider: Provider) => change({ provider })
 
   async function start() {
     const id = await addInterview({ ...setup, provider, system: interviewer(setup, past), messages: [opening(setup.minutes)], startedAt: Date.now(), used: 0, code: '', cost: 0 })
@@ -70,7 +71,7 @@ function Lobby({ past }: { past: Interview[] }) {
             <Choice label="Level" options={keys(LEVELS)} value={setup.level} onChange={(level) => change({ level })} />
             <Choice label="Length" options={[15, 30, 45]} show={(n) => `${n} minutes`} value={setup.minutes} onChange={(minutes) => change({ minutes })} />
             <div className="space-y-2">
-              <Choice label="Interviewer" options={providers} show={nameOf} value={provider} onChange={(provider) => change({ provider })} />
+              <Choice label="Interviewer" options={providers} show={nameOf} value={provider} onChange={choose} />
               {provider === 'gemini' && !problem?.setup && <p className="text-sm text-faint sm:ml-[5.75rem]">Without billing it is free up to a limit, and Google may use what you say to improve its products.</p>}
             </div>
             <Choice label="Answer" options={canListen ? ['By voice', 'By typing'] : ['By typing']} value={setup.byVoice ? 'By voice' : 'By typing'} onChange={(by) => change({ byVoice: by === 'By voice' })} />
@@ -81,9 +82,28 @@ function Lobby({ past }: { past: Interview[] }) {
           {!connections[provider] && <Thinking label="Looking for your key" />}
           {problem && !problem.setup && <Problem error={problem} onRetry={connect} />}
         </div>
-        {problem?.setup ? <Connect problem={problem.message} provider={provider} onRetry={connect} /> : <Sample topic={setup.topic} />}
+        {/* As long as no key works, the panel offers all of them. */}
+        {problem?.setup ? <Connect problem={problem.message} provider={provider} onChoose={Object.values(connections).includes('ready') ? undefined : choose} onRetry={connect} /> : <Sample topic={setup.topic} />}
       </div>
       {past.length > 0 && <Past interviews={past.toReversed()} />}
+    </div>
+  )
+}
+
+type ChoiceProps<T> = { label: string; options: T[]; value: T; show?: (option: T) => string; onChange: (option: T) => void }
+
+function Choice<T extends string | number>({ label, options, value, show = String, onChange }: ChoiceProps<T>) {
+  return (
+    <div role="group" aria-label={label} className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-center">
+      <span className="text-muted">{label}</span>
+      <div className="flex flex-wrap gap-1">
+        {options.map((option) => (
+          <button key={option} aria-pressed={option === value} onClick={() => onChange(option)} className={`relative rounded-full px-3.5 py-1.5 ${option === value ? 'font-medium text-canvas' : 'text-muted hover:text-ink'}`}>
+            {option === value && <motion.span layoutId={label} className="absolute inset-0 rounded-full bg-accent" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+            <span className="relative">{show(option)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
