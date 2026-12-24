@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
+import { beforeAll, describe, expect, test, vi } from 'vitest'
 import { lessons, loadLab, parts } from '.'
 import { docs as docSections } from './docs'
 import { missions } from '../missions'
 import { assignments } from '../react-lab'
 import { check, compile, show } from '../react-lab/sandbox'
+import { stopTimers } from '../react-lab/stop-timers'
 
 beforeAll(() => {
   // Broken examples ignore promises and log warnings on purpose.
   process.removeAllListeners('unhandledRejection').on('unhandledRejection', () => {})
   console.error = console.warn = console.log = () => {}
 })
-
-afterEach(() => void vi.useRealTimers())
+stopTimers()
 
 test('chapters are in order and their data fits together', () => {
   expect(lessons.map((l) => l.order)).toEqual(lessons.map((_, i) => i + 1))

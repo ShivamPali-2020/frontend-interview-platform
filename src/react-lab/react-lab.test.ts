@@ -2,12 +2,14 @@
 import { beforeAll, describe, expect, test } from 'vitest'
 import { assignments } from '.'
 import { check } from './sandbox'
+import { stopTimers } from './stop-timers'
 
 beforeAll(() => {
   // Unfinished code ignores promises and logs warnings. Neither is a failure of the platform.
   process.removeAllListeners('unhandledRejection').on('unhandledRejection', () => {})
   console.error = () => {}
 })
+stopTimers()
 
 test('order is unique and locked files exist', () => {
   expect(assignments.map((a) => a.order)).toEqual(assignments.map((_, i) => i + 1))
