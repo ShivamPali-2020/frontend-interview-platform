@@ -11,5 +11,5 @@ A dark engineering workspace where motion shows how code behaves. Tokens live in
 - **Workspace:** brief on the left, code and results on the right; stacks on small screens. The React Lab adds file tabs and a white live preview, because practice apps bring their own styles.
 - **React story:** three tabs, Learn, Practise and Interview, with the lab or the official docs beside them. Each part owns a hue (`part-1` to `part-6`). Moving pictures are data: steps, tree, timeline or folders (`src/learn/visuals.tsx`). Lesson code has almost no class names, because `demo.css` styles plain elements.
 - **Mock interview:** the call on the left, the shared editor on the right. Moving bars and a word show whose turn it is (`src/ai/Presence.tsx`). The last question is large, earlier ones step back. Each topic owns a hue.
-- **Text from Claude:** laid out like a lesson, with an accent line on its left where it follows your own work.
+- **Text from an AI:** laid out like a lesson, with an accent line on its left where it follows your own work.
 - **Motion:** springs for things you move or trigger, loops only for scenes and the home event loop. Must have a purpose: explain, confirm or guide. Everything respects reduced motion, and long loops can be paused.

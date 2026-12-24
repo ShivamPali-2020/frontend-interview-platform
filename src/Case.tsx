@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Ask } from './ai/Claude'
 import { reviewQuestion } from './ai/prompts'
+import { Ask } from './ai/ui'
 import {
   addAttempt, getAttempts, getDraft, getRevisions, isStagePass, progressOf, rate, reveal, saveDraft, saveReview,
   type Attempt, type Rating,
@@ -249,7 +249,7 @@ function ReviewPanel({ item, attempts, review, onLoad }: { item: Case; attempts:
 
   return (
     <div className="space-y-4">
-      <p className="max-w-prose text-muted">Claude explains what could be better in a run, and why. The changes are up to you. Without a key, copy the prompt and paste it into any assistant.</p>
+      <p className="max-w-prose text-muted">The AI explains what could be better in a run, and why. The changes are up to you. Without a key, copy the prompt and paste it into any assistant.</p>
       <ul className="border-t border-line text-sm">
         {attempts.toReversed().map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3">

@@ -28,7 +28,7 @@ export function parseTeaching(markdown: string): Teaching {
   }
 }
 
-/** Reads an answer from Claude, also while it is still being written. It may use headings, other bullets, and lists without an empty line before them. */
+/** Reads an answer from the AI, also while it is still being written. It may use headings, other bullets, and lists without an empty line before them. */
 export function parseAnswer(text: string) {
   const tidy = (part: string) =>
     part

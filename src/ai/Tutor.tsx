@@ -3,42 +3,42 @@ import { useEffect, useRef, useState } from 'react'
 import type { Lesson } from '../learn'
 import type { Example } from '../learn/teaching'
 import { useAsk } from './ask'
-import { Problem, Thinking, Written } from './Claude'
 import type { Message } from './config'
 import { spoken } from './interview'
 import { tutorQuestion } from './prompts'
+import { Problem, Thinking, Written } from './ui'
 
 const STARTERS = ['Explain the main idea in simpler words', 'Where would I need this at work?', 'Quiz me on this chapter']
 
 /** Questions about a chapter. The conversation lasts as long as the page is open. */
 export function Tutor({ lesson, open, onRun }: { lesson: Lesson; open?: Example; onRun: (example: Example) => void }) {
-  const claude = useAsk()
+  const ai = useAsk()
   const [history, setHistory] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const bottom = useRef<HTMLDivElement>(null)
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: 'nearest' })
-  }, [history.length, claude.text])
+  }, [history.length, ai.text])
 
   async function reply(next: Message[]) {
     setHistory(next)
-    const answer = await claude.run(tutorQuestion(lesson, next))
+    const answer = await ai.run(tutorQuestion(lesson, next))
     if (answer) setHistory([...next, { role: 'assistant', content: answer.content }])
   }
 
   function send(text: string) {
-    if (!text.trim() || claude.busy) return
+    if (!text.trim() || ai.busy) return
     setDraft('')
     void reply([...history, { role: 'user', content: text.trim() }])
   }
 
   return (
     <section aria-label="Tutor" className="flex min-h-0 flex-1 flex-col max-lg:min-h-[75vh]">
-      <div className="min-h-0 flex-1 space-y-6 overflow-auto px-5 py-6 leading-relaxed" aria-live="polite" aria-busy={claude.busy}>
+      <div className="min-h-0 flex-1 space-y-6 overflow-auto px-5 py-6 leading-relaxed" aria-live="polite" aria-busy={ai.busy}>
         {history.length === 0 && (
           <div className="flex h-full flex-col items-start justify-end gap-2">
             <p className="font-display text-xl font-semibold">What is still unclear?</p>
-            <p className="mb-3 max-w-prose text-muted">Claude has read this chapter. It answers with your own key.</p>
+            <p className="mb-3 max-w-prose text-muted">The tutor has read this chapter. It answers with your own key.</p>
             {STARTERS.map((text) => <button key={text} className="btn" onClick={() => send(text)}>{text}</button>)}
           </div>
         )}
@@ -49,8 +49,8 @@ export function Tutor({ lesson, open, onRun }: { lesson: Lesson; open?: Example;
               : <Written text={spoken(message)} open={open} onRun={onRun} />}
           </motion.div>
         ))}
-        {claude.busy && (claude.text ? <Written text={claude.text} /> : <Thinking />)}
-        {claude.error && <Problem error={claude.error} onRetry={() => reply(history)} />}
+        {ai.busy && (ai.text ? <Written text={ai.text} /> : <Thinking />)}
+        {ai.error && <Problem error={ai.error} onRetry={() => reply(history)} />}
         <div ref={bottom} />
       </div>
       <form
@@ -73,7 +73,7 @@ export function Tutor({ lesson, open, onRun }: { lesson: Lesson; open?: Example;
             send(draft)
           }}
         />
-        {claude.busy ? <button type="button" className="btn" onClick={claude.stop}>Stop</button> : <button className="btn-primary" disabled={!draft.trim()}>Ask</button>}
+        {ai.busy ? <button type="button" className="btn" onClick={ai.stop}>Stop</button> : <button className="btn-primary" disabled={!draft.trim()}>Ask</button>}
       </form>
     </section>
   )

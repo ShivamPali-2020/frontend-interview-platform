@@ -3,7 +3,7 @@ import type { Message } from './ai/config'
 import type { Report, Setup } from './ai/interview'
 
 export type Draft = { missionId: string; code: string }
-/** `review` is what Claude wrote about it. */
+/** `review` is what the AI wrote about it. */
 export type Attempt = { id: number; missionId: string; code: string; stage: 1 | 2; passed: number; total: number; at: number; review?: string }
 export type Revision = { missionId: string; intervalDays: number; dueAt: number }
 export type Episode = {
@@ -16,7 +16,7 @@ export type Episode = {
   notes: string
 }
 export type LessonProgress = { slug: string; learned?: boolean; prediction?: number; fixOpen?: boolean; doneAt?: number }
-/** One interview question from the React story. `known` is your own verdict, `feedback` is what Claude wrote about your answer. */
+/** One interview question from the React story. `known` is your own verdict, `feedback` is what the AI wrote about your answer. */
 export type Answer = { question: string; text?: string; known?: boolean; feedback?: string }
 /** A page of the official documentation that you marked as read. */
 export type ReadDoc = { path: string; readAt: number }

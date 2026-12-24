@@ -8,7 +8,7 @@ const CodeBlock = lazy(() => import('../Editor').then((m) => ({ default: m.CodeB
 
 type BlocksProps = { items: Block[]; visual?: Visual; open?: Example; onRun?: (example: Example) => void }
 
-/** Text as it appears in lessons and in answers from Claude. */
+/** Text as it appears in lessons and in answers from the AI. */
 export function Blocks({ items, visual, open, onRun }: BlocksProps) {
   return (
     <div className="space-y-4">

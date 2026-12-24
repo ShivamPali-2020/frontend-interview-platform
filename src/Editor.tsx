@@ -83,6 +83,6 @@ export function CodeBlock({ code }: { code: string }) {
     }
   }, [code])
   const className = 'casework overflow-x-auto p-4 font-mono text-[13px] leading-relaxed whitespace-pre'
-  // Monaco escapes the code. That matters, because Claude writes some of it.
+  // Monaco escapes the code. That matters, because an AI writes some of it.
   return html ? <div className={className} dangerouslySetInnerHTML={{ __html: html }} /> : <pre className={className}>{code}</pre>
 }

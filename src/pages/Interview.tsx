@@ -3,10 +3,10 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAsk } from '../ai/ask'
-import { price, Problem, Thinking } from '../ai/Claude'
 import type { Message } from '../ai/config'
 import { material, reportQuestion, SCORES, turns, withAnswer, type Report } from '../ai/interview'
 import { Presence } from '../ai/Presence'
+import { price, Problem, Thinking } from '../ai/ui'
 import { useMic, useSpeaker } from '../ai/voice'
 import { Code, List, Rich } from '../Case'
 import { deleteInterview, getInterview, saveInterview, type Interview } from '../db'
@@ -25,7 +25,7 @@ export default function InterviewPage() {
   )
 }
 
-/** Runs once when the page opens. In development React mounts twice, and a second question to Claude would cost money. */
+/** Runs once when the page opens. In development React mounts twice, and a second question would cost money. */
 function useOnOpen(start: () => void) {
   useEffect(() => {
     const timer = setTimeout(start)
@@ -35,12 +35,12 @@ function useOnOpen(start: () => void) {
 }
 
 function Room({ interview }: { interview: Interview }) {
-  const { id, topic, level, minutes, byVoice, voice, accent, messages, cost } = interview
+  const { id, provider, topic, level, minutes, byVoice, voice, accent, system, messages, cost } = interview
   const navigate = useNavigate()
   // As if the call had begun `used` milliseconds ago.
   const [start] = useState(() => Date.now() - interview.used)
   const [draft, setDraft] = useState('')
-  const claude = useAsk()
+  const ai = useAsk()
   const mic = useMic(accent, setDraft)
   const speaker = useSpeaker(voice, () => draft || mic.start())
   const answered = messages.at(-1)!.role === 'user'
@@ -48,7 +48,7 @@ function Room({ interview }: { interview: Interview }) {
 
   async function reply(history: Message[]) {
     speaker.hush()
-    const answer = await claude.run({ task: 'interview', system: interview.system, messages: history }, (text) => byVoice && speaker.say(text, false))
+    const answer = await ai.run({ provider, task: 'interview', system, messages: history }, (text) => byVoice && speaker.say(text, false))
     if (!answer) return speaker.hush()
     if (byVoice) speaker.say(answer.text, true)
     await saveInterview(id, { messages: [...history, { role: 'assistant', content: answer.content }], used: Date.now() - start, cost: cost + answer.cost })
@@ -76,7 +76,7 @@ function Room({ interview }: { interview: Interview }) {
     if (!confirm(spoke ? 'End the call and get your report?' : 'You have not answered yet. Leave the call and delete it?')) return
     mic.stop()
     speaker.hush()
-    claude.stop()
+    ai.stop()
     if (!spoke) {
       await deleteInterview(id)
       return navigate('/interview')
@@ -93,12 +93,12 @@ function Room({ interview }: { interview: Interview }) {
           <Clock start={start} minutes={minutes} />
           <button className="btn" onClick={end}>End the call</button>
         </header>
-        <Transcript said={said} writing={answered ? claude.text : ''} waiting={claude.busy} />
+        <Transcript said={said} writing={answered ? ai.text : ''} waiting={ai.busy} />
         <div className="border-t border-line bg-panel px-5 py-4 sm:px-8">
-          {claude.error ? (
-            <Problem error={claude.error} onRetry={() => reply(messages)} />
+          {ai.error ? (
+            <Problem error={ai.error} onRetry={() => reply(messages)} />
           ) : (
-            <Presence state={claude.busy && !claude.text ? 'Thinking' : speaker.speaking || claude.busy ? 'Speaking' : mic.listening ? 'Listening' : 'Your turn'} />
+            <Presence state={ai.busy && !ai.text ? 'Thinking' : speaker.speaking || ai.busy ? 'Speaking' : mic.listening ? 'Listening' : 'Your turn'} />
           )}
           <textarea
             aria-label="Your answer"
@@ -177,12 +177,12 @@ function Transcript({ said, writing, waiting }: { said: ReturnType<typeof turns>
 }
 
 function ReportPage({ interview }: { interview: Interview }) {
-  const { id, topic, level, startedAt, used, report, messages, cost } = interview
+  const { id, provider, topic, level, startedAt, used, report, messages, cost } = interview
   const navigate = useNavigate()
-  const claude = useAsk()
+  const ai = useAsk()
 
   async function write() {
-    const answer = await claude.run(reportQuestion(interview))
+    const answer = await ai.run(reportQuestion(interview))
     if (answer) await saveInterview(id, { report: JSON.parse(answer.text) as Report, cost: cost + answer.cost })
   }
   useOnOpen(() => report || void write())
@@ -199,8 +199,8 @@ function ReportPage({ interview }: { interview: Interview }) {
         <p className="text-sm text-accent">{topic}, {level.toLowerCase()} level</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{report?.verdict ?? 'Your report'}</h1>
         {report && <p className="mt-4 max-w-prose text-[1.06rem] leading-relaxed"><Rich text={report.summary} /></p>}
-        {claude.busy && <div className="mt-5 space-y-2"><Thinking label="Reading the whole conversation" /><p className="text-sm text-faint">This can take a minute or two. Keep the page open.</p></div>}
-        {claude.error && <div className="mt-5"><Problem error={claude.error} onRetry={write} /></div>}
+        {ai.busy && <div className="mt-5 space-y-2"><Thinking label="Reading the whole conversation" /><p className="text-sm text-faint">This can take a minute or two. Keep the page open.</p></div>}
+        {ai.error && <div className="mt-5"><Problem error={ai.error} onRetry={write} /></div>}
       </header>
       {report && <Findings report={report} />}
       <Fold title="Transcript">
@@ -215,7 +215,7 @@ function ReportPage({ interview }: { interview: Interview }) {
         </div>
       </Fold>
       <footer className="flex flex-wrap items-center gap-3 border-t border-line pt-6 text-sm">
-        <p className="mr-auto text-muted">{new Date(startedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, {Math.max(1, Math.round(used / 60_000))} min, {price(cost)}</p>
+        <p className="mr-auto text-muted">{new Date(startedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, {Math.max(1, Math.round(used / 60_000))} min, {price(cost)}{provider === 'gemini' && ', or nothing without billing'}</p>
         <button className="btn" onClick={remove}>Delete</button>
         <Link to="/interview" className="btn-primary">New interview</Link>
       </footer>
@@ -247,7 +247,7 @@ function Findings({ report }: { report: Report }) {
               <div aria-hidden className="my-2 flex gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <span key={n} className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
-                    {n <= score && <motion.span className="block h-full origin-left bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.15 * i + 0.1 * n, duration: 0.25 }} />}
+                    {n <= Number(score) && <motion.span className="block h-full origin-left bg-accent" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.15 * i + 0.1 * n, duration: 0.25 }} />}
                   </span>
                 ))}
               </div>

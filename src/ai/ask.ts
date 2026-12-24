@@ -1,48 +1,54 @@
-import type Anthropic from '@anthropic-ai/sdk'
-import { BetaMessageStream } from '@anthropic-ai/sdk/lib/BetaMessageStream'
 import { useEffect, useRef, useState } from 'react'
-import { costOf, type Question } from './config'
+import { providers, type Line, type Provider, type Question } from './config'
 
-/** `setup` means that the key is missing or wrong, so asking again does not help. */
-export class ClaudeError extends Error {
-  constructor(message: string, readonly setup = false) {
+/** `setup` names the service whose key is missing or wrong. `any` means that you did not choose it, so another one would do. */
+export class AiError extends Error {
+  constructor(message: string, readonly setup?: Provider, readonly any = false) {
     super(message)
   }
 }
 
-async function post(path: string, body?: Question, signal?: AbortSignal) {
-  const response = await fetch(`/api/claude${path}`, { method: 'POST', body: JSON.stringify(body), signal })
-  if (!response.ok) throw new ClaudeError(await response.text(), response.status === 401)
-  return response
+/** Sends something to the relay in the dev server, and reads the lines that come back. */
+async function post(path: string, body: Partial<Question>, onLine: (line: Line) => void, signal?: AbortSignal) {
+  const response = await fetch(`/api/ai${path}`, { method: 'POST', body: JSON.stringify(body), signal })
+  if (!response.ok) throw new AiError(await response.text())
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let rest = ''
+  for (let part = await reader.read(); !part.done; part = await reader.read()) {
+    const lines = (rest + part.value).split('\n')
+    rest = lines.pop()!
+    for (const line of lines) onLine(JSON.parse(line) as Line)
+  }
 }
 
-/** Throws if Claude cannot be reached with the current key. */
-export const checkClaude = () => post('/status')
+const errorOf = ({ error, setup, provider }: Line, any?: boolean) => new AiError(error!, setup ? provider : undefined, any)
 
-/** When another model took over halfway, the thinking of the first one must not be sent back. */
-export function replayable(content: Anthropic.Beta.BetaContentBlock[]) {
-  const last = content.findLastIndex((block) => block.type === 'fallback')
-  return content.filter((block, i) => i >= last || block.type === 'text' || block.type === 'fallback')
+export type Connection = 'ready' | AiError
+/** Finds out for every service whether it can be reached with its key. */
+export async function check(onResult: (provider: Provider, connection: Connection) => void) {
+  try {
+    await post('/status', {}, (line) => onResult(line.provider!, line.ready ? 'ready' : errorOf(line)))
+  } catch (error) {
+    for (const provider of providers) onResult(provider, error as AiError)
+  }
 }
 
 /** Sends one question. `onText` receives everything written so far. */
 export async function ask(question: Question, onText?: (text: string) => void, signal?: AbortSignal) {
-  const response = await post('', question, signal)
-  const stream = BetaMessageStream.fromReadableStream(response.body!)
   let text = ''
-  stream.on('text', (more) => onText?.((text += more)))
-  const { content, stop_reason, usage } = await stream.finalMessage().catch(() => {
-    throw new ClaudeError('The connection to Claude broke off.')
-  })
-  if (stop_reason === 'refusal') throw new ClaudeError('Claude declined to answer this.')
-  if (stop_reason !== 'end_turn') throw new ClaudeError('The answer was cut off.')
-  const texts = content.flatMap((block) => (block.type === 'text' ? block.text : []))
-  return { text: question.schema ? (texts.at(-1) ?? '') : texts.join(''), content: replayable(content), cost: costOf(usage) }
+  let last: Line = {}
+  await post('', question, (line) => {
+    last = line
+    if (line.text) onText?.((text += line.text))
+  }, signal)
+  if (last.error) throw errorOf(last, !question.provider)
+  if (!last.answer) throw new AiError('The answer was cut off.')
+  return last.answer
 }
 
 /** One question at a time, with its state. Leaving the page stops the answer. */
 export function useAsk() {
-  const [state, setState] = useState<{ text: string; busy: boolean; error?: ClaudeError }>({ text: '', busy: false })
+  const [state, setState] = useState<{ text: string; busy: boolean; error?: AiError }>({ text: '', busy: false })
   const running = useRef<AbortController>(undefined)
   useEffect(() => () => running.current?.abort(), [])
 
@@ -59,7 +65,7 @@ export function useAsk() {
       setState({ text: answer.text, busy: false })
       return answer
     } catch (error) {
-      if (!signal.aborted) setState({ text: '', busy: false, error: error as ClaudeError })
+      if (!signal.aborted) setState({ text: '', busy: false, error: error as AiError })
     }
   }
 

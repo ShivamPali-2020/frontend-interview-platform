@@ -2,10 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { checkClaude, type ClaudeError } from '../ai/ask'
-import { Connect, Problem, Thinking } from '../ai/Claude'
+import { check, type Connection } from '../ai/ask'
+import { providers, type Provider } from '../ai/config'
 import { interviewer, LEVELS, opening, TOPICS, type Setup } from '../ai/interview'
 import { Presence } from '../ai/Presence'
+import { Choice, Connect, nameOf, Problem, Thinking } from '../ai/ui'
 import { canListen, useMic, useSpeaker, useVoices } from '../ai/voice'
 import { addInterview, getInterviews, type Interview } from '../db'
 import { hue } from '../Scene'
@@ -36,19 +37,23 @@ function Lobby({ past }: { past: Interview[] }) {
     byVoice: last?.byVoice ?? canListen,
     voice: last?.voice,
     accent: last?.accent ?? (navigator.language in ACCENTS ? navigator.language : 'en-US'),
+    provider: last?.provider,
   }))
   const change = (changes: Partial<Setup>) => setSetup((s) => ({ ...s, ...changes }))
 
-  const [connection, setConnection] = useState<'checking' | 'ready' | ClaudeError>('checking')
+  const [connections, setConnections] = useState<Partial<Record<Provider, Connection>>>({})
   function connect() {
-    setConnection('checking')
-    checkClaude().then(() => setConnection('ready'), setConnection)
+    setConnections({})
+    void check((provider, connection) => setConnections((all) => ({ ...all, [provider]: connection })))
   }
   useEffect(connect, [])
-  const problem = typeof connection === 'object' ? connection : undefined
+  const problemOf = (p: Provider) => (typeof connections[p] === 'object' ? connections[p] : undefined)
+  // Until you choose one, the first service with a key.
+  const provider = setup.provider ?? providers.find((p) => !problemOf(p)?.setup) ?? 'claude'
+  const problem = problemOf(provider)
 
   async function start() {
-    const id = await addInterview({ ...setup, system: interviewer(setup, past), messages: [opening(setup.minutes)], startedAt: Date.now(), used: 0, code: '', cost: 0 })
+    const id = await addInterview({ ...setup, provider, system: interviewer(setup, past), messages: [opening(setup.minutes)], startedAt: Date.now(), used: 0, code: '', cost: 0 })
     navigate(`/interview/${id}`)
   }
 
@@ -59,40 +64,26 @@ function Lobby({ past }: { past: Interview[] }) {
           <h1 className="font-display text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl">
             {setup.minutes} minutes on <span className="text-accent transition-colors">{setup.topic}</span>, at {setup.level.toLowerCase()} level
           </h1>
-          <p className="mt-4 max-w-prose text-muted">Claude asks one question at a time and follows up on what you say. When the call is over, you get a report: what was right, what was missing, and what to learn next.</p>
+          <p className="mt-4 max-w-prose text-muted">{nameOf(provider)} asks one question at a time and follows up on what you say. When the call is over, you get a report: what was right, what was missing, and what to learn next.</p>
           <div className="my-9 space-y-5">
             <Choice label="Topic" options={keys(TOPICS)} value={setup.topic} onChange={(topic) => change({ topic })} />
             <Choice label="Level" options={keys(LEVELS)} value={setup.level} onChange={(level) => change({ level })} />
             <Choice label="Length" options={[15, 30, 45]} show={(n) => `${n} minutes`} value={setup.minutes} onChange={(minutes) => change({ minutes })} />
+            <div className="space-y-2">
+              <Choice label="Interviewer" options={providers} show={nameOf} value={provider} onChange={(provider) => change({ provider })} />
+              {provider === 'gemini' && !problem?.setup && <p className="text-sm text-faint sm:ml-[5.75rem]">Without billing it is free up to a limit, and Google may use what you say to improve its products.</p>}
+            </div>
             <Choice label="Answer" options={canListen ? ['By voice', 'By typing'] : ['By typing']} value={setup.byVoice ? 'By voice' : 'By typing'} onChange={(by) => change({ byVoice: by === 'By voice' })} />
             {setup.byVoice && <VoiceCheck setup={setup} onChange={change} />}
             {!canListen && <p className="text-sm text-muted">This browser cannot listen to you. In Chrome you can also answer by voice.</p>}
           </div>
-          {connection === 'ready' && <button className="btn-primary px-5 py-2.5 text-base" onClick={start}>Start the interview</button>}
-          {connection === 'checking' && <Thinking label="Looking for your key" />}
+          {connections[provider] === 'ready' && <button className="btn-primary px-5 py-2.5 text-base" onClick={start}>Start the interview</button>}
+          {!connections[provider] && <Thinking label="Looking for your key" />}
           {problem && !problem.setup && <Problem error={problem} onRetry={connect} />}
         </div>
-        {problem?.setup ? <Connect problem={problem.message} onRetry={connect} /> : <Sample topic={setup.topic} />}
+        {problem?.setup ? <Connect problem={problem.message} provider={provider} onRetry={connect} /> : <Sample topic={setup.topic} />}
       </div>
       {past.length > 0 && <Past interviews={past.toReversed()} />}
-    </div>
-  )
-}
-
-type ChoiceProps<T> = { label: string; options: T[]; value: T; show?: (option: T) => string; onChange: (option: T) => void }
-
-function Choice<T extends string | number>({ label, options, value, show = String, onChange }: ChoiceProps<T>) {
-  return (
-    <div role="group" aria-label={label} className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-center">
-      <span className="text-muted">{label}</span>
-      <div className="flex flex-wrap gap-1">
-        {options.map((option) => (
-          <button key={option} aria-pressed={option === value} onClick={() => onChange(option)} className={`relative rounded-full px-3.5 py-1.5 ${option === value ? 'font-medium text-canvas' : 'text-muted hover:text-ink'}`}>
-            {option === value && <motion.span layoutId={label} className="absolute inset-0 rounded-full bg-accent" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-            <span className="relative">{show(option)}</span>
-          </button>
-        ))}
-      </div>
     </div>
   )
 }
@@ -117,7 +108,7 @@ function VoiceCheck({ setup, onChange }: { setup: Setup; onChange: (changes: Par
       <div className="flex flex-wrap items-end gap-3">
         {voices.length > 0 && (
           <label className="grid gap-1 text-muted">
-            Interviewer
+            Voice
             <select className="field max-w-52" value={setup.voice ?? voices.find((v) => v.default)?.name ?? ''} onChange={(e) => onChange({ voice: e.target.value })}>
               {voices.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
             </select>

@@ -1,8 +1,8 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import type { Question } from '.'
-import { Ask } from '../ai/Claude'
 import { feedbackQuestion } from '../ai/prompts'
+import { Ask } from '../ai/ui'
 import { Rich } from '../Case'
 import { saveAnswer, type Answer } from '../db'
 
@@ -43,7 +43,7 @@ export function QuestionCard({ question, saved, onRated }: { question: Question;
       <div className="mt-3 flex flex-wrap gap-2">
         {!open && <button className="btn" onClick={() => setOpen(true)}>Compare with a strong answer</button>}
         <Ask
-          label="Get feedback from Claude"
+          label="Get AI feedback"
           disabled={!text.trim()}
           question={() => feedbackQuestion(question, text)}
           saved={saved?.feedback}

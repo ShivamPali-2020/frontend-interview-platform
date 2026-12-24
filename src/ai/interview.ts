@@ -2,7 +2,7 @@ import type { Interview } from '../db'
 import { lessons } from '../learn'
 import { missions } from '../missions'
 import { assignments } from '../react-lab'
-import type { Message, Question } from './config'
+import { textsOf, type Message, type Provider, type Question } from './config'
 
 /** What an interview can be about. Every call gets a few areas by chance, so that two calls are never the same. */
 export const TOPICS = {
@@ -65,6 +65,8 @@ export type Setup = {
   voice?: string
   /** Language of the speech recognition, such as `en-IN`. */
   accent: string
+  /** The service that asks. Without one, the first with a key. */
+  provider?: Provider
 }
 
 const pick = (list: string[], count: number) =>
@@ -121,9 +123,7 @@ const clock = (used: number, minutes: number) => text(`<clock>${minutesOf(used)}
 
 export const opening = (minutes: number): Message => ({ role: 'user', content: [text('The candidate has joined the call.'), clock(0, minutes)] })
 
-const textsOf = ({ content }: Message) => (Array.isArray(content) ? content.flatMap((block) => (block.type === 'text' ? block.text : [])) : [content ?? ''])
-
-/** What somebody said, without the notes for Claude. */
+/** What somebody said, without the notes for the interviewer. */
 export const spoken = (message: Message) => (message.role === 'user' ? textsOf(message)[0]! : textsOf(message).join(''))
 
 /** The shared editor, if it came with this message. */
@@ -152,7 +152,8 @@ type Of<S> = S extends { enum: readonly (infer V)[] } ? V
 const words = (description: string) => ({ type: 'string', description }) as const
 const list = <T extends Shape>(description: string, items: T) => ({ type: 'array', description, items }) as const
 const object = <T extends Record<string, Shape>>(properties: T) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false }) as const
-const score = object({ score: { type: 'integer', enum: [1, 2, 3, 4, 5] } as const, why: words('One or two sentences, with an example from the transcript.') })
+// Text, because OpenAI does not say whether a strict schema may list numbers.
+const score = object({ score: { type: 'string', enum: ['1', '2', '3', '4', '5'] } as const, why: words('One or two sentences, with an example from the transcript.') })
 
 export const reportSchema = object({
   verdict: { type: 'string', enum: ['Strong pass', 'Pass', 'Borderline', 'Not yet'] } as const,
@@ -197,7 +198,8 @@ const REPORTER = `You assess practice interviews of frontend engineers. You read
 
 Scores: 1 no useful answer, 2 below the level, 3 close to the level with clear gaps, 4 at the level, 5 above the level.`
 
-export const reportQuestion = ({ topic, level, minutes, used, messages }: Interview): Question => ({
+export const reportQuestion = ({ provider, topic, level, minutes, used, messages }: Interview): Question => ({
+  provider,
   task: 'report',
   system: REPORTER,
   schema: reportSchema,
