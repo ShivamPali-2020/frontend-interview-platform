@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 5,
+  order: 11,
   title: 'Two hundred photos at once',
   setting: 'A host selects 200 photos, presses upload, and the whole app stops responding.',
   difficulty: 'Advanced',

@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 6,
+  order: 12,
   title: 'Did my payment go through?',
   setting: 'The payment succeeded. One dropped request told the customer it failed, so they paid again.',
   difficulty: 'Advanced',
