@@ -1,16 +1,13 @@
-export type Brief = {
+/** Shared by JavaScript missions and React assignments. */
+export type CaseBrief = {
   order: number
   title: string
   setting: string
-  difficulty: 'Intermediate' | 'Advanced'
+  difficulty: 'Refresher' | 'Intermediate' | 'Advanced'
   minutes: number
   concepts: string[]
-  /** Names the solution must define. */
-  exports: string[]
   story: string[]
   problem: string
-  api: string
-  example: string
   requirements: string[]
   constraints: string[]
   edgeCases: string[]
@@ -19,6 +16,13 @@ export type Brief = {
   tradeoffs: string[]
   production: string[]
   interview: string[]
+}
+
+export type Brief = CaseBrief & {
+  /** Names the solution must define. */
+  exports: string[]
+  api: string
+  example: string
 }
 
 export type Mission = Brief & { slug: string; starter: string; tests: string; solution: string }

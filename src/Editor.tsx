@@ -3,6 +3,7 @@ import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 import 'monaco-editor/features/register.all'
 // Syntax highlighting only. The TypeScript service is left out so nothing can suggest code.
 import 'monaco-editor/languages/definitions/javascript/register'
+import 'monaco-editor/languages/definitions/typescript/register'
 import { useEffect, useRef } from 'react'
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
@@ -19,10 +20,10 @@ monaco.editor.defineTheme('casework', {
   colors: { 'editor.background': '#111113', 'editor.lineHighlightBackground': '#19191c', 'editorLineNumber.foreground': '#5a5954' },
 })
 
-type Props = { value: string; readOnly?: boolean; onChange?: (code: string) => void; onRun?: () => void }
+type Props = { value: string; language?: 'javascript' | 'typescript'; readOnly?: boolean; onChange?: (code: string) => void; onRun?: () => void }
 
 /** Uncontrolled after mount: change `key` to load different code. */
-export function Editor({ value, readOnly = false, onChange, onRun }: Props) {
+export function Editor({ value, language = 'javascript', readOnly = false, onChange, onRun }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const latest = useRef({ onChange, onRun })
   useEffect(() => {
@@ -33,7 +34,7 @@ export function Editor({ value, readOnly = false, onChange, onRun }: Props) {
     const editor = monaco.editor.create(host.current!, {
       value,
       readOnly,
-      language: 'javascript',
+      language,
       theme: 'casework',
       ariaLabel: readOnly ? 'Reference solution' : 'Your solution',
       automaticLayout: true,

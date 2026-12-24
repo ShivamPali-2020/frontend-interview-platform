@@ -27,6 +27,18 @@ const HUES: Record<string, string> = {
   'task-graph': '#d79bff',
   scheduler: '#ff9566',
   signals: '#5ee0a0',
+  'borrowed-methods': '#f58fd0',
+  'promise-scratch': '#9aa5ff',
+  optimistic: '#ff7a85',
+  'resumable-upload': '#62d0ff',
+  'react-login': '#61dafb',
+  'react-search': '#ffc061',
+  'react-autocomplete': '#7fe0a8',
+  'react-modal': '#c39bff',
+  'react-table': '#8cc8ff',
+  'react-cart': '#ff9a6b',
+  'react-explorer': '#f3d35c',
+  'react-form-builder': '#ff8fb8',
 }
 
 const delay = (seconds: number, extra: Vars = {}) => ({ animationDelay: `${seconds}s`, ...extra }) as Vars
@@ -213,6 +225,105 @@ const SCENES: Record<string, ReactNode> = {
       {[20, 76].map((y, i) => <rect key={y} x="26" y={y} width="42" height="24" rx="6" className="blink" style={delay(i * 0.12)} />)}
       <rect x="164" y="42" width="54" height="36" rx="8" opacity=".25" />
       <rect x="164" y="42" width="54" height="36" rx="8" className="blink" style={delay(0.35)} />
+    </>
+  ),
+  'borrowed-methods': (
+    <>
+      <rect x="28" y="34" width="60" height="52" rx="9" opacity=".25" />
+      <rect x="152" y="34" width="60" height="52" rx="9" opacity=".25" />
+      <circle cx="58" cy="60" r="9" className="fly" style={delay(0, { '--x': '124px', '--y': '0px' })} />
+      <circle cx="182" cy="60" r="15" fill="none" stroke="currentColor" strokeWidth="2.5" className="blink" style={delay(1.5, { '--t': '3s' })} />
+    </>
+  ),
+  'promise-scratch': (
+    <>
+      <path d="M46 60 H194" stroke="currentColor" strokeWidth="2" strokeOpacity=".3" />
+      {range(4).map((i) => <circle key={i} cx={46 + i * 49} cy="60" r="15" fill="none" stroke="currentColor" strokeWidth="2.5" opacity=".4" />)}
+      {range(4).map((i) => <circle key={i} cx={46 + i * 49} cy="60" r="8" className="blink" style={delay(i * 0.5)} />)}
+    </>
+  ),
+  optimistic: (
+    <>
+      <path d="M120 94 C70 62 82 26 104 28 C113 29 118 35 120 41 C122 35 127 29 136 28 C158 26 170 62 120 94 Z" fill="none" stroke="currentColor" strokeWidth="2.5" opacity=".45" />
+      <path d="M120 94 C70 62 82 26 104 28 C113 29 118 35 120 41 C122 35 127 29 136 28 C158 26 170 62 120 94 Z" className="blink" />
+      {range(3).map((i) => <circle key={i} cx={186 + i * 12} cy="60" r="3" className="blink" style={delay(0.3 + i * 0.2)} />)}
+    </>
+  ),
+  'resumable-upload': (
+    <>
+      {range(8).map((i) => <rect key={i} x={28 + i * 23.5} y="66" width="19" height="16" rx="4" opacity=".16" />)}
+      {range(8).map((i) => <rect key={i} x={28 + i * 23.5} y="66" width="19" height="16" rx="4" className="blink" style={delay(i * 0.25)} />)}
+      <path d="M120 50 V24 M108 35 L120 23 L132 35" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  'react-login': (
+    <>
+      {[22, 52].map((y, i) => (
+        <g key={y}>
+          <rect x="60" y={y} width="120" height="22" rx="6" fill="none" stroke="currentColor" strokeWidth="2" opacity=".4" />
+          <rect x="68" y={y + 8} width={i ? 48 : 78} height="6" rx="3" className="grow" style={delay(i * 0.5)} />
+        </g>
+      ))}
+      <rect x="60" y="84" width="120" height="20" rx="6" opacity=".25" />
+      <rect x="60" y="84" width="120" height="20" rx="6" className="blink" style={delay(1.4)} />
+    </>
+  ),
+  'react-search': (
+    <>
+      {[70, 40, 92, 56].map((width, i) => <rect key={i} x="30" y={20 + i * 23} width={width} height="11" rx="5.5" className="blink" style={delay(i * 0.3)} />)}
+      <circle cx="172" cy="54" r="24" fill="none" stroke="currentColor" strokeWidth="5" />
+      <path d="M190 72 L208 90" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
+    </>
+  ),
+  'react-autocomplete': (
+    <>
+      <rect x="50" y="14" width="140" height="24" rx="7" fill="none" stroke="currentColor" strokeWidth="2.5" />
+      <rect x="60" y="23" width="44" height="6" rx="3" className="grow" />
+      {range(3).map((i) => <rect key={i} x="50" y={46 + i * 21} width="140" height="17" rx="5" opacity=".14" />)}
+      {range(3).map((i) => <rect key={i} x="50" y={46 + i * 21} width="140" height="17" rx="5" className="blink" style={delay(1 + i * 0.45)} />)}
+    </>
+  ),
+  'react-modal': (
+    <>
+      <rect x="30" y="12" width="180" height="96" rx="9" opacity=".12" />
+      <rect x="74" y="32" width="92" height="56" rx="8" fill="none" stroke="currentColor" strokeWidth="2.5" />
+      <rect x="84" y="43" width="50" height="6" rx="3" opacity=".5" />
+      {range(2).map((i) => <rect key={i} x={84 + i * 38} y="66" width="32" height="13" rx="4" className="blink" style={delay(i * 0.9, { '--t': '1.8s' })} />)}
+    </>
+  ),
+  'react-table': (
+    <>
+      <path d="M34 34 H206" stroke="currentColor" strokeWidth="2.5" />
+      {range(3).map((c) => <rect key={c} x={36 + c * 62} y="18" width="34" height="7" rx="3.5" />)}
+      {range(12).map((i) => (
+        <rect key={i} x={36 + (i % 3) * 62} y={44 + Math.floor(i / 3) * 17} width={26 + ((i * 7) % 20)} height="7" rx="3.5" className="blink" style={delay(Math.floor(i / 3) * 0.3)} />
+      ))}
+    </>
+  ),
+  'react-cart': (
+    <>
+      <path d="M96 40 H190 L178 80 H108 L94 24 H78" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="116" cy="96" r="7" />
+      <circle cx="170" cy="96" r="7" />
+      {range(3).map((i) => <rect key={i} x="30" y={24 + i * 26} width="14" height="14" rx="3" className="fly" style={delay(i * 0.35, { '--x': `${86 + i * 20}px`, '--y': `${30 - i * 26}px` })} />)}
+    </>
+  ),
+  'react-explorer': (
+    <>
+      <path d="M58 30 V94 M58 48 H78 M58 94 H78 M94 56 V76 M94 74 H114" fill="none" stroke="currentColor" strokeWidth="2" strokeOpacity=".35" />
+      {[[48, 20, 62], [80, 42, 74], [116, 68, 56], [80, 88, 48]].map(([x, y, width], i) => (
+        <g key={y}>
+          <rect x={x} y={y} width="13" height="12" rx="3" />
+          <rect x={x! + 20} y={y! + 3} width={width} height="7" rx="3.5" className="grow" style={delay(i * 0.3)} />
+        </g>
+      ))}
+    </>
+  ),
+  'react-form-builder': (
+    <>
+      <rect x="132" y="12" width="78" height="96" rx="8" fill="none" stroke="currentColor" strokeWidth="2" opacity=".45" />
+      {range(3).map((i) => <rect key={i} x="30" y={24 + i * 28} width="56" height="16" rx="5" opacity=".25" />)}
+      {range(3).map((i) => <rect key={i} x="30" y={24 + i * 28} width="56" height="16" rx="5" className="fly" style={delay(i * 0.4, { '--x': '113px', '--y': '0px' })} />)}
     </>
   ),
 }

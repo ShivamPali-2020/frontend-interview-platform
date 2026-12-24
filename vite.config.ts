@@ -10,5 +10,5 @@ export default defineConfig({
   server,
   preview: server,
   worker: { format: 'es' },
-  build: { chunkSizeWarningLimit: 5000 },
+  build: { chunkSizeWarningLimit: 5000, rolldownOptions: { input: ['index.html', 'preview.html'] } },
 })

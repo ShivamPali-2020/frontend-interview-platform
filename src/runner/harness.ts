@@ -4,7 +4,6 @@ type Test = Required<TestOptions> & { name: string; fn: () => unknown }
 
 export type RunInput = { code: string; tests: string; exports: string[]; stage: 1 | 2 }
 
-const TEST_TIMEOUT_MS = 1000
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -60,32 +59,29 @@ async function rejection(promise: unknown) {
   throw new Error(`Expected a rejection, but it resolved with ${format(value)}`)
 }
 
-function withTimeout(work: Promise<unknown>) {
+function withTimeout(work: Promise<unknown>, ms: number) {
   let timer: ReturnType<typeof setTimeout>
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Timed out. Did a promise never settle?')), TEST_TIMEOUT_MS)
+    timer = setTimeout(() => reject(new Error('Timed out. Did a promise never settle?')), ms)
   })
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer))
 }
 
-export async function runMission(input: RunInput, onCheck?: (check: Check) => void): Promise<Check[]> {
-  const pick = input.exports.map((name) => `${name}: typeof ${name} === 'undefined' ? undefined : ${name}`)
-  const solution = new Function(`"use strict";\n${input.code}\nreturn { ${pick.join(', ')} }`)()
+type SuiteOptions = { stage: 1 | 2; scope: Record<string, unknown>; timeout?: number; onCheck?: (check: Check) => void }
 
+/** Runs test source one test at a time. `scope` holds the names the tests can use. */
+export async function runSuite(source: string, { stage, scope, timeout = 1000, onCheck }: SuiteOptions) {
   const tests: Test[] = []
   const test = (name: string, fn: () => unknown, { stage = 1, hidden = false }: TestOptions = {}) =>
     tests.push({ name, fn, stage, hidden })
-  const helpers = { test, expect, sleep, rejection }
-  new Function(...Object.keys(helpers), ...input.exports, `"use strict";\n${input.tests}`)(
-    ...Object.values(helpers),
-    ...input.exports.map((name) => solution[name]),
-  )
+  const names = { test, expect, sleep, rejection, ...scope }
+  new Function(...Object.keys(names), `"use strict";\n${source}`)(...Object.values(names))
 
   const checks: Check[] = []
-  for (const { fn, ...meta } of tests.filter((t) => t.stage <= input.stage)) {
+  for (const { fn, ...meta } of tests.filter((t) => t.stage <= stage)) {
     let check: Check
     try {
-      await withTimeout((async () => fn())())
+      await withTimeout((async () => fn())(), timeout)
       check = { ...meta, pass: true }
     } catch (error) {
       check = { ...meta, pass: false, error: error instanceof Error ? error.message : format(error) }
@@ -94,4 +90,10 @@ export async function runMission(input: RunInput, onCheck?: (check: Check) => vo
     onCheck?.(check)
   }
   return checks
+}
+
+export async function runMission(input: RunInput, onCheck?: (check: Check) => void) {
+  const pick = input.exports.map((name) => `${name}: typeof ${name} === 'undefined' ? undefined : ${name}`)
+  const scope = new Function(`"use strict";\n${input.code}\nreturn { ${pick.join(', ')} }`)()
+  return runSuite(input.tests, { stage: input.stage, scope, onCheck })
 }

@@ -2,18 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router'
+import { CaseGrid, nextCase, rise, stagger, withProgress } from '../Cards'
 import { episodes as course, thumbnail, videoUrl } from '../course'
-import { exportData, getAttempts, getEpisodes, getRevisions, importData, progressOf, startOfDay, streak } from '../db'
+import { exportData, getAttempts, getEpisodes, getRevisions, importData, startOfDay, streak } from '../db'
 import { EventLoop } from '../EventLoop'
 import { scripts } from '../scripts'
 import { missions } from '../missions'
-import { hue, Scene } from '../Scene'
-
-const rise = {
-  hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0, transition: { type: 'spring' as const, stiffness: 120, damping: 20 } },
-}
-const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } }
+import { hue } from '../Scene'
 
 export function Home() {
   const attempts = useLiveQuery(() => getAttempts())
@@ -21,17 +16,9 @@ export function Home() {
   const watched = useLiveQuery(getEpisodes)
   if (!attempts || !revisions || !watched) return null
 
-  const rows = missions.map((mission) => ({
-    ...mission,
-    ...progressOf(
-      attempts.filter((a) => a.missionId === mission.slug),
-      revisions.find((r) => r.missionId === mission.slug),
-    ),
-  }))
-  const next = rows.find((m) => m.due) ?? rows.find((m) => m.started && !m.unlocked) ?? rows.find((m) => !m.unlocked)
+  const rows = withProgress(missions, attempts, revisions)
+  const next = nextCase(rows)
   const nextVideo = course.find((v) => !watched.some((e) => e.done && e.url === videoUrl(v.id)))
-  const status = (m: (typeof rows)[number]) =>
-    m.due ? 'Due for revision' : m.solved ? 'Solved' : m.unlocked ? 'Revealed' : m.started ? 'In progress' : 'Unopened'
 
   return (
     <div className="relative isolate mx-auto max-w-6xl px-5 pb-16">
@@ -66,30 +53,7 @@ export function Home() {
         <h2 className="font-display text-2xl font-semibold tracking-tight">JavaScript missions</h2>
         <p className="text-sm text-muted">{rows.filter((m) => m.solved).length} of {rows.length} solved</p>
       </div>
-      {(['Intermediate', 'Advanced'] as const).map((level) => (
-        <section key={level} className="mb-10">
-          <h3 className="mb-4 text-sm font-medium text-muted">{level}</h3>
-          <motion.ol variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {rows.filter((m) => m.difficulty === level).map((m) => (
-              <motion.li key={m.slug} variants={rise} whileHover={{ y: -6 }} style={hue(m.slug)}>
-                <Link to={`/missions/${m.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl [content-visibility:auto] [contain-intrinsic-size:auto_290px] border border-line bg-panel transition-colors hover:border-accent/60">
-                  <div className="bg-accent/8 transition-colors group-hover:bg-accent/15">
-                    <Scene slug={m.slug} className="mx-auto h-36" />
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <h4 className="font-display text-xl leading-tight font-semibold">{m.title}</h4>
-                    <p className="mt-2 mb-5 text-sm text-muted">{m.concepts.join(', ')}</p>
-                    <p className="mt-auto flex justify-between text-sm">
-                      <span className={m.solved && !m.due ? 'text-pass' : m.started ? 'text-accent' : 'text-muted'}>{status(m)}</span>
-                      <span className="text-faint">{m.minutes} min</span>
-                    </p>
-                  </div>
-                </Link>
-              </motion.li>
-            ))}
-          </motion.ol>
-        </section>
-      ))}
+      <CaseGrid rows={rows} base="/missions" />
 
       {nextVideo && (
         <motion.section variants={rise} initial="hidden" whileInView="show" viewport={{ once: true }} className="mt-14">

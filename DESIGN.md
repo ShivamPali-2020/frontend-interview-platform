@@ -8,5 +8,5 @@ A dark engineering workspace where motion shows how code behaves. Tokens live in
 - **Status:** `pass` and `fail` are always paired with a word, never colour alone.
 - **Type:** Bricolage Grotesque for headings and stories, Geist Sans for text, Geist Mono for code.
 - **Missions:** illustrated cards. The scene shows the problem, never the solution.
-- **Workspace:** brief on the left, code and results on the right; stacks on small screens.
+- **Workspace:** brief on the left, code and results on the right; stacks on small screens. The React Lab adds file tabs and a white live preview, because practice apps bring their own styles.
 - **Motion:** springs for things you move or trigger, loops only for scenes and the home event loop. Must have a purpose: explain, confirm or guide. Everything respects reduced motion, and long loops can be paused.
