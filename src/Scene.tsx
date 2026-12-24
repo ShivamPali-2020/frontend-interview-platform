@@ -31,6 +31,10 @@ const HUES: Record<string, string> = {
   'promise-scratch': '#9aa5ff',
   optimistic: '#ff7a85',
   'resumable-upload': '#62d0ff',
+  'use-state': '#6fd3f7',
+  'use-effect': '#8be0b0',
+  'redux-tools': '#b18cff',
+  navigation: '#ffb27a',
   'react-login': '#61dafb',
   'react-search': '#ffc061',
   'react-autocomplete': '#7fe0a8',
@@ -254,6 +258,39 @@ const SCENES: Record<string, ReactNode> = {
       {range(8).map((i) => <rect key={i} x={28 + i * 23.5} y="66" width="19" height="16" rx="4" opacity=".16" />)}
       {range(8).map((i) => <rect key={i} x={28 + i * 23.5} y="66" width="19" height="16" rx="4" className="blink" style={delay(i * 0.25)} />)}
       <path d="M120 50 V24 M108 35 L120 23 L132 35" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  'use-state': (
+    <>
+      <rect x="28" y="28" width="66" height="64" rx="10" fill="none" stroke="currentColor" strokeWidth="2.5" className="blink" style={delay(0, { '--t': '1.8s' })} />
+      {range(3).map((i) => <rect key={i} x="146" y={24 + i * 26} width="64" height="20" rx="5" opacity=".2" />)}
+      {range(3).map((i) => <circle key={i} cx="178" cy={34 + i * 26} r="5" />)}
+      {range(3).map((i) => <path key={i} d={`M98 60 L142 ${34 + i * 26}`} stroke="currentColor" strokeWidth="2" className="blink" style={delay(0.3 + i * 0.35)} />)}
+    </>
+  ),
+  'use-effect': (
+    <>
+      <circle cx="120" cy="60" r="36" fill="none" stroke="currentColor" strokeWidth="5" opacity=".16" />
+      <circle cx="120" cy="60" r="36" fill="none" stroke="currentColor" strokeWidth="5" pathLength="1" className="expire" transform="rotate(-90 120 60)" />
+      {range(3).map((i) => <circle key={i} cx={106 + i * 14} cy="60" r="4" className="blink" style={delay(i * 0.25)} />)}
+      <circle cx="52" cy="60" r="8" opacity=".5" />
+      <circle cx="188" cy="60" r="8" opacity=".5" />
+    </>
+  ),
+  'redux-tools': (
+    <>
+      <path d="M120 28 L64 60 M120 28 L176 60 M64 60 L40 94 M64 60 L88 94 M176 60 L152 94 M176 60 L200 94" stroke="currentColor" strokeWidth="2" strokeOpacity=".3" />
+      {[[120, 28], [64, 60], [176, 60], [40, 94], [88, 94], [152, 94], [200, 94]].map(([cx, cy]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="8" opacity=".3" />)}
+      {[[200, 94], [176, 60], [120, 28]].map(([cx, cy], i) => <circle key={cx} cx={cx} cy={cy} r="8" className="blink" style={delay(i * 0.4)} />)}
+    </>
+  ),
+  navigation: (
+    <>
+      <rect x="40" y="16" width="160" height="88" rx="9" fill="none" stroke="currentColor" strokeWidth="2.5" opacity=".5" />
+      <path d="M40 42 H200" stroke="currentColor" strokeWidth="2" opacity=".5" />
+      <path d="M62 23 L54 29 L62 35" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="blink" />
+      <rect x="76" y="25" width="104" height="8" rx="4" className="grow" />
+      {range(3).map((i) => <rect key={i} x={54 + i * 46} y="54" width="38" height="38" rx="6" className="blink" style={delay(0.6 + i * 0.3)} />)}
     </>
   ),
   'react-login': (
