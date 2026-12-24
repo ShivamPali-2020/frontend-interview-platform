@@ -28,6 +28,17 @@ export function parseTeaching(markdown: string): Teaching {
   }
 }
 
+/** Reads an answer from Claude, also while it is still being written. It may use headings, other bullets, and lists without an empty line before them. */
+export function parseAnswer(text: string) {
+  const tidy = (part: string) =>
+    part
+      .replace(/^#+ (.+)$/gm, (_, title: string) => `\n**${title.replaceAll('**', '')}**\n`)
+      .replace(/^[ \t]*[-*•] /gm, '- ')
+      .replace(/^[ \t]*(\d+)[.)] /gm, '$1. ')
+      .replace(/^(?!- |\d+\. |\|)(.+)\n(?=- |1\. |\|)/gm, '$1\n\n')
+  return parseBlocks(text.split(/^```/m).map((part, i) => (i % 2 ? part : tidy(part))).join('```'))
+}
+
 function parseBlocks(text: string) {
   // Every second part is a code block, because the fences surround it.
   return text.split(/^```/m).flatMap((part, i): Block[] => {

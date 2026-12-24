@@ -32,7 +32,7 @@ export type LessonText = {
   /** Official pages on the same topic, as paths of `docs.ts`. */
   docs: string[]
 }
-export type Lesson = LessonText & Teaching & { slug: string }
+export type Lesson = LessonText & Teaching & { slug: string; markdown: string }
 
 export const parts = [
   { title: 'Thinking in React', stage: 'Two people, one file, forty lunches a day.' },
@@ -53,7 +53,7 @@ export const lessons: Lesson[] = Object.entries(texts)
     const markdown = teaching[`./${slug}/learn.md`] ?? ''
     // The chapter gives the time for its practice. Reading the lesson comes on top, at 180 words a minute.
     const minutes = text.minutes + Math.round(markdown.split(/\s+/).length / 180)
-    return { ...text, ...parseTeaching(markdown), slug, minutes }
+    return { ...text, ...parseTeaching(markdown), slug, markdown, minutes }
   })
   .sort((a, b) => a.order - b.order)
 

@@ -5,6 +5,7 @@ import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-
 import { Docs } from './pages/Docs'
 import { Episodes } from './pages/Episodes'
 import { Home } from './pages/Home'
+import { Interviews } from './pages/Interviews'
 import { Learn } from './pages/Learn'
 import { Loop } from './pages/Loop'
 import { Questions } from './pages/Questions'
@@ -14,6 +15,7 @@ import './styles.css'
 const Mission = lazy(() => import('./pages/Mission'))
 const Assignment = lazy(() => import('./pages/Assignment'))
 const Lesson = lazy(() => import('./pages/Lesson'))
+const Interview = lazy(() => import('./pages/Interview'))
 
 // Asks the browser not to evict our data when disk space runs low.
 void navigator.storage?.persist?.()
@@ -23,6 +25,7 @@ const NAV = [
   { to: '/learn', label: 'React story' },
   { to: '/docs', label: 'Docs' },
   { to: '/react', label: 'React Lab' },
+  { to: '/interview', label: 'Mock interview' },
   { to: '/episodes', label: 'Namaste JavaScript' },
   { to: '/event-loop', label: 'Event loop' },
 ]
@@ -73,6 +76,8 @@ function App() {
             <Route path="/learn/:slug" element={<Lesson />} />
             <Route path="/react" element={<ReactLab />} />
             <Route path="/react/:slug" element={<Assignment />} />
+            <Route path="/interview" element={<Interviews />} />
+            <Route path="/interview/:id" element={<Interview />} />
             <Route path="/episodes" element={<Episodes />} />
             <Route path="/event-loop" element={<Loop />} />
             <Route path="*" element={<p className="p-6 text-muted">Nothing here. <Link className="underline" to="/">Back to missions</Link></p>} />

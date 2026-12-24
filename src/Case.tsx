@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Ask } from './ai/Claude'
+import { reviewQuestion } from './ai/prompts'
 import {
-  addAttempt, getAttempts, getDraft, getRevisions, isStagePass, progressOf, rate, reveal, saveDraft,
+  addAttempt, getAttempts, getDraft, getRevisions, isStagePass, progressOf, rate, reveal, saveDraft, saveReview,
   type Attempt, type Rating,
 } from './db'
 import type { CaseBrief } from './missions'
@@ -247,7 +249,7 @@ function ReviewPanel({ item, attempts, review, onLoad }: { item: Case; attempts:
 
   return (
     <div className="space-y-4">
-      <p className="text-muted">Copy a run as a review prompt and paste it into Claude Code. Nothing is sent from this app.</p>
+      <p className="max-w-prose text-muted">Claude explains what could be better in a run, and why. The changes are up to you. Without a key, copy the prompt and paste it into any assistant.</p>
       <ul className="border-t border-line text-sm">
         {attempts.toReversed().map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3">
@@ -263,8 +265,9 @@ function ReviewPanel({ item, attempts, review, onLoad }: { item: Case; attempts:
                 setCopied(a.id)
               }}
             >
-              {copied === a.id ? 'Copied' : 'Copy review prompt'}
+              {copied === a.id ? 'Copied' : 'Copy prompt'}
             </button>
+            <Ask label="Review" question={() => reviewQuestion(reviewPrompt(item, a, review))} saved={a.review} onDone={(text) => void saveReview(a.id, text)} />
           </li>
         ))}
       </ul>

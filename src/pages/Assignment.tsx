@@ -20,7 +20,7 @@ const parse = (code: string) => JSON.parse(code) as Files
 const review = {
   subject: 'React solution',
   criteria:
-    'component boundaries, state ownership, props design, hook usage, useEffect misuse, dependency arrays, unnecessary re-renders, memoization trade-offs, accessibility, loading and error states, folder structure, TypeScript quality and maintainability',
+    'component boundaries, state ownership, props design, hook usage, useEffect misuse, dependency arrays, unnecessary re-renders, memoization trade-offs, context performance, accessibility, loading and error states, API integration, folder structure, TypeScript quality and maintainability',
   show: (code: string) =>
     Object.entries(parse(code)).map(([file, source]) => `${file}\n\`\`\`tsx\n${source}\n\`\`\``).join('\n\n'),
 }

@@ -1,7 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
+import type { Message } from './ai/config'
+import type { Report, Setup } from './ai/interview'
 
 export type Draft = { missionId: string; code: string }
-export type Attempt = { id: number; missionId: string; code: string; stage: 1 | 2; passed: number; total: number; at: number }
+/** `review` is what Claude wrote about it. */
+export type Attempt = { id: number; missionId: string; code: string; stage: 1 | 2; passed: number; total: number; at: number; review?: string }
 export type Revision = { missionId: string; intervalDays: number; dueAt: number }
 export type Episode = {
   id: number
@@ -13,10 +16,24 @@ export type Episode = {
   notes: string
 }
 export type LessonProgress = { slug: string; learned?: boolean; prediction?: number; fixOpen?: boolean; doneAt?: number }
-/** One interview question from the React story. `known` is your own verdict after reading a strong answer. */
-export type Answer = { question: string; text?: string; known?: boolean }
+/** One interview question from the React story. `known` is your own verdict, `feedback` is what Claude wrote about your answer. */
+export type Answer = { question: string; text?: string; known?: boolean; feedback?: string }
 /** A page of the official documentation that you marked as read. */
 export type ReadDoc = { path: string; readAt: number }
+export type Interview = Setup & {
+  id: number
+  startedAt: number
+  endedAt?: number
+  /** Milliseconds on the call. The clock stops while the page is closed. */
+  used: number
+  system: string
+  messages: Message[]
+  /** The shared editor. */
+  code: string
+  report?: Report
+  /** Dollars. */
+  cost: number
+}
 export type Rating = 'shaky' | 'okay' | 'solid'
 
 const db = new Dexie('casework') as Dexie & {
@@ -27,6 +44,7 @@ const db = new Dexie('casework') as Dexie & {
   lessons: EntityTable<LessonProgress, 'slug'>
   answers: EntityTable<Answer, 'question'>
   docs: EntityTable<ReadDoc, 'path'>
+  interviews: EntityTable<Interview, 'id'>
 }
 
 db.version(1).stores({
@@ -37,6 +55,7 @@ db.version(1).stores({
 })
 db.version(2).stores({ lessons: 'slug', answers: 'question' })
 db.version(3).stores({ docs: 'path' })
+db.version(4).stores({ interviews: '++id' })
 
 // Pure rules
 
@@ -86,11 +105,15 @@ export const getEpisodes = () => db.episodes.toArray()
 export const getLessons = () => db.lessons.toArray()
 export const getAnswers = () => db.answers.toArray()
 export const getReadDocs = () => db.docs.toArray()
+export const getInterviews = () => db.interviews.toArray()
+export const getInterview = (id: number) => db.interviews.get(id)
 
 // Writes
 
 export const saveDraft = (missionId: string, code: string) => db.drafts.put({ missionId, code })
 export const addAttempt = (attempt: Omit<Attempt, 'id' | 'at'>) => db.attempts.add({ ...attempt, at: Date.now() })
+
+export const saveReview = (id: number, review: string) => db.attempts.update(id, { review })
 
 export const rate = (missionId: string, rating: Rating) =>
   db.transaction('rw', db.revisions, async () => {
@@ -128,6 +151,10 @@ export const deleteEpisode = (id: number) => db.episodes.delete(id)
 export const saveLesson = (slug: string, changes: Omit<LessonProgress, 'slug'>) => db.lessons.upsert(slug, changes)
 export const saveAnswer = (question: string, changes: Omit<Answer, 'question'>) => db.answers.upsert(question, changes)
 export const markDoc = (path: string, read: boolean) => (read ? db.docs.put({ path, readAt: Date.now() }) : db.docs.delete(path))
+
+export const addInterview = (interview: Omit<Interview, 'id'>) => db.interviews.add(interview)
+export const saveInterview = (id: number, changes: Partial<Omit<Interview, 'id'>>) => db.interviews.update(id, changes)
+export const deleteInterview = (id: number) => db.interviews.delete(id)
 
 // Backup
 

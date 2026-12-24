@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto'
 import { expect, test } from 'vitest'
 import {
-  addAttempt, addEpisodes, exportData, getAnswers, getAttempts, getEpisodes, getLessons, getReadDocs, getRevisions, importData, markDoc,
-  nextInterval, progressOf, rate, reveal, saveAnswer, saveDraft, saveEpisode, saveLesson, startOfDay, streak, type Attempt,
+  addAttempt, addEpisodes, addInterview, deleteInterview, exportData, getAnswers, getAttempts, getEpisodes, getInterview, getInterviews, getLessons,
+  getReadDocs, getRevisions, importData, markDoc, nextInterval, progressOf, rate, reveal, saveAnswer, saveDraft, saveEpisode, saveInterview,
+  saveLesson, saveReview, startOfDay, streak, type Attempt,
 } from './db'
 
 const attempt = (over: Partial<Attempt> = {}): Attempt => ({
@@ -79,4 +80,30 @@ test('chapters, answers and read pages keep earlier changes, also after an older
   expect(await getLessons()).toEqual([{ slug: 'props', learned: true, prediction: 1 }])
   expect(await getAnswers()).toEqual([{ question: 'What is a key for?', text: 'identity', known: true }])
   expect((await getReadDocs()).map((doc) => doc.path)).toEqual(['learn'])
+})
+
+test('interviews and what Claude wrote are saved, and an older backup leaves them alone', async () => {
+  const setup = { topic: 'React', level: 'Senior', minutes: 30, byVoice: true, accent: 'en-IN' } as const
+  const id = await addInterview({ ...setup, startedAt: 1, used: 0, system: 'You interview.', messages: [{ role: 'user', content: 'Hi' }], code: '', cost: 0 })
+  await saveInterview(id, { code: 'const a = 1' })
+  await saveInterview(id, { used: 60_000 })
+  expect(await getInterview(id)).toMatchObject({ topic: 'React', code: 'const a = 1', used: 60_000, messages: [{ role: 'user', content: 'Hi' }] })
+  const [first] = await getAttempts('m')
+  await saveReview(first!.id, 'Clear names.')
+  await saveAnswer('What is a ref?', { text: 'a box' })
+  await saveAnswer('What is a ref?', { feedback: 'Say when it does not render.' })
+  const backup = await exportData()
+
+  // Version 3 had no interviews.
+  const { interviews, ...older } = JSON.parse(backup).tables
+  expect(interviews).toHaveLength(1)
+  await importData(JSON.stringify({ app: 'casework', version: 3, tables: older }))
+  expect(await getInterviews()).toHaveLength(1)
+  await deleteInterview(id)
+  expect(await getInterviews()).toHaveLength(0)
+
+  await importData(backup)
+  expect(await exportData()).toBe(backup)
+  expect((await getAttempts('m'))[0]!.review).toBe('Clear names.')
+  expect((await getAnswers()).find((a) => a.question === 'What is a ref?')).toMatchObject({ text: 'a box', feedback: 'Say when it does not render.' })
 })

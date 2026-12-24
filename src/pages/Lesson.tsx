@@ -2,16 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { motion, useScroll } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { Tutor } from '../ai/Tutor'
 import { List, Rich, Section } from '../Case'
 import { getAnswers, getLessons, saveLesson, type LessonProgress } from '../db'
-import { CodeBlock } from '../Editor'
 import { lessons, loadLab, parts, type Lab, type Lesson } from '../learn'
+import { Blocks } from '../learn/Blocks'
 import css from '../learn/demo.css?raw'
 import { docTitle } from '../learn/docs'
 import { DocsFrame } from '../learn/DocsFrame'
 import { QuestionCard } from '../learn/Question'
-import type { Block, Example } from '../learn/teaching'
-import { Picture, type Visual } from '../learn/visuals'
+import type { Example } from '../learn/teaching'
 import { missions } from '../missions'
 import { assignments, type Files } from '../react-lab'
 import { FileEditor } from '../react-lab/FileEditor'
@@ -39,72 +39,6 @@ export default function LessonPage() {
 const TABS = ['Learn', 'Practise', 'Interview'] as const
 type Tab = (typeof TABS)[number]
 
-type BlocksProps = { items: Block[]; visual?: Visual; open?: Example; onRun?: (example: Example) => void }
-
-function Blocks({ items, visual, open, onRun }: BlocksProps) {
-  return (
-    <div className="space-y-4">
-      {items.map((block, i) => {
-        if (typeof block === 'string') return <p key={i} className="max-w-prose"><Rich text={block} /></p>
-        if ('picture' in block) return visual && <Picture key={i} visual={visual} />
-        if ('table' in block) return <Table key={i} rows={block.table} />
-        if ('list' in block) return <Points key={i} items={block.list} ordered={block.ordered} />
-        const runs = 'run' in block
-        return (
-          <div key={i} className={`max-w-prose overflow-hidden rounded-xl border bg-panel transition-colors ${block === open ? 'border-accent' : 'border-line'}`}>
-            <CodeBlock code={runs ? block.run : block.code} />
-            {runs && (
-              <a href="#side" onClick={(e) => { if (innerWidth >= 1024) e.preventDefault(); onRun?.(block) }} className="flex justify-between gap-4 border-t border-line px-4 py-2 text-sm text-accent hover:bg-accent/10">
-                {block === open ? 'Open in the lab. Change it and watch' : 'Run this example'}
-                <span className="text-faint">{block.file === 'index.js' ? 'Plain JavaScript' : 'React'}</span>
-              </a>
-            )}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function Table({ rows: [head = [], ...rows] }: { rows: string[][] }) {
-  return (
-    <div className="max-w-prose overflow-x-auto rounded-xl border border-line text-sm">
-      <table className="w-full text-left">
-        <thead className="bg-raised text-muted"><tr>{head.map((cell, i) => <th key={i} scope="col" className="px-4 py-2 font-medium">{cell}</th>)}</tr></thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i} className="border-t border-line align-top">{row.map((cell, j) => <td key={j} className={`px-4 py-2.5 ${j ? '' : 'text-muted'}`}><Rich text={cell} /></td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/** A list. If every item starts with a bold term, the terms become labels. */
-function Points({ items, ordered }: { items: string[]; ordered?: boolean }) {
-  const pairs = items.map((item) => /^\*\*(.+?)[:.]?\*\*[:.]?\s+(.+)$/.exec(item))
-  if (pairs.every((pair) => pair !== null)) {
-    const narrow = pairs.every(([, term]) => term!.length < 27)
-    return (
-      <dl className="max-w-prose divide-y divide-line border-y border-line">
-        {pairs.map(([item, term, text]) => (
-          <div key={item} className={`py-3 ${narrow ? 'grid gap-x-5 sm:grid-cols-[11rem_minmax(0,1fr)]' : ''}`}>
-            <dt className="font-medium"><Rich text={term!} /></dt>
-            <dd className="text-muted"><Rich text={text!.replace(/^[a-z]/, (letter) => letter.toUpperCase())} /></dd>
-          </div>
-        ))}
-      </dl>
-    )
-  }
-  if (!ordered) return <List items={items} />
-  return (
-    <ol className="max-w-prose list-decimal space-y-2 pl-5 marker:text-accent">
-      {items.map((item) => <li key={item} className="pl-1"><Rich text={item} /></li>)}
-    </ol>
-  )
-}
-
 const Heading = ({ children }: { children: ReactNode }) => <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">{children}</h2>
 
 const Appear = ({ children }: { children: ReactNode }) => (
@@ -119,17 +53,29 @@ function Chapter({ lesson, lab }: { lesson: Lesson; lab: Lab }) {
   const [tab, setTab] = useState<Tab>('Learn')
   const examples = lesson.steps.flatMap((step) => step.blocks.flatMap((b) => (typeof b === 'object' && 'run' in b ? b : [])))
   const [example, setExample] = useState(examples[0])
+  // An example from the tutor. It opens in the lab until you go on.
+  const [tried, setTried] = useState<Example>()
   const [version, setVersion] = useState<'before' | 'after'>('before')
-  const [doc, setDoc] = useState<string>()
+  // The lab, the tutor, or the path of an official page.
+  const [side, setSide] = useState('lab')
   if (!progress || !answers) return null
 
   const save = (changes: Parameters<typeof saveLesson>[1]) => void saveLesson(lesson.slug, changes)
   const next = lessons.find((l) => l.order === lesson.order + 1)
-  const teaching = tab === 'Learn' && example !== undefined
+  const open = tried ?? (tab === 'Learn' ? example : undefined)
+  // No help while you solve.
+  const solving = tab === 'Practise' && !progress.fixOpen
+  const shown = solving && side === 'tutor' ? 'lab' : side
 
-  function run(next: Example) {
-    setExample(next)
-    setDoc(undefined)
+  function turnTo(next: Tab) {
+    setTab(next)
+    setTried(undefined)
+  }
+
+  function run(next: Example, fromTutor = false) {
+    setTried(fromTutor ? next : undefined)
+    if (!fromTutor) setExample(next)
+    setSide('lab')
   }
 
   return (
@@ -137,7 +83,7 @@ function Chapter({ lesson, lab }: { lesson: Lesson; lab: Lab }) {
       <div className="flex min-h-0 flex-col lg:border-r lg:border-line">
         <div role="tablist" className="flex shrink-0 gap-6 border-b border-line px-5 text-sm sm:px-10">
           {TABS.map((name) => (
-            <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`relative py-3 ${tab === name ? 'text-ink' : 'text-muted hover:text-ink'}`}>
+            <button key={name} role="tab" aria-selected={tab === name} onClick={() => turnTo(name)} className={`relative py-3 ${tab === name ? 'text-ink' : 'text-muted hover:text-ink'}`}>
               {name}
               {tab === name && <motion.span layoutId="tab" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" />}
             </button>
@@ -166,7 +112,7 @@ function Chapter({ lesson, lab }: { lesson: Lesson; lab: Lab }) {
               {lesson.steps.map((step, i) => (
                 <section key={step.title} id={`step-${i + 1}`} className="scroll-mt-6">
                   <Heading><Rich text={step.title} /></Heading>
-                  <Blocks items={step.blocks} visual={lesson.visual} open={example} onRun={run} />
+                  <Blocks items={step.blocks} visual={lesson.visual} open={open} onRun={run} />
                 </section>
               ))}
               <section className="grid max-w-prose gap-6 sm:grid-cols-2">
@@ -177,16 +123,16 @@ function Chapter({ lesson, lab }: { lesson: Lesson; lab: Lab }) {
                 <Heading>Read the official docs</Heading>
                 <ul className="flex flex-wrap gap-2">
                   {lesson.docs.map((path) => (
-                    <li key={path}><a href="#side" className="btn inline-block" onClick={(e) => { if (innerWidth >= 1024) e.preventDefault(); setDoc(path) }}>{docTitle(path)}</a></li>
+                    <li key={path}><a href="#side" className="btn inline-block" onClick={(e) => { if (innerWidth >= 1024) e.preventDefault(); setSide(path) }}>{docTitle(path)}</a></li>
                   ))}
                 </ul>
               </section>
               <footer className="border-t border-line pt-6">
-                <button className="btn-primary" onClick={() => { save({ learned: true }); setTab('Practise') }}>I get it. Give me a real problem</button>
+                <button className="btn-primary" onClick={() => { save({ learned: true }); turnTo('Practise') }}>I get it. Give me a real problem</button>
               </footer>
             </Appear>
           )}
-          {tab === 'Practise' && <Practice lesson={lesson} progress={progress} save={save} onFix={() => setVersion('after')} onDone={() => setTab('Interview')} />}
+          {tab === 'Practise' && <Practice lesson={lesson} progress={progress} save={save} onFix={() => setVersion('after')} onDone={() => turnTo('Interview')} />}
           {tab === 'Interview' && (
             <Appear>
               <h1 className="font-display text-4xl leading-[1.08] font-semibold tracking-tight text-balance">Now explain it</h1>
@@ -209,21 +155,29 @@ function Chapter({ lesson, lab }: { lesson: Lesson; lab: Lab }) {
         </Page>
       </div>
       <div id="side" className="flex min-h-0 flex-col max-lg:border-t max-lg:border-line">
-        <div className="flex shrink-0 gap-5 overflow-x-auto border-b border-line px-4 text-sm" role="group" aria-label="Lab or documentation">
-          {[undefined, ...lesson.docs].map((path) => (
-            <button key={path ?? 'lab'} aria-pressed={path === doc} onClick={() => setDoc(path)} className={`relative py-3 whitespace-nowrap ${path === doc ? 'text-ink' : 'text-muted hover:text-ink'}`}>
-              {path ? docTitle(path) : 'Lab'}
-              {path === doc && <motion.span layoutId="side" className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" />}
+        <div className="flex shrink-0 gap-5 overflow-x-auto border-b border-line px-4 text-sm" role="group" aria-label="Lab, tutor or documentation">
+          {['lab', 'tutor', ...lesson.docs].map((name) => (
+            <button
+              key={name}
+              aria-pressed={name === shown}
+              disabled={name === 'tutor' && solving}
+              title={name === 'tutor' && solving ? 'The tutor comes back after the practice' : undefined}
+              onClick={() => setSide(name)}
+              className={`relative py-3 whitespace-nowrap ${name === shown ? 'text-ink' : 'text-muted enabled:hover:text-ink disabled:opacity-40'}`}
+            >
+              {name === 'lab' ? 'Lab' : name === 'tutor' ? 'Tutor' : docTitle(name)}
+              {name === shown && <motion.span layoutId="side" className="absolute inset-x-0 bottom-0 h-0.5 bg-accent" />}
             </button>
           ))}
         </div>
-        {/* The lab stays alive behind the docs, so experiments are not lost. */}
-        <div className={doc ? 'hidden' : 'contents'}>
-          {teaching
-            ? <LabPanel key={example.run} files={{ [example.file]: example.run }} />
+        {/* The lab and the tutor stay alive behind the docs, so nothing is lost. */}
+        <div className={shown === 'lab' ? 'contents' : 'hidden'}>
+          {open
+            ? <LabPanel key={open.run} files={{ [open.file]: open.run }} />
             : <LabPanel key={version} files={lab[version]} compare={version === 'after' ? lab.before : undefined} check={lab.check} version={version} onVersion={progress.fixOpen ? setVersion : undefined} />}
         </div>
-        {doc && <DocsFrame path={doc} />}
+        <div className={shown === 'tutor' ? 'contents' : 'hidden'}><Tutor lesson={lesson} open={open} onRun={(example) => run(example, true)} /></div>
+        {lesson.docs.includes(shown) && <DocsFrame path={shown} />}
       </div>
     </div>
   )

@@ -1,10 +1,12 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import type { Question } from '.'
+import { Ask } from '../ai/Claude'
+import { feedbackQuestion } from '../ai/prompts'
 import { Rich } from '../Case'
 import { saveAnswer, type Answer } from '../db'
 
-/** Answer first, then compare. The written answer and your verdict are saved. */
+/** Answer first, then compare or ask for feedback. The written answer, the feedback and your verdict are saved. */
 export function QuestionCard({ question, saved, onRated }: { question: Question; saved?: Answer; onRated?: () => void }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState(saved?.text ?? '')
@@ -28,7 +30,7 @@ export function QuestionCard({ question, saved, onRated }: { question: Question;
           void saveAnswer(question.q, { text: e.target.value })
         }}
       />
-      {open ? (
+      {open && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3">
           <h4 className="mb-1 text-sm text-muted">A strong answer</h4>
           <p className="leading-relaxed"><Rich text={question.a} /></p>
@@ -37,9 +39,17 @@ export function QuestionCard({ question, saved, onRated }: { question: Question;
             <button className="btn" onClick={() => rate(false)}>I missed something</button>
           </div>
         </motion.div>
-      ) : (
-        <button className="btn mt-3" onClick={() => setOpen(true)}>Compare with a strong answer</button>
       )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {!open && <button className="btn" onClick={() => setOpen(true)}>Compare with a strong answer</button>}
+        <Ask
+          label="Get feedback from Claude"
+          disabled={!text.trim()}
+          question={() => feedbackQuestion(question, text)}
+          saved={saved?.feedback}
+          onDone={(feedback) => void saveAnswer(question.q, { feedback })}
+        />
+      </div>
     </article>
   )
 }

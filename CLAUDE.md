@@ -14,6 +14,8 @@ Local, single-user app for Senior Frontend interview prep. Practice matters more
 - `src/learn/<slug>/`: one chapter of the React story. `learn.md` teaches, `lesson.ts` holds the picture, the practice and the interview, and `before/`, `after/`, `check.js` are its lab. `order` sets the position. `learn.test.ts` checks the shape, runs every example, and makes sure that only `after/` passes.
 - `src/learn/teaching.ts`: reads `learn.md`. "```tsx run" is a complete `App.tsx`, "```js run" is plain JavaScript that fills `#root`; both open in the lab. `[picture]` places the picture. A list in which every item starts with `**Term**` becomes labelled rows.
 - `src/learn/docs.ts`: official pages, shown in a frame on `/docs` and next to each chapter. Only sites that allow it (tanstack.com does not).
+- `src/learn/Blocks.tsx`: lays out lesson text, and everything Claude writes.
+- `src/ai/`: all that talks to Claude: mock interview, code review, feedback on answers, tutor. `config.ts` has the model, effort and prices. `server.ts` is a Vite plugin that passes questions on, and the only file that reads the key (`ANTHROPIC_API_KEY` in `.env.local`, never committed). Prompts are in `interview.ts` and `prompts.ts`; `voice.ts` wraps the speech APIs of the browser.
 - `src/Case.tsx`, `src/Cards.tsx`: brief, results and cards shared by missions and assignments.
 - `src/course.ts`: verified Namaste JavaScript videos. Progress for them is stored in `episodes` on first interaction.
 - `src/scripts.ts`: event loop walkthroughs as frames; `src/EventLoop.tsx` plays them.
@@ -22,11 +24,13 @@ Local, single-user app for Senior Frontend interview prep. Practice matters more
 
 ## Rules
 - **No spoilers.** Never print, quote or summarise `solution.js`, `solution/`, `after/`, hidden tests or locked twists in chat unless asked. Commit mission and chapter content separately from app code.
-- **Solve Mode:** no AI, editor suggestions or solution access. Failed hidden tests show only "Hidden check failed".
+- **Solve Mode:** no AI, editor suggestions or solution access. Failed hidden tests show only "Hidden check failed". In a chapter, the tutor is off in Practise until the solution is open. No prompt may contain a solution, a hidden test or a locked twist.
 - **Review Mode:** only on explicit request. Explain why something could improve; do not rewrite the code.
 - **Explanation Mode:** unlocks on completion or an explicit reveal.
 - **Missions are story-first:** realistic situation → problem → challenge → twist → trade-offs → interview link. No textbook intros or generic algorithm puzzles.
 - **Chapters teach first.** The concept → what you will learn → in plain JavaScript → how React solves it → steps with runnable examples → when it goes wrong → words to know → try it yourself → recap. Only then the story problem, and then the interview. Simple words before terms, and honest about what plain JavaScript can do. Take facts from the official docs and try every claim about behaviour before writing it down.
 - Every tested behaviour must be stated in the brief. Hidden tests check stated requirements, not surprises. In the React Lab, roles, labels and texts go in `screen`; those of the twist go in the twist, or they spoil it.
+- Interview messages are append-only and `system` is saved with them, because Claude rejects a conversation that changed. Only `end_turn` counts as an answer.
+- Every request costs the user money. Ask only on a click or a turn in the interview, and show what an interview cost.
 - Never show invented progress or episode data.
 - No new dependency, backend or abstraction without a present need.
