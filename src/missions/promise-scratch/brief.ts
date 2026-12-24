@@ -6,7 +6,7 @@ export default {
   setting: 'A smart TV shows your sign-in page and then nothing. Its browser is from 2013, and it has never heard of a Promise.',
   difficulty: 'Advanced',
   minutes: 60,
-  concepts: ['promises', 'microtasks', 'chaining'],
+  concepts: ['build your own Promise', 'microtasks', 'chaining'],
   exports: ['MyPromise'],
   story: [
     'Your streaming app runs on televisions that nobody updates. Every screen uses promises, and on the oldest models they do not exist.',

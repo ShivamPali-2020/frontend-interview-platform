@@ -6,7 +6,7 @@ export default {
   setting: 'Sellers click "New product" and land on a page saying product "new" was not found.',
   difficulty: 'Advanced',
   minutes: 50,
-  concepts: ['routing', 'URL encoding', 'matching'],
+  concepts: ['build your own route matching', 'URL encoding'],
   exports: ['createRouter'],
   story: [
     'Your seller app chooses a page with a long chain of `if` statements on the address. `/products/:id` is checked before `/products/new`, so "new" is treated as an id.',

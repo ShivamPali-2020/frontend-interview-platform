@@ -6,7 +6,7 @@ export default {
   setting: 'The Save button works in the test. On the page it says "Cannot read properties of undefined", and the code is identical.',
   difficulty: 'Intermediate',
   minutes: 40,
-  concepts: ['this', 'prototypes', 'new'],
+  concepts: ['build your own bind and new', 'this', 'prototypes'],
   exports: ['call', 'bind', 'construct', 'instanceOf'],
   story: [
     'Your company ships a widget that runs inside other websites. One old customer site replaces parts of `Function.prototype`, so `bind` there does something else entirely.',

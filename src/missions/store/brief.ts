@@ -6,7 +6,7 @@ export default {
   setting: 'Typing a coupon code redraws the entire checkout. The cart, the map and the footer all hear about every letter.',
   difficulty: 'Advanced',
   minutes: 50,
-  concepts: ['state management', 'reducers', 'middleware'],
+  concepts: ['build your own Redux', 'reducers', 'middleware'],
   exports: ['createStore'],
   story: [
     'Your checkout passes state through nine levels of components. To change a price at the bottom, you edit eight files that do not care about prices.',

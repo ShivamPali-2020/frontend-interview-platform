@@ -38,8 +38,11 @@ test('undefined values and object keys', () => {
 test('stays fast when large', () => {
   const c = new LruCache(20000)
   const start = performance.now()
-  for (let i = 0; i < 60000; i++) { c.set(i, i); c.get(i - 5000) }
-  expect(performance.now() - start).toBeAtMost(600)
+  // Reading from the middle and removing the oldest are what slow versions are slow at.
+  for (let i = 0; i < 20000; i++) c.set(`k${i}`, i)
+  for (let i = 0; i < 20000; i++) c.get(`k${(i * 7919) % 20000}`)
+  for (let i = 0; i < 10000; i++) c.set(`n${i}`, i)
+  expect(performance.now() - start).toBeAtMost(400)
   expect(c.size).toBe(20000)
 }, { hidden: true })
 
