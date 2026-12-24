@@ -35,6 +35,8 @@ const HUES: Record<string, string> = {
   'use-effect': '#8be0b0',
   'redux-tools': '#b18cff',
   navigation: '#ffb27a',
+  'mini-react': '#5cc8ff',
+  'mini-query': '#ff8d7a',
   'react-login': '#61dafb',
   'react-search': '#ffc061',
   'react-autocomplete': '#7fe0a8',
@@ -291,6 +293,26 @@ const SCENES: Record<string, ReactNode> = {
       <path d="M62 23 L54 29 L62 35" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="blink" />
       <rect x="76" y="25" width="104" height="8" rx="4" className="grow" />
       {range(3).map((i) => <rect key={i} x={54 + i * 46} y="54" width="38" height="38" rx="6" className="blink" style={delay(0.6 + i * 0.3)} />)}
+    </>
+  ),
+  'mini-react': (
+    <>
+      {[0, 116].map((x) => (
+        <g key={x} opacity=".35">
+          <path d={`M${x + 62} 30 L${x + 36} 62 M${x + 62} 30 L${x + 88} 62 M${x + 88} 62 L${x + 88} 94`} stroke="currentColor" strokeWidth="2" />
+          {[[62, 30], [36, 62], [88, 62], [88, 94]].map(([cx, cy]) => <circle key={`${cx}-${cy}`} cx={x + cx!} cy={cy} r="8" />)}
+        </g>
+      ))}
+      <circle cx="88" cy="94" r="8" className="fly" style={delay(0, { '--x': '116px', '--y': '0px' })} />
+      <circle cx="204" cy="94" r="13" fill="none" stroke="currentColor" strokeWidth="2.5" className="blink" style={delay(1.5, { '--t': '3s' })} />
+    </>
+  ),
+  'mini-query': (
+    <>
+      {range(12).map((i) => <rect key={i} x={24 + (i % 3) * 24} y={16 + Math.floor(i / 3) * 24} width="16" height="16" rx="4" className="blink" style={delay(0.9 + (i % 5) * 0.08)} />)}
+      <path d="M100 60 H164" stroke="currentColor" strokeWidth="2" strokeOpacity=".3" />
+      <circle cx="104" cy="60" r="5" className="fly" style={delay(0, { '--x': '58px', '--y': '0px' })} />
+      {range(3).map((i) => <rect key={i} x="172" y={32 + i * 20} width="44" height="15" rx="5" opacity=".6" />)}
     </>
   ),
   'react-login': (
