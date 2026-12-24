@@ -1,0 +1,3 @@
+export const DISH_ADDED = 'DISH_ADDED'
+export const LAST_DISH_REMOVED = 'LAST_DISH_REMOVED'
+export const COUPON_USED = 'COUPON_USED'
