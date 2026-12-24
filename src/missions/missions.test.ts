@@ -2,6 +2,11 @@ import { describe, expect, test } from 'vitest'
 import { runMission, sleep } from '../runner/harness'
 import { missions } from '.'
 
+test('order and names are unique', () => {
+  expect(missions.map((m) => m.order)).toEqual(missions.map((_, i) => i + 1))
+  expect(new Set(missions.map((m) => m.title)).size).toBe(missions.length)
+})
+
 describe.each(missions)('$slug', (mission) => {
   const run = (code: string, stage: 1 | 2) => runMission({ ...mission, code, stage })
 

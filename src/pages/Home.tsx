@@ -66,25 +66,30 @@ export function Home() {
         <h2 className="font-display text-2xl font-semibold tracking-tight">JavaScript missions</h2>
         <p className="text-sm text-muted">{rows.filter((m) => m.solved).length} of {rows.length} solved</p>
       </div>
-      <motion.ol variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map((m) => (
-          <motion.li key={m.slug} variants={rise} whileHover={{ y: -6 }} style={hue(m.slug)}>
-            <Link to={`/missions/${m.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-panel transition-colors hover:border-accent/60">
-              <div className="bg-accent/8 transition-colors group-hover:bg-accent/15">
-                <Scene slug={m.slug} className="mx-auto h-36" />
-              </div>
-              <div className="flex flex-1 flex-col p-5">
-                <h3 className="font-display text-xl leading-tight font-semibold">{m.title}</h3>
-                <p className="mt-2 mb-5 text-sm text-muted">{m.concepts.join(', ')}</p>
-                <p className="mt-auto flex justify-between text-sm">
-                  <span className={m.solved && !m.due ? 'text-pass' : m.started ? 'text-accent' : 'text-muted'}>{status(m)}</span>
-                  <span className="text-faint">{m.difficulty}, {m.minutes} min</span>
-                </p>
-              </div>
-            </Link>
-          </motion.li>
-        ))}
-      </motion.ol>
+      {(['Intermediate', 'Advanced'] as const).map((level) => (
+        <section key={level} className="mb-10">
+          <h3 className="mb-4 text-sm font-medium text-muted">{level}</h3>
+          <motion.ol variants={stagger} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {rows.filter((m) => m.difficulty === level).map((m) => (
+              <motion.li key={m.slug} variants={rise} whileHover={{ y: -6 }} style={hue(m.slug)}>
+                <Link to={`/missions/${m.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl [content-visibility:auto] [contain-intrinsic-size:auto_290px] border border-line bg-panel transition-colors hover:border-accent/60">
+                  <div className="bg-accent/8 transition-colors group-hover:bg-accent/15">
+                    <Scene slug={m.slug} className="mx-auto h-36" />
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h4 className="font-display text-xl leading-tight font-semibold">{m.title}</h4>
+                    <p className="mt-2 mb-5 text-sm text-muted">{m.concepts.join(', ')}</p>
+                    <p className="mt-auto flex justify-between text-sm">
+                      <span className={m.solved && !m.due ? 'text-pass' : m.started ? 'text-accent' : 'text-muted'}>{status(m)}</span>
+                      <span className="text-faint">{m.minutes} min</span>
+                    </p>
+                  </div>
+                </Link>
+              </motion.li>
+            ))}
+          </motion.ol>
+        </section>
+      ))}
 
       {nextVideo && (
         <motion.section variants={rise} initial="hidden" whileInView="show" viewport={{ once: true }} className="mt-14">
