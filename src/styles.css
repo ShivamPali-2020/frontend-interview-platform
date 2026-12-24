@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+@theme {
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --color-canvas: #0a0a0b;
+  --color-panel: #111113;
+  --color-raised: #19191c;
+  --color-line: #27272b;
+  --color-ink: #f3f2ef;
+  --color-muted: #a3a29d;
+  --color-faint: #85847f;
+  --color-accent: #f2a93b;
+  --color-pass: #5fc08a;
+  --color-fail: #f07a6a;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-canvas text-ink font-sans antialiased; }
+  button:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+}
+
+@utility btn {
+  @apply rounded-md border border-line bg-raised px-3 py-1.5 text-sm text-ink transition-colors hover:border-faint disabled:opacity-40;
+}
+@utility btn-primary {
+  @apply rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-40;
+}
+@utility field {
+  @apply rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink placeholder:text-faint;
+}
+
+@keyframes reveal { from { opacity: 0; transform: translateY(8px); } }
+.reveal { animation: reveal 300ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }

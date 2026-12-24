@@ -1,0 +1,130 @@
+import Dexie, { type EntityTable } from 'dexie'
+
+export type Draft = { missionId: string; code: string }
+export type Attempt = { id: number; missionId: string; code: string; stage: 1 | 2; passed: number; total: number; at: number }
+export type Revision = { missionId: string; intervalDays: number; dueAt: number }
+export type Episode = {
+  id: number
+  title: string
+  url: string
+  done: boolean
+  revise: boolean
+  confidence: 0 | 1 | 2 | 3
+  notes: string
+}
+export type Rating = 'shaky' | 'okay' | 'solid'
+
+const db = new Dexie('casework') as Dexie & {
+  drafts: EntityTable<Draft, 'missionId'>
+  attempts: EntityTable<Attempt, 'id'>
+  revisions: EntityTable<Revision, 'missionId'>
+  episodes: EntityTable<Episode, 'id'>
+}
+
+db.version(1).stores({
+  drafts: 'missionId',
+  attempts: '++id, missionId',
+  revisions: 'missionId',
+  episodes: '++id, &url',
+})
+
+// Pure rules
+
+export const isFullPass = (a: Attempt) => a.stage === 2 && a.total > 0 && a.passed === a.total
+export const isStagePass = (a: Attempt) => a.total > 0 && a.passed === a.total
+
+export function nextInterval(rating: Rating, previousDays = 0) {
+  if (rating === 'shaky') return 1
+  if (rating === 'okay') return 3
+  return Math.max(7, previousDays * 2)
+}
+
+export function startOfDay(time: number, addDays = 0) {
+  const date = new Date(time)
+  date.setHours(0, 0, 0, 0)
+  date.setDate(date.getDate() + addDays)
+  return date.getTime()
+}
+
+/** Consecutive days with an attempt, ending today or yesterday. */
+export function streak(times: number[], now = Date.now()) {
+  const days = new Set(times.map((time) => startOfDay(time)))
+  let offset = days.has(startOfDay(now)) ? 0 : -1
+  let count = 0
+  while (days.has(startOfDay(now, offset))) {
+    count++
+    offset--
+  }
+  return count
+}
+
+export function progressOf(attempts: Attempt[], revision?: Revision, now = Date.now()) {
+  const due = !!revision && revision.dueAt <= now
+  const solved = attempts.some(isFullPass)
+  // A due revision locks the explanation again until it is re-solved or revealed.
+  const unlocked = due ? attempts.some((a) => isFullPass(a) && a.at >= revision.dueAt) : solved || !!revision
+  return { due, solved, unlocked, twistOpen: !!revision || attempts.some(isStagePass), started: attempts.length > 0 }
+}
+
+// Reads
+
+export const getDraft = (missionId: string) => db.drafts.get(missionId)
+export const getAttempts = (missionId?: string) =>
+  missionId ? db.attempts.where({ missionId }).toArray() : db.attempts.toArray()
+export const getRevisions = () => db.revisions.toArray()
+export const getEpisodes = () => db.episodes.toArray()
+
+// Writes
+
+export const saveDraft = (missionId: string, code: string) => db.drafts.put({ missionId, code })
+export const addAttempt = (attempt: Omit<Attempt, 'id' | 'at'>) => db.attempts.add({ ...attempt, at: Date.now() })
+
+export const rate = (missionId: string, rating: Rating) =>
+  db.transaction('rw', db.revisions, async () => {
+    const intervalDays = nextInterval(rating, (await db.revisions.get(missionId))?.intervalDays)
+    await db.revisions.put({ missionId, intervalDays, dueAt: startOfDay(Date.now(), intervalDays) })
+  })
+export const reveal = (missionId: string) => rate(missionId, 'shaky')
+
+/** Adds one episode per `title | url` line. Returns the lines it could not use. */
+export async function addEpisodes(text: string) {
+  const known = new Set((await db.episodes.toArray()).map((e) => e.url))
+  const rejected: string[] = []
+  for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
+    const split = line.lastIndexOf('|')
+    const title = line.slice(0, split).trim()
+    const url = line.slice(split + 1).trim()
+    if (split < 1 || !title || !/^https?:\/\/\S+$/.test(url) || known.has(url)) {
+      rejected.push(line)
+      continue
+    }
+    known.add(url)
+    await db.episodes.add({ title, url, done: false, revise: false, confidence: 0, notes: '' })
+  }
+  return rejected
+}
+export const updateEpisode = (id: number, changes: Partial<Omit<Episode, 'id'>>) => db.episodes.update(id, changes)
+export const deleteEpisode = (id: number) => db.episodes.delete(id)
+
+// Backup
+
+export async function exportData() {
+  const tables = await Promise.all(db.tables.map(async (t) => [t.name, await t.toArray()] as const))
+  return JSON.stringify({ app: 'casework', version: db.verno, tables: Object.fromEntries(tables) }, null, 2)
+}
+
+/** Replaces everything. A bad file throws and leaves the current data untouched. */
+export async function importData(json: string) {
+  const backup = JSON.parse(json)
+  const valid =
+    backup?.app === 'casework' &&
+    backup.version <= db.verno &&
+    db.tables.every((t) => Array.isArray(backup.tables?.[t.name]))
+  if (!valid) throw new Error('This is not a Casework backup this version can read.')
+  await db.transaction('rw', db.tables, async () => {
+    for (const table of db.tables) {
+      await table.clear()
+      await table.bulkAdd(backup.tables[table.name])
+    }
+  })
+}
