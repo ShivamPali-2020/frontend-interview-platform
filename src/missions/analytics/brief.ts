@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 15,
+  order: 16,
   title: 'Ten thousand tiny requests',
   setting: 'The analytics script sends one request per click. On launch day it uses more bandwidth than the product.',
   difficulty: 'Advanced',

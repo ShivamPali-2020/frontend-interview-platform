@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 13,
+  order: 14,
   title: 'One keystroke, four hundred renders',
   setting: 'Typing a coupon code redraws the entire checkout. The cart, the map and the footer all hear about every letter.',
   difficulty: 'Advanced',

@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 16,
+  order: 17,
   title: 'The paragraph that never saved',
   setting: 'The editor says "Saved". The writer closes the laptop. The last paragraph is gone.',
   difficulty: 'Advanced',

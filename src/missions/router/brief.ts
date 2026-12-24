@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 14,
+  order: 15,
   title: 'The product called "new"',
   setting: 'Sellers click "New product" and land on a page saying product "new" was not found.',
   difficulty: 'Advanced',

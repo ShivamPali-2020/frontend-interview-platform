@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 19,
+  order: 20,
   title: 'The dashboard in the wrong order',
   setting: 'Orders need the user. The chart needs orders. Everything waits for everything, and the page takes eleven seconds.',
   difficulty: 'Advanced',

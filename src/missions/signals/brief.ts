@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 21,
+  order: 22,
   title: 'The total that was one step behind',
   setting: 'Change the quantity and the total updates. Change it again and it shows the previous total. Nobody knows who is supposed to refresh what.',
   difficulty: 'Advanced',

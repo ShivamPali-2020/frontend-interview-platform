@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 20,
+  order: 21,
   title: 'The page that froze for four seconds',
   setting: 'Importing contacts takes four seconds. During that time the Cancel button cannot even be pressed.',
   difficulty: 'Advanced',

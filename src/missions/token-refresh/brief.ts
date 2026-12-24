@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 17,
+  order: 18,
   title: 'Everyone was logged out at nine',
   setting: 'At nine every morning, access tokens expire. Six requests notice at once, and people are thrown back to the login page.',
   difficulty: 'Advanced',

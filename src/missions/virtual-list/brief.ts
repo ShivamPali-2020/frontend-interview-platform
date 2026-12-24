@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 18,
+  order: 19,
   title: 'Fifty thousand orders',
   setting: 'The warehouse opens the orders page. Fifty thousand rows load, and the scroll bar turns to stone.',
   difficulty: 'Advanced',

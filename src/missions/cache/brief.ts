@@ -1,7 +1,7 @@
 import type { Brief } from '..'
 
 export default {
-  order: 10,
+  order: 11,
   title: 'Flash sale, stale price',
   setting: 'Five components ask for the same product. During a flash sale, that takes the pricing service down.',
   difficulty: 'Advanced',
