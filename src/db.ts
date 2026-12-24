@@ -12,6 +12,11 @@ export type Episode = {
   confidence: 0 | 1 | 2 | 3
   notes: string
 }
+export type LessonProgress = { slug: string; learned?: boolean; prediction?: number; fixOpen?: boolean; doneAt?: number }
+/** One interview question from the React story. `known` is your own verdict after reading a strong answer. */
+export type Answer = { question: string; text?: string; known?: boolean }
+/** A page of the official documentation that you marked as read. */
+export type ReadDoc = { path: string; readAt: number }
 export type Rating = 'shaky' | 'okay' | 'solid'
 
 const db = new Dexie('casework') as Dexie & {
@@ -19,6 +24,9 @@ const db = new Dexie('casework') as Dexie & {
   attempts: EntityTable<Attempt, 'id'>
   revisions: EntityTable<Revision, 'missionId'>
   episodes: EntityTable<Episode, 'id'>
+  lessons: EntityTable<LessonProgress, 'slug'>
+  answers: EntityTable<Answer, 'question'>
+  docs: EntityTable<ReadDoc, 'path'>
 }
 
 db.version(1).stores({
@@ -27,6 +35,8 @@ db.version(1).stores({
   revisions: 'missionId',
   episodes: '++id, &url',
 })
+db.version(2).stores({ lessons: 'slug', answers: 'question' })
+db.version(3).stores({ docs: 'path' })
 
 // Pure rules
 
@@ -73,6 +83,9 @@ export const getAttempts = (missionId?: string) =>
   missionId ? db.attempts.where({ missionId }).toArray() : db.attempts.toArray()
 export const getRevisions = () => db.revisions.toArray()
 export const getEpisodes = () => db.episodes.toArray()
+export const getLessons = () => db.lessons.toArray()
+export const getAnswers = () => db.answers.toArray()
+export const getReadDocs = () => db.docs.toArray()
 
 // Writes
 
@@ -112,6 +125,10 @@ export const saveEpisode = (video: Pick<Episode, 'title' | 'url'>, changes: Part
   })
 export const deleteEpisode = (id: number) => db.episodes.delete(id)
 
+export const saveLesson = (slug: string, changes: Omit<LessonProgress, 'slug'>) => db.lessons.upsert(slug, changes)
+export const saveAnswer = (question: string, changes: Omit<Answer, 'question'>) => db.answers.upsert(question, changes)
+export const markDoc = (path: string, read: boolean) => (read ? db.docs.put({ path, readAt: Date.now() }) : db.docs.delete(path))
+
 // Backup
 
 export async function exportData() {
@@ -119,16 +136,17 @@ export async function exportData() {
   return JSON.stringify({ app: 'casework', version: db.verno, tables: Object.fromEntries(tables) }, null, 2)
 }
 
-/** Replaces everything. A bad file throws and leaves the current data untouched. */
+/** Replaces every table in the backup. A bad file throws and leaves the current data untouched. */
 export async function importData(json: string) {
   const backup = JSON.parse(json)
   const valid =
     backup?.app === 'casework' &&
     backup.version <= db.verno &&
-    db.tables.every((t) => Array.isArray(backup.tables?.[t.name]))
+    // An older backup does not know the newer tables. Those stay as they are.
+    db.tables.every((t) => Array.isArray(backup.tables?.[t.name]) || (backup.version < db.verno && !(t.name in (backup.tables ?? {}))))
   if (!valid) throw new Error('This is not a Casework backup this version can read.')
   await db.transaction('rw', db.tables, async () => {
-    for (const table of db.tables) {
+    for (const table of db.tables.filter((t) => t.name in backup.tables)) {
       await table.clear()
       await table.bulkAdd(backup.tables[table.name])
     }

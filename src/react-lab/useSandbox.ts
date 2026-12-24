@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RunResult } from '../runner/run'
 import type { Files } from '.'
-import type { FromPreview, ToPreview } from './preview'
+import type { FromPreview, Options, ToPreview } from './preview'
 
 const originOf = (host: number) => `${location.protocol}//preview${host}.${location.host}`
 
@@ -12,7 +12,7 @@ const RELOADED = 'The page reloaded during the checks. Is a form submitting with
 type Job = { message: ToPreview; started: boolean; result: RunResult; resolve: (result: RunResult) => void }
 
 /** Drives the preview frame: live rendering while you type, and check runs in a fresh page. */
-export function useSandbox() {
+export function useSandbox(options: Options = {}) {
   const iframe = useRef<HTMLIFrameElement>(null)
   // Changing the key replaces the frame, which also ends code that hangs.
   const [frame, setFrame] = useState(0)
@@ -20,6 +20,7 @@ export function useSandbox() {
   const host = useRef(0)
   const waiting = useRef(false)
   const [error, setError] = useState<string>()
+  const [logs, setLogs] = useState<string[]>([])
   const files = useRef<Files>(undefined)
   const job = useRef<Job>(undefined)
   const renderId = useRef(0)
@@ -60,7 +61,8 @@ export function useSandbox() {
 
   function renderLatest() {
     if (!files.current) return
-    post({ type: 'render', id: ++renderId.current, files: files.current })
+    setLogs([])
+    post({ type: 'render', id: ++renderId.current, files: files.current, options })
     watch(5000, HUNG)
   }
 
@@ -89,7 +91,7 @@ export function useSandbox() {
         case 'error':
           return current ? void current.result.logs.push(data.error) : setError(data.error)
         case 'log':
-          return void current?.result.logs.push(data.text)
+          return current ? void current.result.logs.push(data.text) : setLogs((all) => [...all, data.text])
         case 'check':
           current?.result.checks.push(data.check)
           return watch(5500, HUNG)
@@ -109,6 +111,8 @@ export function useSandbox() {
 
   return {
     error,
+    /** What the live preview printed since the last render. */
+    logs,
     frame: { key: frame, ref: iframe, src: `${originOf(host.current)}/preview.html` },
     render(next: Files) {
       files.current = next
@@ -118,7 +122,7 @@ export function useSandbox() {
       files.current = next
       setError(undefined)
       return new Promise<RunResult>((resolve) => {
-        job.current = { message: { type: 'check', files: next, tests, stage }, started: false, result: { checks: [], logs: [] }, resolve }
+        job.current = { message: { type: 'check', files: next, tests, stage, options }, started: false, result: { checks: [], logs: [] }, resolve }
         restart()
       })
     },

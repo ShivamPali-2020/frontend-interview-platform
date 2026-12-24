@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
 import { expect, test } from 'vitest'
 import {
-  addAttempt, addEpisodes, exportData, getAttempts, getEpisodes, getRevisions, importData,
-  nextInterval, progressOf, rate, reveal, saveDraft, saveEpisode, startOfDay, streak, type Attempt,
+  addAttempt, addEpisodes, exportData, getAnswers, getAttempts, getEpisodes, getLessons, getReadDocs, getRevisions, importData, markDoc,
+  nextInterval, progressOf, rate, reveal, saveAnswer, saveDraft, saveEpisode, saveLesson, startOfDay, streak, type Attempt,
 } from './db'
 
 const attempt = (over: Partial<Attempt> = {}): Attempt => ({
@@ -61,4 +61,22 @@ test('saving a course video updates one row and keeps earlier notes', async () =
   const rows = (await getEpisodes()).filter((e) => e.url === video.url)
   expect(rows).toHaveLength(1)
   expect(rows[0]).toMatchObject({ done: true, notes: 'scope travels with the function' })
+})
+
+test('chapters, answers and read pages keep earlier changes, also after an older backup', async () => {
+  await saveLesson('props', { learned: true })
+  await saveLesson('props', { prediction: 1 })
+  await saveAnswer('What is a key for?', { text: 'identity' })
+  await saveAnswer('What is a key for?', { known: true })
+  await markDoc('learn', true)
+  await markDoc('learn/typescript', true)
+  await markDoc('learn/typescript', false)
+
+  // Version 1 had no tables for chapters.
+  const { tables } = JSON.parse(await exportData())
+  const { drafts, attempts, revisions, episodes } = tables
+  await importData(JSON.stringify({ app: 'casework', version: 1, tables: { drafts, attempts, revisions, episodes } }))
+  expect(await getLessons()).toEqual([{ slug: 'props', learned: true, prediction: 1 }])
+  expect(await getAnswers()).toEqual([{ question: 'What is a key for?', text: 'identity', known: true }])
+  expect((await getReadDocs()).map((doc) => doc.path)).toEqual(['learn'])
 })

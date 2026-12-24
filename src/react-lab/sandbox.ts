@@ -1,8 +1,16 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
+import * as Toolkit from '@reduxjs/toolkit'
+import * as ToolkitQuery from '@reduxjs/toolkit/query/react'
 import * as React from 'react'
 import * as ReactDOM from 'react-dom'
-import { createRoot, type Root } from 'react-dom/client'
+import * as ReactDOMClient from 'react-dom/client'
+import * as ReactDOMServer from 'react-dom/server'
+import * as ReactRedux from 'react-redux'
+import * as ReactRouter from 'react-router'
+import * as Zustand from 'zustand'
+import * as ZustandMiddleware from 'zustand/middleware'
+import * as ZustandShallow from 'zustand/react/shallow'
 import * as jsxDevRuntime from 'react/jsx-dev-runtime'
 import * as jsxRuntime from 'react/jsx-runtime'
 import { transform } from 'sucrase'
@@ -12,8 +20,17 @@ import type { Files } from '.'
 const LIBRARIES: Record<string, unknown> = {
   react: React,
   'react-dom': ReactDOM,
+  'react-dom/client': ReactDOMClient,
+  'react-dom/server': ReactDOMServer,
   'react/jsx-runtime': jsxRuntime,
   'react/jsx-dev-runtime': jsxDevRuntime,
+  'react-router': ReactRouter,
+  'react-redux': ReactRedux,
+  '@reduxjs/toolkit': Toolkit,
+  '@reduxjs/toolkit/query/react': ToolkitQuery,
+  zustand: Zustand,
+  'zustand/middleware': ZustandMiddleware,
+  'zustand/react/shallow': ZustandShallow,
 }
 
 // The default message prints the whole page.
@@ -25,7 +42,9 @@ export function compile(files: Files): Files {
     Object.entries(files).map(([path, source]) => {
       try {
         const options = { transforms: ['typescript' as const, 'jsx' as const, 'imports' as const], jsxRuntime: 'automatic' as const, production: !import.meta.env.DEV }
-        return [path, transform(source, options).code]
+        // Sucrase turns `export const { a } = b` into `({ … } = b)`. Without a semicolon, the line before would call it.
+        const safe = source.replace(/^export (const|let|var) (?=[{[])/gm, ';$&')
+        return [path, transform(safe, options).code]
       } catch (error) {
         throw new Error(`${path}: ${error instanceof Error ? error.message : error}`)
       }
@@ -56,7 +75,7 @@ function load(compiled: Files, entry: string, overrides: Overrides) {
     const module = (cache[path] = { exports: {} as Record<string, unknown> })
     const require = (request: string) => {
       if (LIBRARIES[request]) return LIBRARIES[request]
-      if (!request.startsWith('.')) throw new Error(`${path}: "${request}" is not available. Only React and your own files are.`)
+      if (!request.startsWith('.')) throw new Error(`${path}: "${request}" is not available here. The lab has React, React Router, Redux Toolkit, Zustand and your own files.`)
       return evaluate(resolve(path, request))
     }
     new Function('require', 'module', 'exports', `${compiled[path]}\n//# sourceURL=${path}`)(require, module, module.exports)
@@ -68,7 +87,7 @@ function load(compiled: Files, entry: string, overrides: Overrides) {
   return evaluate(entry)
 }
 
-let root: Root | undefined
+let root: ReactDOMClient.Root | undefined
 let crash: unknown
 
 export function show(compiled: Files, { overrides = {}, strict = false }: { overrides?: Overrides; strict?: boolean } = {}) {
@@ -76,9 +95,12 @@ export function show(compiled: Files, { overrides = {}, strict = false }: { over
   document.body.innerHTML = '<div id="root"></div>'
   crash = undefined
 
+  // Plain JavaScript examples have no component. They fill the page themselves.
+  if (!('App.tsx' in compiled)) return void load(compiled, 'index.js', overrides)
+
   const App = load(compiled, 'App.tsx', overrides).default as React.ComponentType
   if (!App) throw new Error('App.tsx must have a default export')
-  root = createRoot(document.getElementById('root')!, { onUncaughtError: (error) => void (crash = error) })
+  root = ReactDOMClient.createRoot(document.getElementById('root')!, { onUncaughtError: (error) => void (crash = error) })
   const app = React.createElement(App)
   ReactDOM.flushSync(() => root!.render(strict ? React.createElement(React.StrictMode, null, app) : app))
   if (crash) throw crash
@@ -90,6 +112,8 @@ export async function check(files: Files, tests: string, stage: 1 | 2, onCheck?:
   const scope = {
     /** Starts the app again. `overrides` replaces exports, such as { 'api.ts': { login } }. */
     mount: (overrides?: Overrides) => show(compiled, { overrides }),
+    /** The code itself, for the few checks about structure. */
+    files,
     user,
     screen,
     within,

@@ -4,8 +4,10 @@ import type { Files } from '.'
 import { check, compile, show } from './sandbox'
 
 export type ToPreview =
-  | { type: 'render'; id: number; files: Files }
-  | { type: 'check'; files: Files; tests: string; stage: 1 | 2 }
+  | { type: 'render'; id: number; files: Files; options: Options }
+  | { type: 'check'; files: Files; tests: string; stage: 1 | 2; options: Options }
+/** `css` styles plain elements, so that lesson code needs no class names. */
+export type Options = { strict?: boolean; css?: string }
 export type FromPreview =
   | { type: 'ready' }
   | { type: 'rendered'; id: number; error?: string }
@@ -20,7 +22,9 @@ const PARENT = location.origin.replace(/\/\/preview\d+\./, '//')
 const send = (message: FromPreview) => window.parent.postMessage(message, PARENT)
 const describe = (error: unknown) => (error instanceof Error ? error.message : format(error))
 
+const sheet = document.head.appendChild(document.createElement('style'))
 let logs = 0
+let used = false
 for (const level of ['log', 'info', 'warn', 'error'] as const) {
   const original = console[level]
   console[level] = (...args: unknown[]) => {
@@ -38,11 +42,15 @@ window.addEventListener('unhandledrejection', (event) => send({ type: 'error', e
 
 window.addEventListener('message', async ({ data, origin }: MessageEvent<ToPreview>) => {
   if (origin !== PARENT) return
+  // Plain JavaScript leaves timers and listeners behind. Only a new page gets rid of them.
+  if (used && data.type === 'render' && !('App.tsx' in data.files)) return location.reload()
+  used = true
   let error: string | undefined
+  sheet.textContent = data.options.css ?? ''
   if (data.type === 'render') {
     logs = 0
     try {
-      show(compile(data.files), { strict: true })
+      show(compile(data.files), { strict: data.options.strict ?? true })
     } catch (reason) {
       error = describe(reason)
     }

@@ -6,6 +6,12 @@ type Vars = CSSProperties & Record<`--${string}`, string>
 export const hue = (slug: string) => ({ '--color-accent': HUES[slug] ?? '#f2a93b' }) as CSSProperties
 
 const HUES: Record<string, string> = {
+  'part-1': '#61dafb',
+  'part-2': '#ffb35c',
+  'part-3': '#7fe0a8',
+  'part-4': '#ff8f7a',
+  'part-5': '#b79bff',
+  'part-6': '#f58fd0',
   pubsub: '#f2a93b',
   'debounce-throttle': '#ff8362',
   'promise-utils': '#ad93ff',

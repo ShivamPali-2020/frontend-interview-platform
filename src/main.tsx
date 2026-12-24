@@ -2,20 +2,26 @@ import { lazy, StrictMode, Suspense, useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'motion/react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Docs } from './pages/Docs'
 import { Episodes } from './pages/Episodes'
 import { Home } from './pages/Home'
+import { Learn } from './pages/Learn'
 import { Loop } from './pages/Loop'
+import { Questions } from './pages/Questions'
 import { ReactLab } from './pages/ReactLab'
 import './styles.css'
 
 const Mission = lazy(() => import('./pages/Mission'))
 const Assignment = lazy(() => import('./pages/Assignment'))
+const Lesson = lazy(() => import('./pages/Lesson'))
 
 // Asks the browser not to evict our data when disk space runs low.
 void navigator.storage?.persist?.()
 
 const NAV = [
   { to: '/', label: 'Missions' },
+  { to: '/learn', label: 'React story' },
+  { to: '/docs', label: 'Docs' },
   { to: '/react', label: 'React Lab' },
   { to: '/episodes', label: 'Namaste JavaScript' },
   { to: '/event-loop', label: 'Event loop' },
@@ -61,6 +67,10 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/missions/:slug" element={<Mission />} />
+            <Route path="/learn" element={<Learn />} />
+            <Route path="/docs" element={<Docs />} />
+            <Route path="/learn/questions" element={<Questions />} />
+            <Route path="/learn/:slug" element={<Lesson />} />
             <Route path="/react" element={<ReactLab />} />
             <Route path="/react/:slug" element={<Assignment />} />
             <Route path="/episodes" element={<Episodes />} />

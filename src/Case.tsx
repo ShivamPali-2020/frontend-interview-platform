@@ -312,6 +312,11 @@ export const Code = ({ children }: { children: string }) => (
   <pre className="overflow-x-auto rounded-lg border border-line bg-panel p-4 font-mono text-[13px] leading-relaxed">{children}</pre>
 )
 
-/** Renders `code` spans. */
-const Rich = ({ text }: { text: string }) =>
-  text.split('`').map((part, i) => (i % 2 ? <code key={i} className="rounded bg-raised px-1 py-0.5 font-mono text-[0.88em]">{part}</code> : part))
+/** Renders `code` and **bold** spans. Bold text may contain code. */
+export const Rich = ({ text }: { text: string }): ReactNode =>
+  text.split(/(\*\*.+?\*\*|`[^`]+`)/).map((part, i) => {
+    if (i % 2 === 0) return part
+    return part.startsWith('`')
+      ? <code key={i} className="rounded bg-raised px-1 py-0.5 font-mono text-[0.88em]">{part.slice(1, -1)}</code>
+      : <strong key={i} className="font-semibold"><Rich text={part.slice(2, -2)} /></strong>
+  })

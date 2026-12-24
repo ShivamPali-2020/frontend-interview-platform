@@ -9,4 +9,5 @@ A dark engineering workspace where motion shows how code behaves. Tokens live in
 - **Type:** Bricolage Grotesque for headings and stories, Geist Sans for text, Geist Mono for code.
 - **Missions:** illustrated cards. The scene shows the problem, never the solution.
 - **Workspace:** brief on the left, code and results on the right; stacks on small screens. The React Lab adds file tabs and a white live preview, because practice apps bring their own styles.
+- **React story:** three tabs, Learn, Practise and Interview, with the lab or the official docs beside them. Each part owns a hue (`part-1` to `part-6`). Moving pictures are data: steps, tree, timeline or folders (`src/learn/visuals.tsx`). Lesson code has almost no class names, because `demo.css` styles plain elements.
 - **Motion:** springs for things you move or trigger, loops only for scenes and the home event loop. Must have a purpose: explain, confirm or guide. Everything respects reduced motion, and long loops can be paused.
