@@ -37,7 +37,7 @@ function interview({ ask, draw, parts: digs, dig, rest, surprise }: Settings) {
   stop('Ask', ask)
   stop('Count', COUNT, 'knows how large it is')
   stop('Draw', draw, draw < 5 ? 'hard to read' : draw > 12 ? 'gets lost in the picture' : 'a clear picture', draw >= 5 && draw <= 12)
-  if (ask < ASK_ENOUGH) stop('Again', REPAIR, 'that was not the question', false)
+  if (ask < ASK_ENOUGH) stop('Again', REPAIR, 'draws the wrong thing', false)
   stop('Follow', FOLLOW, 'follows one click')
   // Two are enough. More of them bring nothing new.
   for (let i = 0; i < digs; i++) stop('Dig', dig, dig < 5 ? 'stays at the surface' : ['goes deep', 'and goes deep once more'][i], dig >= 5)

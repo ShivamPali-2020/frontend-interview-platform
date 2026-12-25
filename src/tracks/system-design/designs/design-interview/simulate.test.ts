@@ -20,8 +20,8 @@ test('a surprise makes the same plan too long', () => {
 })
 
 test('without questions, everything is drawn twice', () => {
-  expect(notes({ ...plan, ask: 1 })).toContain('that was not the question')
-  expect(notes({ ...plan, ask: 4 })).not.toContain('that was not the question')
+  expect(notes({ ...plan, ask: 1 })).toContain('draws the wrong thing')
+  expect(notes({ ...plan, ask: 4 })).not.toContain('draws the wrong thing')
 })
 
 test('nothing counts after the end', () => {
