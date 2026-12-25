@@ -1,0 +1,17 @@
+import type { Track } from '@/lib/registry'
+
+export default {
+  title: 'React',
+  order: 2,
+  colour: 'blue',
+  promise: 'From the first component to the architecture of a whole company, told as the story of one product.',
+  doodle: ['M100 8v20', 'M82 28h36a6 6 0 0 1 6 6v14a6 6 0 0 1 -6 6h-36a6 6 0 0 1 -6 -6v-14a6 6 0 0 1 6 -6z', 'M100 54v14M36 84V68H164V84', 'M20 82h32a6 6 0 0 1 6 6v12a6 6 0 0 1 -6 6h-32a6 6 0 0 1 -6 -6v-12a6 6 0 0 1 6 -6z', 'M84 82h32a6 6 0 0 1 6 6v12a6 6 0 0 1 -6 6h-32a6 6 0 0 1 -6 -6v-12a6 6 0 0 1 6 -6z', 'M148 82h32a6 6 0 0 1 6 6v12a6 6 0 0 1 -6 6h-32a6 6 0 0 1 -6 -6v-12a6 6 0 0 1 6 -6z'],
+  parts: [
+    { title: 'Thinking in React', stage: 'Two people, one file, forty lunches a day.' },
+    { title: 'State that scales', stage: 'Five people. A cart, a checkout and the first angry customer.' },
+    { title: 'The outside world', stage: 'Eight people. Live kitchens, slow networks, riders on the road.' },
+    { title: 'Speed and safety', stage: 'Fourteen people. Two thousand dishes, old phones and one very public crash.' },
+    { title: 'Architecture', stage: 'Forty people, twelve of them frontend developers, in one repository.' },
+    { title: 'The wider toolbox', stage: 'Three cities, many pages, and libraries that the whole industry uses.' },
+  ],
+} satisfies Track
