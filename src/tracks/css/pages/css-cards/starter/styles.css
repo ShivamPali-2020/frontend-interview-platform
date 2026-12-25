@@ -1,0 +1,35 @@
+* { box-sizing: border-box }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #fdeeee;
+  color: #3a1420;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+h1 { margin: 0 0 12px; font-size: 22px }
+
+.courses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.course {
+  flex: 1 1 200px;
+  padding: 14px;
+  border-radius: 16px;
+  background: white;
+}
+.month { background: #ffd9a8 }
+
+.title { margin: 0 0 8px; font-size: 18px; line-height: 1.25 }
+.text { margin: 0 0 8px }
+.price { display: block; margin-bottom: 8px; font-size: 20px }
+button {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 99px;
+  background: #a11d43;
+  color: white;
+  font: inherit;
+}

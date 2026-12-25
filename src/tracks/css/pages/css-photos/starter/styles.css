@@ -1,0 +1,32 @@
+* { box-sizing: border-box }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #eef3e6;
+  color: #20301a;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+h1 { margin: 0 0 12px; font-size: 22px }
+
+.animals { display: grid; gap: 12px; max-width: 640px }
+.animal {
+  overflow: hidden;
+  border-radius: 16px;
+  background: white;
+}
+
+.photo { background: #c9d1c2 }
+.photo img { width: 100%; max-height: 240px }
+
+.about { padding: 12px 14px 14px }
+.name { margin: 0; font-size: 18px }
+.text { margin: 2px 0 10px }
+button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 99px;
+  background: #2f6b2a;
+  color: white;
+  font: inherit;
+}

@@ -1,0 +1,59 @@
+* { box-sizing: border-box }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #f5efe4;
+  color: #2b2118;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+h1 { margin: 0 0 12px; font-size: 22px }
+
+.cart {
+  max-width: 440px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: white;
+}
+
+.photo {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #ffe3a3;
+  font-size: 26px;
+  line-height: 48px;
+  text-align: center;
+}
+
+/* Without the zero, a text never gets narrower than its longest line. */
+.text { flex: 1; min-width: 0 }
+.text p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name { font-weight: 650 }
+.maker { color: #75695c; font-size: 14px }
+
+.price { flex-shrink: 0; font-weight: 700 }
+
+@media (width < 400px) {
+  .text .name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}

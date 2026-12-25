@@ -1,0 +1,79 @@
+/* With !important, the first layer wins, not the last. */
+@layer brand, chat;
+
+* { box-sizing: border-box }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #e3eef2;
+  color: #1d2b3a;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+
+.shop {
+  /* Forgets everything that the page says about our elements. What follows is all there is. */
+  * { all: revert; box-sizing: border-box }
+
+  h1 { margin: 0 0 12px; font-size: 22px }
+  h2 { margin: 0; font-size: 18px }
+  p { margin: 4px 0 }
+  button {
+    padding: 8px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #e4572e;
+    color: white;
+    font: inherit;
+  }
+
+  .bike {
+    margin-bottom: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    background: white;
+  }
+  .price { font-weight: 700 }
+}
+
+@layer brand {
+  .chat button {
+    background: #e4572e !important;
+    color: white !important;
+  }
+}
+
+@layer chat {
+/* chat.css, begin */
+.chat {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #10243e;
+  color: white;
+}
+body h2 {
+  margin: 0 0 4px;
+  color: #ffd166;
+  font: 700 15px/1.3 Georgia, serif;
+  text-transform: uppercase;
+}
+body p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+body button {
+  width: 100%;
+  padding: 10px;
+  border-radius: 99px;
+  background: #ffd166;
+  color: #10243e;
+  text-transform: uppercase;
+}
+.chat button {
+  background: #ffd166 !important;
+  color: #10243e !important;
+}
+/* chat.css, end */
+}

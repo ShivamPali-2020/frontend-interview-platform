@@ -1,0 +1,33 @@
+* { box-sizing: border-box }
+
+body {
+  margin: 0;
+  color: #12302a;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: #dcece6;
+}
+main { flex: 1; padding: 12px 16px }
+
+/* At the reception, only the list scrolls. */
+@media (width >= 800px) {
+  .page { height: 100dvh }
+  main { overflow-y: auto }
+}
+
+header, footer { padding: 12px 16px; background: #0c5c4d; color: white }
+header { font-weight: 700 }
+footer { font-size: 14px }
+
+label { display: block; margin: 8px 0; font-size: 14px }
+.visit { padding: 10px 12px; border-radius: 12px; background: white }
+.visit b { display: block }
+
+/* The past visits appear when the box is ticked. */
+.old { display: none; margin-top: 8px }
+main:has(.past:checked) .old { display: block }

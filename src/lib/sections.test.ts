@@ -39,7 +39,7 @@ test('the hard ones have a tab of their own', () => {
 })
 
 test('tabs keep their order, and an empty one does not show', () => {
-  expect(tabsOf('test', rowsOf()).map((t) => t.tab)).toEqual(['learn', 'examples', 'practice', 'advanced'])
+  expect(tabsOf('test', rowsOf()).map((t) => t.tab)).toEqual(['practice', 'advanced', 'learn', 'examples'])
   const names = Object.keys(TABS)
   for (const track of Object.keys(tracks)) {
     const shown = tabsOf(track, rowsOf()).map((t) => names.indexOf(t.tab))
@@ -47,10 +47,15 @@ test('tabs keep their order, and an empty one does not show', () => {
   }
 })
 
+test('every topic that is there begins with practice', () => {
+  for (const [track, { soon }] of Object.entries(tracks)) if (!soon) expect(tabsOf(track, rowsOf())[0]!.tab, track).toBe('practice')
+  expect(tabsOf('javascript', rowsOf()).map((t) => t.tab)).toEqual(['practice', 'output', 'advanced', 'path', 'watch', 'learn'])
+})
+
 test('questions and links to other pages are enough for a tab', () => {
   tracks.test!.resources = [{ tab: 'watch', title: 'A talk', about: '', to: 'https://example.com' }]
   own[0]!.questionCount = 3
-  expect(tabsOf('test', rowsOf()).map((t) => t.tab)).toEqual(['watch', 'learn', 'examples', 'practice', 'advanced', 'rapid'])
+  expect(tabsOf('test', rowsOf()).map((t) => t.tab)).toEqual(['practice', 'advanced', 'rapid', 'watch', 'learn', 'examples'])
   delete tracks.test!.resources
   delete own[0]!.questionCount
 })

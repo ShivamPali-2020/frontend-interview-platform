@@ -48,18 +48,20 @@ test('in every station, what teaches comes first', () => {
   }
 })
 
-test('the path of JavaScript has the whole series and all problems', () => {
-  const { stations, steps } = pathOf('javascript', rowsOf(), [])
-  expect([stations.length, steps.length]).toEqual([9, 57])
+test('the paths of JavaScript and CSS have the whole series and all exercises', () => {
+  const sizes = (track: string) => { const { stations, steps } = pathOf(track, rowsOf(), []); return [stations.length, steps.length] }
+  expect([sizes('javascript'), sizes('css')]).toEqual([[9, 57], [8, 29]])
 })
 
 test('a video is a step of its own, counted through all seasons and without the extras', () => {
-  const { stations, next, at } = pathOf('test', rowsOf(), [])
+  const { stations, next, task, at } = pathOf('test', rowsOf(), [])
   expect(stations[0]!.steps.map((step) => [step.slug, step.title, step.minutes, step.path])).toEqual([
     ['one', 'One', 5, '/test/videos/series?v=one'], ['two', 'Two', 69, '/test/videos/series?v=two'], ['first', 'first', 40, '/test/problems/first'],
   ])
   expect(stations.map((station) => [station.steps.length, station.minutes])).toEqual([[3, 114], [1, 5]])
   expect([next?.slug, at]).toEqual(['one', 0])
+  // For a day that begins with practice, the videos can wait.
+  expect(task?.slug).toBe('first')
 })
 
 test('the next step is the first one that you have neither done nor skipped nor given up', () => {
