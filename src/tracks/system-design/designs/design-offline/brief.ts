@@ -1,0 +1,145 @@
+import type { DesignBrief } from '@/kinds/designs'
+
+export default {
+  order: 6,
+  setting: 'A tablet says “Saved”. In the evening, fifteen vaccinated children are missing in the system.',
+  difficulty: 'Advanced',
+  concepts: ['working offline', 'service workers', 'conflicts'],
+  plan: {
+    label: 'A service worker delivers the files of the app from the tablet. The screen reads the children from the disk, and puts every change into a queue. The sync sends the queue to the records service when there is a network. The service compares versions, saves, and tells the tablet what is new.',
+    width: 640,
+    height: 344,
+    boxes: [
+      { id: 'worker', label: 'Service worker', x: 0, y: 24, w: 150, colour: 'blue' },
+      { id: 'files', label: 'Files of the app', x: 240, y: 24, w: 150, colour: 'yellow' },
+      { id: 'screen', label: 'Screen', x: 0, y: 154, w: 110, colour: 'blue' },
+      { id: 'children', label: 'Children (disk)', x: 200, y: 154, w: 150, colour: 'yellow' },
+      { id: 'queue', label: 'Queue (disk)', x: 0, y: 284, w: 130, colour: 'yellow' },
+      { id: 'sync', label: 'Sync', x: 220, y: 284, w: 100 },
+      { id: 'service', label: 'Records service', x: 480, y: 154, w: 160, colour: 'pink' },
+      { id: 'database', label: 'Database', x: 500, y: 284, w: 120, colour: 'green' },
+    ],
+    wires: [
+      ['screen', 'worker', 'open'],
+      ['worker', 'files', 'cache'],
+      ['screen', 'children', 'reads'],
+      ['screen', 'queue', 'Save'],
+      ['queue', 'sync', 'changes'],
+      ['sync', 'service', 'if still version 12'],
+      ['service', 'children', 'what is new'],
+      ['service', 'database', 'version 13'],
+    ],
+    notes: [
+      { text: 'two versions? ask a person', x: 408, y: 48 },
+      { text: 'how old is the oldest one?', x: 408, y: 92 },
+    ],
+  },
+  build: {
+    title: '“Saved” has to be true',
+    minutes: 75,
+    locked: ['api.ts'],
+    story: [
+      'The tablets of the health workers show a list of children, with weight and phone. Whoever changes something reads “On the server”, always, also in the middle of a forest.',
+      'Yesterday evening, the changes of a whole day were gone. Nobody had seen an error. The page had thrown them away one by one, quietly.',
+    ],
+    problem: 'Save on the tablet first. Then bring everything to the server, whenever there is a network, and always say honestly where a change is.',
+    screen: [
+      'A list with the name `Children`. Each item contains the name and two fields, for example `Weight of Meera` and `Phone of Meera`.',
+      'Each item also says `Saved on the tablet`, or `On the server`.',
+      'As long as there is nothing to show: `Loading…`.',
+    ],
+    requirements: [
+      'Every change is on the `disk` at once. The child says `Saved on the tablet`, until the server has confirmed all of its changes.',
+      'Every change is also sent at once, with `save()`: only the fields that have changed, and the version that the server has given last.',
+      'For one child, only one request is on its way. What somebody changes in the meantime is sent afterwards, all of it in one request. Different children do not wait for each other.',
+      'An answer never takes back what somebody has typed in the meantime.',
+      'If a request fails, its changes wait. When the network is back (`onOnline`), every child with waiting changes is sent.',
+      'After a restart, the children come from the disk, also without a network. Changes that wait are there again, and they are sent.',
+      'The page also asks `load()`, when it opens and when the network is back. The answer replaces what is on the tablet, except for children with waiting changes.',
+    ],
+    constraints: ['Only React.', 'The rules for one child stand in a file with pure functions. It knows neither React nor the network.'],
+    edgeCases: [
+      'Somebody types “11.2”. What is sent after the first key, and what after the others?',
+      'The answer confirms “11”, but the field already says “11.2”.',
+      'The network comes back, while an old request is still about to fail.',
+      'Somebody opens the app for the first time, and there is no network.',
+    ],
+    twist: {
+      story: 'The clinic changes children, too, on the phone with the parents. The server does not let anybody overwrite that by accident: if you do not know the newest version, `save()` throws a `Conflict`, with the child as it is now. Nothing was saved.',
+      requirements: [
+        'If the clinic has changed other fields than you, nobody has to do anything: the page takes over the new values, and sends your fields again with the new version.',
+        'If both have changed the same field, and the values are different, the child says `The clinic has written …` with the value of the clinic, and there are two buttons: `Keep mine` and `Take theirs`. Until then, the field shows your value.',
+        'As long as there is a question, nothing is sent for this child. The others are still sent.',
+        '`Keep mine` sends your value with the new version. `Take theirs` forgets your change of this field, and only that one.',
+        'A question survives a restart.',
+      ],
+    },
+    discovery: [
+      'Three things look like one: what the server has confirmed, what you have changed, and what the field shows. Keep the first two, and work out the third.',
+      'A confirmation belongs to what was sent, and not to what is there now. So one has to remember what was sent.',
+      'To find out who has changed a field, two versions are not enough. You need the third one, from which both have started.',
+    ],
+    tradeoffs: [
+      'Writing everything to the disk after each key is simple. With 800 children, you would write only the one that has changed, and that is what IndexedDB is for.',
+      'Two different fields are treated as independent. That is not always true: a new street with an old city is a wrong address. Such fields belong together as one.',
+      'The page asks one question for each field. If there are many, people tap “Keep mine” without reading. Then the rules have to become better, not the buttons.',
+    ],
+    production: [
+      'Use IndexedDB, and change the child and the queue in one transaction. Say “Saved” when the transaction is complete, not before.',
+      'If the app is open in two tabs, only one of them should send. `navigator.locks` takes care of that.',
+      'Send an id with every change, so that the server recognises it when only the answer was lost.',
+    ],
+    interview: [
+      'What happens in your design if only the answer of the server is lost?',
+      'Why do you send a version, and not the time?',
+      'A child was deleted in the clinic, while somebody changed it on a tablet. What now?',
+    ],
+  },
+  drawing: {
+    task: 'Draw a day without a network: from “Save” on the tablet to the database in the evening. Show what the tablet keeps, and what happens if the clinic has changed the same child.',
+    checklist: [
+      { ask: 'Where does the app itself come from, without a network?', words: 'service worker|cache|files|shell', why: 'From the tablet. A service worker answers instead of the network.' },
+      { ask: 'Where is the data that the screen shows?', words: 'disk|indexeddb|local|store', why: 'On the disk of the tablet. The screen never waits for the network.' },
+      { ask: 'Where does a change wait?', words: 'queue|outbox|waiting|pending', why: 'In a queue, also on the disk. It survives an empty battery.' },
+      { ask: 'Who sends, and when?', words: 'sync|online|background|retry', why: 'One part that does nothing else. It tries when the app opens, when the network is back, and after every change.' },
+      { ask: 'How does the server notice that somebody was faster?', words: 'version|etag|if-match|412|revision', why: 'The change says which version it was made for. If that is no longer the newest, the server refuses.' },
+      { ask: 'What if both have changed the same thing?', words: 'person|ask|conflict|both|merge', why: 'Different fields are put together. For the same field, a person decides.' },
+      { ask: 'How do the changes of the clinic come to the tablet?', words: 'new|since|pull|download|morning', why: 'The tablet asks for everything that has changed since its last visit.' },
+      { ask: 'How do you notice a tablet that has not sent anything for days?', words: 'old|age|monitor|alert|days', why: 'Each tablet reports the age of its oldest waiting change. A large number is an alarm.' },
+    ],
+  },
+  questions: [
+    {
+      level: 'Core',
+      q: 'What can a service worker do for a web app, and what is not its job?',
+      a: 'It is a script that runs beside the page, and requests of the page go through it. So it can answer them from a cache, and then the app opens without a network. It can also receive push messages while no page is open. It has no access to the page itself, and the browser stops it whenever it is idle, so it must not keep anything important in variables. It does not make my data safe either. Saving changes, sending them again and solving conflicts is work that I have to design myself, with or without a service worker.',
+    },
+    {
+      level: 'Senior',
+      q: '“The last write wins” is the simplest rule for conflicts. When is it good enough, and when is it not?',
+      a: 'It is fine if a value belongs to one person, or if an old value has no worth: a setting, a draft, the position on a map. It is dangerous when two people work on the same record, because it throws away the work of one of them, and nobody hears about it. It gets worse if “last” is decided by the clock of a device, because clocks can be wrong by hours. Then I send the version that a change was made for, and the server refuses if there is a newer one. Different fields can be put together automatically. For the same field, somebody has to choose, or I keep both values and show where they come from.',
+    },
+    {
+      level: 'Senior',
+      q: 'How do you bring a new version to people whose app is kept by a service worker?',
+      a: 'A new service worker is installed in the background, but it waits until all pages with the old one are closed. On a tablet, that can take weeks. If I skip the waiting without a plan, an old page suddenly gets new files, and a part that it loads later does not exist any more. So I show a small message, “A new version is ready”, and the page changes over with a reload, at a moment that the person chooses. All files have a hash in their name, and the old ones stay on the server for a while. The server also has to understand the old format for some weeks, because changes made with the old version can still be waiting. And I keep a way to switch the worker off, in case I publish a broken one.',
+    },
+    {
+      level: 'Senior',
+      q: 'Which storage of the browser do you take for changes that have not reached the server yet, and how safe is it?',
+      a: 'IndexedDB. It holds much more than the 5 MiB of localStorage, it does not block the page, it has transactions, and a service worker can read it, too. A transaction matters here: the record and the entry in the queue are written together or not at all. But nothing in a browser is completely safe. By default, storage is “best effort”, so the browser may delete it when the disk is full, and Safari deletes the data of sites that nobody has used for seven days. I ask for persistent storage with `navigator.storage.persist()`, I handle the error when writing fails, and I show how many changes are waiting, so that people know that this device still has something to do.',
+    },
+    {
+      level: 'Senior',
+      q: '`navigator.onLine` says true, and still nothing arrives. How do you decide when to send?',
+      a: 'It only says that there is some connection, for example to a router. Behind it, there may be no internet, or the login page of a hotel. So I use it only as a hint: “offline” is worth believing, and “online” means that it is worth a try. The real test is my own request, with a time limit. I send after every change, when the app opens, when it becomes visible again, and when the browser reports a network. If a try fails, I wait longer each time. Background Sync can send even after the page is closed, but not every browser has it, so it is an extra, and not the plan.',
+    },
+    {
+      level: 'Advanced',
+      q: 'A tablet was offline for a day. In the evening, the server refuses one of forty changes, because a value is not allowed. What happens with it, and with the others?',
+      a: 'First I tell apart what kind of refusal it is. No network or an error of the server: everything waits, and I try again later. The session has ended: I ask for the login, and the queue stays untouched, because logging out must never throw away work. A refused value is different, because trying again will never help. If I keep it at the front, it blocks all the others for ever, and if I drop it, I have lied to the person who read “Saved”. So I take it out of the line, keep it on the tablet, and show it to the worker with the reason: “112 kg is not possible for this child”. They still know what they meant. The other changes go on, except those that depend on it, such as a second vaccination for a child whose first entry was refused. So the order counts for each child, and not for the whole queue. The best repair comes earlier: the tablet should know the same rules as the server, so that a wrong value is noticed while the child is still there.',
+    },
+  ],
+  call: 'the app of an organisation that vaccinates children. Health workers go from village to village with a tablet. Yesterday somebody vaccinated 41 children, and only 26 of them are in the system, although the tablet had said “Saved”',
+  videos: ['zlzQkSRtXic', 'FcnJ3h0bezk', 'MEimgScBTGw'],
+} satisfies DesignBrief
