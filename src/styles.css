@@ -38,6 +38,9 @@
 
 .changed-line { background: color-mix(in oklab, var(--color-accent) 16%, transparent); box-shadow: inset 2px 0 var(--color-accent); }
 
+/* The library of the whiteboard is on another website. */
+.excalidraw .sidebar-trigger.default-sidebar-trigger { display: none; }
+
 /* Mission scenes. Each SVG part sets its own delay and travel distance. */
 @keyframes fly {
   0% { transform: translate(0, 0); opacity: 0; }

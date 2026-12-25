@@ -1,17 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAsk } from '../ai/ask'
-import type { Message } from '../ai/config'
-import { material, reportQuestion, SCORES, turns, withAnswer, type Report } from '../ai/interview'
+import type { Answer, Message } from '../ai/config'
+import { Desk } from '../ai/Desk'
+import { below, given, material, news, nextLook, reportQuestion, SCORES, speech, turns, withTurn, type Report } from '../ai/interview'
 import { Presence } from '../ai/Presence'
-import { price, Problem, Thinking } from '../ai/ui'
+import { screenOf } from '../ai/rounds'
+import { price, Problem, Thinking, Written } from '../ai/ui'
 import { useMic, useSpeaker } from '../ai/voice'
+import type { Drawing } from '../ai/Whiteboard'
 import { Code, List, Rich } from '../Case'
 import { deleteInterview, getInterview, saveInterview, type Interview } from '../db'
-import { Editor } from '../Editor'
+import { CodeBlock } from '../Editor'
+import type { Files } from '../react-lab'
 import { hue } from '../Scene'
+
+const Picture = lazy(async () => ({ default: (await import('../ai/Whiteboard')).Picture }))
 
 export default function InterviewPage() {
   const id = Number(useParams().id)
@@ -35,34 +41,81 @@ function useOnOpen(start: () => void) {
 }
 
 function Room({ interview }: { interview: Interview }) {
-  const { id, provider, topic, level, minutes, byVoice, voice, accent, system, messages, cost } = interview
+  const { id, provider, topic, minutes, byVoice, voice, accent, system, messages, watch } = interview
   const navigate = useNavigate()
   // As if the call had begun `used` milliseconds ago.
   const [start] = useState(() => Date.now() - interview.used)
   const [draft, setDraft] = useState('')
+  const [drawing, setDrawing] = useState<Drawing>()
   const ai = useAsk()
-  const mic = useMic(accent, setDraft)
-  const speaker = useSpeaker(voice, () => draft || mic.start())
+  // Looks run beside the conversation. A failed one is nobody's problem, and your answer stops it.
+  const eyes = useAsk()
+  const lastTurn = useRef(Date.now())
+  const interrupted = useRef(false)
+  const mic = useMic(accent, write)
+  const speaker = useSpeaker(voice, () => (interrupted.current || !draft) && mic.start(draft))
   const answered = messages.at(-1)!.role === 'user'
   const said = turns(messages)
+  const task = messages.flatMap((m) => given(m).task ?? []).at(-1)
+
+  function write(text: string) {
+    eyes.stop()
+    setDraft(text)
+  }
+
+  /** Nothing may wait between the arrival of an answer and this, or an answer of yours could get lost. */
+  function save(history: Message[], answer: Answer, quiet = false) {
+    const message: Message = { role: 'assistant', content: answer.content }
+    const { board, editor } = quiet || screenOf(topic) === 'project' ? {} : given(message)
+    if (board) setDrawing({ text: board })
+    lastTurn.current = Date.now()
+    return saveInterview(id, ({ code, cost }) => ({ messages: [...history, message], used: Date.now() - start, cost: cost + answer.cost, code: editor ? below(code, editor) : code }))
+  }
 
   async function reply(history: Message[]) {
     speaker.hush()
-    const answer = await ai.run({ provider, task: 'interview', system, messages: history }, (text) => byVoice && speaker.say(text, false))
+    interrupted.current = false
+    const answer = await ai.run({ provider, task: 'interview', system, messages: history }, (text) => byVoice && speaker.say(speech(text), false))
     if (!answer) return speaker.hush()
-    if (byVoice) speaker.say(answer.text, true)
-    await saveInterview(id, { messages: [...history, { role: 'assistant', content: answer.content }], used: Date.now() - start, cost: cost + answer.cost })
+    if (byVoice) speaker.say(speech(answer.text), true)
+    await save(history, answer)
   }
   useOnOpen(() => answered && void reply(messages))
 
-  function send() {
-    if (!draft.trim() || answered) return
-    const used = Date.now() - start
-    const history = withAnswer(interview, draft, used)
+  /** The interviewer looks at your screen while you work. Mostly, they say nothing. */
+  async function look() {
+    // Without waiting for anything first, so that an answer of yours always stops it.
+    const history = withTurn(interview, draft, Date.now() - start, true)
+    const answer = await eyes.run({ provider, task: 'interview', system, messages: history })
+    if (!answer) return
+    const remark = speech(answer.text)
+    if (byVoice && remark) {
+      interrupted.current = mic.listening
+      mic.stop()
+      speaker.hush()
+      speaker.say(remark, true)
+    }
+    await save(history, answer, true)
+  }
+  // Every key, line and word renders this again, so the time runs only while nothing happens.
+  useEffect(() => {
+    if (!watch || answered || ai.busy || speaker.speaking || eyes.busy || eyes.error || Date.now() - start > minutes * 60_000) return
+    const wait = nextLook(interview, Date.now() - lastTurn.current)
+    if (wait === undefined) return
+    const timer = setTimeout(look, wait)
+    return () => clearTimeout(timer)
+  })
+
+  async function send(text = draft) {
+    if (!text.trim() || answered) return
+    eyes.stop()
     mic.stop()
     setDraft('')
-    void saveInterview(id, { messages: history, used })
-    void reply(history)
+    const used = Date.now() - start
+    let history: Message[] | undefined
+    // A second click finds your answer at the end, and adds nothing.
+    await saveInterview(id, (now) => (now.messages.at(-1)!.role === 'user' ? {} : { messages: (history = withTurn(now, text, used)), used }))
+    if (history) void reply(history)
   }
 
   function talk() {
@@ -72,33 +125,49 @@ function Room({ interview }: { interview: Interview }) {
   }
 
   async function end() {
-    const spoke = draft.trim() || said.some((turn) => turn.who === 'You')
-    if (!confirm(spoke ? 'End the call and get your report?' : 'You have not answered yet. Leave the call and delete it?')) return
+    const now = (await getInterview(id))!
+    const worked = said.some((turn) => turn.who === 'You') || news(now).length > 0
+    if (!confirm(worked || draft.trim() ? 'End the call and get your report?' : 'You have not answered yet. Leave the call and delete it?')) return
     mic.stop()
     speaker.hush()
     ai.stop()
-    if (!spoke) {
+    eyes.stop()
+    if (!worked && !draft.trim()) {
       await deleteInterview(id)
       return navigate('/interview')
     }
+    // Whatever you said or changed last belongs into the report, too.
     const used = Date.now() - start
-    await saveInterview(id, { messages: draft.trim() && !answered ? withAnswer(interview, draft, used) : messages, used, endedAt: Date.now() })
+    const last = draft.trim() || news(now).length ? withTurn(now, draft, used, !draft.trim()) : now.messages
+    await saveInterview(id, { messages: last, used, endedAt: Date.now() })
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] lg:h-full lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+    <div className={`grid grid-cols-[minmax(0,1fr)] lg:h-full ${screenOf(topic) === 'editor' ? 'lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]' : 'lg:grid-cols-[minmax(0,4fr)_minmax(0,9fr)]'}`}>
       <section aria-label="Interview" className="flex min-h-0 flex-col lg:border-r lg:border-line">
-        <header className="relative flex h-14 shrink-0 items-center gap-4 border-b border-line px-5 text-sm sm:px-8">
-          <h1 className="mr-auto"><span className="text-accent">{topic}</span>, {level.toLowerCase()} level</h1>
+        <header className="relative flex min-h-14 shrink-0 items-center gap-4 border-b border-line px-5 text-sm">
+          <h1 className="mr-auto text-accent">{topic}</h1>
           <Clock start={start} minutes={minutes} />
-          <button className="btn" onClick={end}>End the call</button>
+          <button className="btn shrink-0" onClick={end}>End the call</button>
         </header>
-        <Transcript said={said} writing={answered ? ai.text : ''} waiting={ai.busy} />
-        <div className="border-t border-line bg-panel px-5 py-4 sm:px-8">
+        {task && (
+          <details open className="group max-h-[45%] shrink-0 overflow-auto border-b border-line bg-panel px-5 text-sm leading-relaxed">
+            <summary className="sticky top-0 flex cursor-pointer bg-panel py-3 font-medium marker:content-none hover:text-accent">
+              <span className="mr-auto">Your task</span>
+              <span aria-hidden className="text-faint transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <div className="pb-4"><Written text={task} /></div>
+          </details>
+        )}
+        <Transcript said={said} writing={answered ? speech(ai.text) : ''} waiting={ai.busy} />
+        <div className="border-t border-line bg-panel px-5 py-4">
           {ai.error ? (
             <Problem error={ai.error} onRetry={() => reply(messages)} />
           ) : (
-            <Presence state={ai.busy && !ai.text ? 'Thinking' : speaker.speaking || ai.busy ? 'Speaking' : mic.listening ? 'Listening' : 'Your turn'} />
+            <div className="flex items-center justify-between">
+              <Presence state={ai.busy && !ai.text ? 'Thinking' : speaker.speaking || ai.busy ? 'Speaking' : mic.listening ? 'Listening' : 'Your turn'} />
+              <button className="btn" disabled={answered} onClick={() => send(`${draft} Can you give me a hint?`)}>Ask for a hint</button>
+            </div>
           )}
           <textarea
             aria-label="Your answer"
@@ -108,21 +177,18 @@ function Room({ interview }: { interview: Interview }) {
             value={draft}
             onChange={(e) => {
               mic.stop()
-              setDraft(e.target.value)
+              write(e.target.value)
             }}
             onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && send()}
           />
           {mic.problem && <p role="alert" className="mt-1 text-sm text-fail">{mic.problem}</p>}
-          <div className="mt-2 flex justify-end gap-2">
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
             {byVoice && <button className="btn mr-auto" disabled={answered} onClick={talk}>{mic.listening ? 'Pause the microphone' : speaker.speaking ? 'Interrupt and answer' : 'Speak'}</button>}
-            <button className="btn-primary" disabled={!draft.trim() || answered} onClick={send}>Send answer ⌘↵</button>
+            <button className="btn-primary" disabled={!draft.trim() || answered} onClick={() => send()}>Send answer ⌘↵</button>
           </div>
         </div>
       </section>
-      <section aria-label="Shared editor" className="flex h-[60vh] min-h-0 flex-col max-lg:border-t max-lg:border-line lg:h-auto">
-        <p className="flex min-h-14 shrink-0 items-center border-b border-line px-5 text-sm text-muted">Shared editor for code or notes. It goes along with your next answer. Nothing runs here.</p>
-        <Editor value={interview.code} language="typescript" onChange={(code) => void saveInterview(id, { code })} onRun={send} />
-      </section>
+      <Desk interview={interview} drawing={drawing} looking={eyes.busy} speaking={speaker.speaking} onRun={() => send()} />
     </div>
   )
 }
@@ -137,7 +203,7 @@ function Clock({ start, minutes }: { start: number; minutes: number }) {
   const part = Math.min(1, seconds / (minutes * 60))
   return (
     <>
-      <span className={`tabular-nums ${part < 1 ? 'text-muted' : 'text-accent'}`}>
+      <span className={`whitespace-nowrap tabular-nums ${part < 1 ? 'text-muted' : 'text-accent'}`}>
         {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} of {minutes}:00{part === 1 && ', time is up'}
       </span>
       <span aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-accent transition-transform duration-1000 ease-linear" style={{ transform: `scaleX(${part})` }} />
@@ -145,12 +211,18 @@ function Clock({ start, minutes }: { start: number; minutes: number }) {
   )
 }
 
-function Transcript({ said, writing, waiting }: { said: ReturnType<typeof turns>; writing: string; waiting: boolean }) {
+type Said = ReturnType<typeof turns>
+const PLACES: Record<string, string> = { editor: 'the editor', board: 'the whiteboard', task: 'your task' }
+const placesOf = (shown: Said[number]['shown']) => new Intl.ListFormat('en').format(shown.map(([name]) => PLACES[name] ?? name))
+
+function Transcript({ said, writing, waiting }: { said: Said; writing: string; waiting: boolean }) {
   const bottom = useRef<HTMLDivElement>(null)
+  // While you work in silence, there is nothing to read.
+  const lines = said.filter((turn) => turn.text || turn.who === 'Interviewer')
+  if (writing) lines.push({ who: 'Interviewer', text: writing, shown: [] })
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: 'end' })
-  }, [said.length, writing])
-  const lines = writing ? [...said, { who: 'Interviewer', text: writing, code: undefined }] : said
+  }, [lines.length, writing])
   return (
     <div className="min-h-[40vh] flex-1 space-y-6 overflow-auto px-5 py-8 sm:px-8 lg:min-h-0" aria-live="polite" aria-busy={!!writing}>
       {!lines.length && waiting && (
@@ -159,15 +231,18 @@ function Transcript({ said, writing, waiting }: { said: ReturnType<typeof turns>
           Your interviewer is preparing the first question
         </div>
       )}
-      {lines.map(({ who, text, code }, i) => (
+      {lines.map(({ who, text, shown }, i) => (
         <motion.div key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 24 }}>
           {who === 'You' ? (
             <div className="max-w-prose border-l-2 border-line pl-4 text-muted">
               <p className="whitespace-pre-wrap">{text}</p>
-              {code !== undefined && <p className="mt-1 text-sm text-faint">You also changed the editor.</p>}
+              {shown.length > 0 && <p className="mt-1 text-sm text-faint">You also changed {placesOf(shown)}.</p>}
             </div>
           ) : (
-            <p className={`max-w-prose font-display leading-snug font-medium text-pretty transition-[font-size,color] duration-300 ${i === lines.length - 1 ? 'text-2xl' : 'text-lg text-muted'}`}>{text}</p>
+            <div className={`max-w-prose font-display leading-snug font-medium text-pretty transition-[font-size,color] duration-300 ${i === lines.length - 1 ? 'text-2xl' : 'text-lg text-muted'}`}>
+              {text}
+              {shown.length > 0 && <p className="mt-1 font-sans text-sm font-normal text-accent">Look at {placesOf(shown)}.</p>}
+            </div>
           )}
         </motion.div>
       ))}
@@ -177,7 +252,7 @@ function Transcript({ said, writing, waiting }: { said: ReturnType<typeof turns>
 }
 
 function ReportPage({ interview }: { interview: Interview }) {
-  const { id, provider, topic, level, startedAt, used, report, messages, cost } = interview
+  const { id, provider, topic, level, startedAt, used, report, messages, cost, board = [], code } = interview
   const navigate = useNavigate()
   const ai = useAsk()
 
@@ -203,17 +278,33 @@ function ReportPage({ interview }: { interview: Interview }) {
         {ai.error && <div className="mt-5"><Problem error={ai.error} onRetry={write} /></div>}
       </header>
       {report && <Findings report={report} />}
-      <Fold title="Transcript">
-        <div className="space-y-4">
-          {turns(messages).map((turn, i) => (
-            <div key={i} className="max-w-prose">
-              <p className="text-sm text-faint">{turn.who}</p>
-              <p className={`whitespace-pre-wrap ${turn.who === 'You' ? 'text-muted' : ''}`}>{turn.text}</p>
-              {turn.code !== undefined && <div className="mt-2"><Code>{turn.code}</Code></div>}
+      <section>
+        {board.length > 0 && (
+          <>
+            <Heading>Your whiteboard</Heading>
+            <div className="mb-8 overflow-hidden rounded-2xl border border-line bg-panel">
+              <Suspense fallback={<p className="p-5 text-sm text-muted">Opening the whiteboard…</p>}><Picture elements={board} /></Suspense>
             </div>
-          ))}
-        </div>
-      </Fold>
+          </>
+        )}
+        {Object.entries(screenOf(topic) === 'project' ? (JSON.parse(code) as Files) : { 'Your editor': code }).map(([name, text]) => text.trim() && <Fold key={name} title={name}><CodeBlock code={text} /></Fold>)}
+        <Fold title="Transcript">
+          <div className="space-y-4">
+            {turns(messages).map(({ who, text, shown }, i) => (
+              <div key={i} className="max-w-prose">
+                <p className="text-sm text-faint">{who === 'You' && !text ? 'You worked' : who}</p>
+                <p className={`whitespace-pre-wrap ${who === 'You' ? 'text-muted' : ''}`}>{text}</p>
+                {shown.map(([name, content]) => (
+                  <details key={name} className="mt-1 text-sm">
+                    <summary className="cursor-pointer text-faint hover:text-accent">{name === 'board' ? 'the whiteboard, as text' : (PLACES[name] ?? name)}</summary>
+                    <div className="mt-2"><Code>{content}</Code></div>
+                  </details>
+                ))}
+              </div>
+            ))}
+          </div>
+        </Fold>
+      </section>
       <footer className="flex flex-wrap items-center gap-3 border-t border-line pt-6 text-sm">
         <p className="mr-auto text-muted">{new Date(startedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, {Math.max(1, Math.round(used / 60_000))} min, {price(cost)}{provider === 'gemini' && ', or nothing without billing'}</p>
         <button className="btn" onClick={remove}>Delete</button>
@@ -270,6 +361,13 @@ function Findings({ report }: { report: Report }) {
           </Fold>
         ))}
       </section>
+
+      {report.work && (
+        <section>
+          <Heading>How you worked</Heading>
+          <p className="max-w-prose leading-relaxed"><Rich text={report.work} /></p>
+        </section>
+      )}
 
       {report.missed.length > 0 && (
         <section>

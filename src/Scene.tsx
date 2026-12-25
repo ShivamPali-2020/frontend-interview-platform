@@ -7,7 +7,9 @@ export const hue = (slug: string) => ({ '--color-accent': HUES[slug] ?? '#f2a93b
 
 const HUES: Record<string, string> = {
   React: '#61dafb',
+  'Machine coding': '#7fe0a8',
   'System design': '#b79bff',
+  'Low-level design': '#f58fd0',
   'part-1': '#61dafb',
   'part-2': '#ffb35c',
   'part-3': '#7fe0a8',

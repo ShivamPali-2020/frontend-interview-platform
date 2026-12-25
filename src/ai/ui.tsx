@@ -76,7 +76,8 @@ export function Connect({ problem, provider, onChoose, onRetry }: ConnectProps) 
 }
 
 export function Problem({ error, onRetry }: { error: AiError; onRetry: () => void }) {
-  const [provider, choose] = useState(error.setup)
+  // If any of them will do, the free one is open.
+  const [provider, choose] = useState(error.any && error.setup ? providers[0] : error.setup)
   if (provider) return <Connect problem={error.message} provider={provider} onChoose={error.any ? choose : undefined} onRetry={onRetry} />
   return (
     <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-fail">

@@ -15,6 +15,7 @@ import type { Example } from '../learn/teaching'
 import { missions } from '../missions'
 import { assignments, type Files } from '../react-lab'
 import { FileEditor } from '../react-lab/FileEditor'
+import { LivePreview } from '../react-lab/LivePreview'
 import { useSandbox } from '../react-lab/useSandbox'
 import type { RunResult } from '../runner/run'
 import { hue } from '../Scene'
@@ -348,15 +349,10 @@ function LabPanel({ files: initial, compare, check: tests, version, onVersion }:
         <button className="btn" onClick={() => { setResult(undefined); setReset(reset + 1) }}>Reset</button>
         {(tests || initial['tests.js']) && <button className="btn-primary" disabled={running} onClick={check}>{running ? 'Checking…' : initial['tests.js'] ? 'Run the tests' : 'Check my fix'}</button>}
       </div>
-      <div className="flex min-h-0 flex-col">
+      <div className="flex min-h-0 flex-col border-b border-line">
         <FileEditor key={reset} initial={initial} locked={[]} compare={compare} onChange={change} onRun={check} />
       </div>
-      <div className="relative min-h-0 border-t border-line bg-white">
-        <iframe {...sandbox.frame} key={sandbox.frame.key} title="Live preview" className="size-full" />
-        {sandbox.error && !running && (
-          <pre role="alert" className="absolute inset-x-0 bottom-0 max-h-full overflow-auto border-t border-line bg-panel p-4 font-mono text-xs whitespace-pre-wrap text-fail">{sandbox.error}</pre>
-        )}
-      </div>
+      <LivePreview sandbox={sandbox} busy={running} />
       <div className="max-h-44 overflow-auto border-t border-line bg-panel px-4 py-3 text-sm" aria-live="polite">
         {result && (
           <ul className="mb-2 space-y-1">

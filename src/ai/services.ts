@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import type OpenAI from 'openai'
-import { TASKS, textsOf, type Answer, type Question } from './config.ts'
+import { TASKS, textsOf, type Answer, type Message, type Question } from './config.ts'
 
 /** `end` is the reason why the answer ended, in the words of the service. */
 type Reply = { text: string; content: Answer['content']; end?: string; tokens: Record<'input' | 'cacheWrite' | 'cacheRead' | 'output', number> }
@@ -51,6 +51,15 @@ export function replayable(content: Anthropic.Beta.BetaContentBlock[]) {
   return content.filter((block, i) => i >= last || block.type === 'text' || block.type === 'fallback') as Answer['content']
 }
 
+/** A message in the format of OpenAI: text, and pictures if there are any. */
+function translate(message: Message): OpenAI.ChatCompletionMessageParam {
+  const content = textsOf(message).join('\n\n')
+  if (message.role !== 'user') return { role: 'assistant', content }
+  const pictures = Array.isArray(message.content) ? message.content.flatMap((block) => (block.type === 'image' && block.source.type === 'base64' ? block.source : [])) : []
+  if (!pictures.length) return { role: 'user', content }
+  return { role: 'user', content: [{ type: 'text', text: content }, ...pictures.map(({ media_type, data }) => ({ type: 'image_url' as const, image_url: { url: `data:${media_type};base64,${data}` } }))] }
+}
+
 /** OpenAI, and Gemini, which understands the same requests. They call the role of the instructions differently. */
 export const openai = (client: OpenAI, model: string, instructions: 'developer' | 'system'): Service => ({
   check: () => client.models.retrieve(model),
@@ -58,7 +67,7 @@ export const openai = (client: OpenAI, model: string, instructions: 'developer' 
     const stream = await client.chat.completions.create(
       {
         model,
-        messages: [{ role: instructions, content: system }, ...messages.map((message) => ({ role: message.role, content: textsOf(message).join('\n\n') }))],
+        messages: [{ role: instructions, content: system }, ...messages.map(translate)],
         reasoning_effort: TASKS[task].effort,
         response_format: schema && { type: 'json_schema', json_schema: { name: task, strict: true, schema } },
         stream: true,

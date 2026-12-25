@@ -5,6 +5,7 @@ import { BriefPanel, List, Results, Section, useCase } from '../Case'
 import { Editor } from '../Editor'
 import { assignments, type Assignment, type Files } from '../react-lab'
 import { FileEditor } from '../react-lab/FileEditor'
+import { LivePreview } from '../react-lab/LivePreview'
 import { useSandbox } from '../react-lab/useSandbox'
 import { hue } from '../Scene'
 
@@ -72,12 +73,7 @@ function Workspace({ assignment }: { assignment: Assignment }) {
             <button className="btn" onClick={() => state.replace(starter)}>Reset</button>
             <motion.button whileTap={{ scale: 0.95 }} className="btn-primary" onClick={submit} disabled={running}>{running ? 'Running…' : 'Run checks ⌘↵'}</motion.button>
           </div>
-          <div className="relative min-h-0 bg-white">
-            <iframe {...sandbox.frame} key={sandbox.frame.key} title="Live preview" className="size-full" />
-            {sandbox.error && !running && (
-              <pre role="alert" className="absolute inset-x-0 bottom-0 max-h-full overflow-auto border-t border-line bg-panel p-4 font-mono text-xs whitespace-pre-wrap text-fail">{sandbox.error}</pre>
-            )}
-          </div>
+          <LivePreview sandbox={sandbox} busy={running} />
           <Results result={result} running={running} solved={progress.unlocked} />
         </section>
       </div>

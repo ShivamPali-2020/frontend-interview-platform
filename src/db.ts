@@ -1,6 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie'
+import type { Drawn } from './ai/board'
 import type { Message } from './ai/config'
-import type { Report, Setup } from './ai/interview'
+import type { Report } from './ai/interview'
+import type { Setup } from './ai/rounds'
 
 export type Draft = { missionId: string; code: string }
 /** `review` is what the AI wrote about it. */
@@ -28,8 +30,15 @@ export type Interview = Setup & {
   used: number
   system: string
   messages: Message[]
-  /** The shared editor. */
+  /** The shared editor. In a machine coding round, the files as JSON. */
   code: string
+  /** Lines that you wrote and took back. */
+  deleted?: string[]
+  /** Errors and console of the app that you build. */
+  output?: string
+  /** The whiteboard, and a picture of it if something was drawn by hand. */
+  board?: Drawn[]
+  sketch?: string
   report?: Report
   /** Dollars. */
   cost: number
@@ -153,7 +162,10 @@ export const saveAnswer = (question: string, changes: Omit<Answer, 'question'>) 
 export const markDoc = (path: string, read: boolean) => (read ? db.docs.put({ path, readAt: Date.now() }) : db.docs.delete(path))
 
 export const addInterview = (interview: Omit<Interview, 'id'>) => db.interviews.add(interview)
-export const saveInterview = (id: number, changes: Partial<Omit<Interview, 'id'>>) => db.interviews.update(id, changes)
+type Changes = Partial<Omit<Interview, 'id'>>
+/** With a function, nothing can change between reading and writing. You may be typing while the interviewer answers. */
+export const saveInterview = (id: number, changes: Changes | ((now: Interview) => Changes)) =>
+  db.interviews.update(id, typeof changes === 'function' ? (now) => void Object.assign(now, changes(now)) : changes)
 export const deleteInterview = (id: number) => db.interviews.delete(id)
 
 // Backup

@@ -11,5 +11,7 @@ export default defineConfig({
   server,
   preview: server,
   worker: { format: 'es' },
+  // Found only when a whiteboard opens. Preparing it then would reload the page, in the middle of a call.
+  optimizeDeps: { include: ['@excalidraw/excalidraw'] },
   build: { chunkSizeWarningLimit: 5000, rolldownOptions: { input: ['index.html', 'preview.html'] } },
 })

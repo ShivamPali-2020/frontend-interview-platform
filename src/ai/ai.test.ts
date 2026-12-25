@@ -6,7 +6,8 @@ import type { Interview } from '../db'
 import { parseAnswer } from '../learn/teaching'
 import { ask, check, type Connection } from './ask'
 import type { Message, Provider, Question } from './config'
-import { editorOf, interviewer, material, opening, reportQuestion, reportSchema, spoken, turns, withAnswer, type Report, type Setup } from './interview'
+import { below, given, material, news, nextLook, opening, reportQuestion, reportSchema, speech, spoken, takenBack, turns, withTurn, type Report } from './interview'
+import { interviewer, interviewerName, LEVELS, ROUNDS, screenOf, STARTER, type Setup } from './rounds'
 import { connect, relay } from './server.ts'
 import { replayable } from './services.ts'
 import { completeSentences, writeDown } from './voice'
@@ -145,7 +146,7 @@ describe.each([
       sent = { url: req.url, headers: req.headers, body: await json(req) }
       write(res, [{ content: 'Hello' }, { content: ' there.' }])
     })
-    const messages = [opening(30), { role: 'assistant', content: [thinking, { type: 'text', text: 'What is a key?' }] } as Message, { role: 'user', content: [{ type: 'text', text: 'Identity.' }, { type: 'text', text: '<clock>1 of 30 minutes</clock>' }] } as Message]
+    const messages = [opening({ topic: 'React', code: '', minutes: 30 }), { role: 'assistant', content: [thinking, { type: 'text', text: 'What is a key?' }] } as Message, { role: 'user', content: [{ type: 'text', text: 'Identity.' }, { type: 'text', text: '<clock>1 of 30 minutes</clock>' }] } as Message]
     const seen: string[] = []
     const answer = await ask({ ...question, provider, messages }, (text) => seen.push(text))
     expect(seen).toEqual(['Hello', 'Hello there.'])
@@ -165,6 +166,23 @@ describe.each([
       reasoning_effort: 'medium',
       stream: true,
       stream_options: { include_usage: true },
+    })
+  })
+
+  test('sees a drawing by hand', async () => {
+    let sent: { messages: unknown[] } | undefined
+    await open(async (req, res) => {
+      sent = (await json(req)) as typeof sent
+      write(res, [{ content: 'I see.' }])
+    })
+    const [, turn] = withTurn({ topic: 'System design', code: '', minutes: 30, sketch: 'cGljdHVyZQ==', board: [{ id: 'k3Jd9', type: 'freedraw', x: 1, y: 2, width: 3, height: 4 }], messages: [opening({ topic: 'System design', code: '', minutes: 30 })] } as unknown as Interview, 'Like this.', 0)
+    await ask({ ...question, provider, messages: [turn!] })
+    expect(sent!.messages[1]).toEqual({
+      role: 'user',
+      content: [
+        { type: 'text', text: 'Like this.\n\n<board>\nk3Jd sketch at 1,2 size 3x4\n</board>\n\n<clock>0 of 30 minutes</clock>' },
+        { type: 'image_url', image_url: { url: 'data:image/png;base64,cGljdHVyZQ==' } },
+      ],
     })
   })
 
@@ -311,24 +329,83 @@ describe('voice', () => {
 
 describe('interview', () => {
   const setup: Setup = { topic: 'React', level: 'Senior', minutes: 30, byVoice: true, accent: 'en-US' }
-  const interview = (changes: Partial<Interview> = {}): Interview => ({ ...setup, id: 1, startedAt: 0, used: 0, system: '', messages: [opening(30), { role: 'assistant', content: [thinking as never, { type: 'text', text: 'What is a key?' }] }], code: '', cost: 0, ...changes })
+  const says = (text: string) => ({ role: 'assistant', content: [thinking, { type: 'text', text }] }) as Message
+  const interview = (changes: Partial<Interview> = {}): Interview => {
+    const call = { ...setup, id: 1, startedAt: 0, used: 0, system: '', code: '', cost: 0, ...changes }
+    return { messages: [opening({ ...call, code: changes.topic === 'Machine coding' ? JSON.stringify(STARTER) : '', board: [] }), says('What is a key?')], ...call }
+  }
+  /** The same call, one turn later. */
+  const after = (call: Interview, said: string, answer: string, quiet = false) => ({ ...call, messages: [...withTurn(call, said, 0, quiet), says(answer)] })
+  const textOf = (message: Message) => (message.content as { text?: string }[]).map((block) => block.text)
 
   test('answers carry the clock, and the editor only when it changed', () => {
-    let call = interview({ code: 'const a = 1' })
-    call = interview({ code: call.code, messages: withAnswer(call, ' Identity. ', 12 * 60_000) })
-    expect(call.messages.at(-1)).toEqual({ role: 'user', content: [{ type: 'text', text: 'Identity.' }, { type: 'text', text: '<editor>\nconst a = 1\n</editor>' }, { type: 'text', text: '<clock>12 of 30 minutes</clock>' }] })
-    const next = withAnswer(call, 'More.', 31 * 60_000).at(-1)!
-    expect(next.content).toEqual([{ type: 'text', text: 'More.' }, { type: 'text', text: '<clock>31 of 30 minutes. Time is up.</clock>' }])
+    const call = after(interview({ code: 'const a = 1' }), ' Identity. ', 'Why?')
+    expect(textOf(call.messages.at(-2)!)).toEqual(['Identity.', '<editor>\nconst a = 1\n</editor>', '<clock>0 of 30 minutes</clock>'])
+    const next = withTurn(call, 'More.', 31 * 60_000).at(-1)!
+    expect(textOf(next)).toEqual(['More.', '<clock>31 of 30 minutes. Time is up.</clock>'])
     // An emptied editor is a change, too.
-    expect(editorOf(withAnswer({ ...call, code: '' }, 'Gone.', 0).at(-1)!)).toBe('')
-    expect(turns(call.messages)).toEqual([{ who: 'Interviewer', text: 'What is a key?', code: undefined }, { who: 'You', text: 'Identity.', code: 'const a = 1' }])
+    expect(news({ ...call, code: '' })).toEqual([['editor', '']])
+    expect(turns(call.messages).slice(0, 2)).toEqual([{ who: 'Interviewer', text: 'What is a key?', shown: [] }, { who: 'You', text: 'Identity.', shown: [['editor', 'const a = 1']] }])
     expect(spoken(next)).toBe('More.')
   })
 
   test('earlier messages never change, because Claude refuses an edited conversation', () => {
     const before = interview({ code: 'x' })
     const copy = structuredClone(before.messages)
-    expect(withAnswer(before, 'Answer', 5).slice(0, -1)).toEqual(copy)
+    expect(withTurn(before, 'Answer', 5).slice(0, -1)).toEqual(copy)
+  })
+
+  test('of an app, only the files that changed go along, and the output', () => {
+    const files = (more: object) => JSON.stringify({ ...STARTER, ...more })
+    let call = interview({ topic: 'Machine coding', code: files({}) })
+    expect(news(call)).toEqual([])
+    call = after({ ...call, code: files({ 'Card.tsx': 'export const Card = 1' }), output: 'Error: Card is not defined' }, 'I moved the card out.', 'Okay.')
+    expect(textOf(call.messages.at(-2)!).slice(1, -1)).toEqual(['<file name="Card.tsx">\nexport const Card = 1\n</file>', '<preview>\nError: Card is not defined\n</preview>'])
+    expect(news(call)).toEqual([])
+    expect(news({ ...call, code: files({}), output: '' })).toEqual([['Card.tsx', ''], ['preview', '']])
+  })
+
+  test('what the interviewer writes is taken out of their words, also halfway', () => {
+    const answer = 'Look at this. What does it print?\n<editor>\n```js\nconst a = 1 < 2\n```\n</editor>'
+    for (const part of ['Look at this. What does it print?\n<', 'Look at this. What does it print?\n<edi', 'Look at this. What does it print?\n<editor>\nconst', answer]) expect(speech(part)).toBe('Look at this. What does it print?')
+    expect(speech('<board>\npoint a1b2\n</board>\nWhat is this for?')).toBe('What is this for?')
+    expect(speech('Is a < b here?')).toBe('Is a < b here?')
+    for (const silence of ['…', '...', ' … \n']) expect(speech(silence)).toBe('')
+    expect(given(says(answer))).toEqual({ editor: 'const a = 1 < 2' })
+    // It lands below your lines, and is nothing new to the interviewer.
+    const call = after(interview({ code: 'mine()' }), 'Done.', answer)
+    const code = below(call.code, given(says(answer)).editor!)
+    expect(code).toBe('mine()\n\nconst a = 1 < 2\n')
+    expect(news({ ...call, code })).toEqual([])
+    expect(news({ ...call, code: `${code}// two` })).toHaveLength(1)
+  })
+
+  test('lines that you take back are told once', () => {
+    expect(takenBack('for (const a of b) {\n  con\n}\nlet x = 1', 'b.map((a) => a)\n  const y = 2')).toEqual(['for (const a of b) {', 'let x = 1'])
+    const call = interview({ deleted: ['let x = 1'] })
+    const next = after(call, 'Now with map.', 'Why?')
+    expect(textOf(next.messages.at(-2)!)).toContain('<deleted>\nlet x = 1\n</deleted>')
+    expect(textOf(withTurn({ ...next, deleted: ['let x = 1', 'let y = 1'] }, 'Because.', 0).at(-1)!)).toContain('<deleted>\nlet y = 1\n</deleted>')
+  })
+
+  test('the interviewer looks in a pause after new work, and asks once after a long silence', () => {
+    const minute = 60_000
+    const call = interview()
+    // Nothing new: once after a while, and then they leave you alone.
+    expect(nextLook(call, 0)).toBe(75_000)
+    expect(nextLook(after(call, '', 'What are you thinking?', true), 0)).toBeUndefined()
+    // Something new: 30 minutes and 15 looks are one every two minutes, but never while you type.
+    const busy = { ...call, code: 'const a = 1' }
+    expect(nextLook(busy, 0)).toBe(2 * minute)
+    expect(nextLook(busy, 10 * minute)).toBe(5000)
+    // They looked at your work and said nothing. If you get stuck now, they still ask.
+    expect(nextLook(after(busy, '', '…', true), 0)).toBe(75_000)
+  })
+
+  test('a look is not an answer', () => {
+    const call = after(interview({ code: 'a()' }), 'so this one goes', '…', true)
+    expect(textOf(call.messages.at(-2)!)).toEqual(['<quiet>so this one goes</quiet>', '<editor>\na()\n</editor>', '<clock>0 of 30 minutes</clock>'])
+    expect(turns(call.messages)).toEqual([{ who: 'Interviewer', text: 'What is a key?', shown: [] }, { who: 'You', text: '', shown: [['editor', 'a()']] }])
   })
 
   test('the next interview knows what was asked and what was hard', () => {
@@ -337,15 +414,28 @@ describe('interview', () => {
     expect(prompt).toContain('- What is hydration?')
     expect(prompt).toContain('- Stale closures')
     expect(prompt).not.toContain('What is a promise?')
-    expect(interviewer(setup, [])).not.toContain('practised this topic before')
-    for (const topic of ['JavaScript', 'React', 'System design'] as const) expect(interviewer({ ...setup, topic }, [])).not.toMatch(/undefined|\[object/)
+    expect(interviewer(setup, [])).not.toContain('practised this round before')
   })
 
-  test('the report sees the transcript without notes, and its schema is valid for the API', () => {
-    const [message] = reportQuestion(interview({ messages: withAnswer(interview({ code: 'x()' }), 'It gives identity.', 0), used: 65_000 })).messages
-    expect(message!.content).toContain('Interviewer: What is a key?\n\nCandidate: It gives identity.\n[Now in the editor]\nx()')
-    expect(message!.content).toContain('Time: 1 of 30 minutes')
-    expect(message!.content).not.toMatch(/<clock>|undefined/)
+  test('every round tells the interviewer about the right screen', () => {
+    for (const topic of Object.keys(ROUNDS) as Setup['topic'][]) {
+      for (const level of Object.keys(LEVELS) as Setup['level'][]) {
+        const prompt = interviewer({ ...setup, topic, level }, [])
+        expect(prompt).not.toMatch(/undefined|\[object/)
+        expect({ editor: prompt.includes('</editor>'), board: prompt.includes('</board>'), task: prompt.includes('</task>') }).toEqual({ editor: screenOf(topic) !== 'project', board: screenOf(topic) === 'board', task: screenOf(topic) === 'project' })
+      }
+    }
+    expect(['Rishi', 'Daniel (Enhanced)', 'Google UK English Female', 'Microsoft Ravi - English (India)', undefined].map((voice) => interviewerName({ voice }))).toEqual(['Rishi', 'Daniel', 'Alex', 'Alex', 'Alex'])
+  })
+
+  test('the report sees everything the interviewer saw, and its schema is valid for the API', () => {
+    const call = after(interview({ code: 'x()' }), 'It gives identity.', '<board>\nbox "CDN" at 1,1\n</board>Why?')
+    const { messages } = reportQuestion({ ...call, used: 65_000, sketch: 'cGljdHVyZQ==' })
+    const [words, picture] = messages[0]!.content as { text: string }[]
+    expect(words!.text).toContain('Interviewer: What is a key?\n\nCandidate: It gives identity.\n<editor>\nx()\n</editor>\n<clock>0 of 30 minutes</clock>\n\nInterviewer: <board>\nbox "CDN" at 1,1\n</board>Why?')
+    expect(words!.text).toContain('Time: 1 of 30 minutes')
+    expect(words!.text).not.toMatch(/undefined|\[object/)
+    expect(picture).toMatchObject({ type: 'image', source: { data: 'cGljdHVyZQ==' } })
     expect(new Set(material.map((m) => m.path)).size).toBe(material.length)
 
     // Structured outputs need every property listed, and no others allowed.

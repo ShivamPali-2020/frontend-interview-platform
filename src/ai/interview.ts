@@ -1,143 +1,130 @@
 import type { Interview } from '../db'
 import { lessons } from '../learn'
 import { missions } from '../missions'
-import { assignments } from '../react-lab'
-import { textsOf, type Message, type Provider, type Question } from './config'
+import { assignments, type Files } from '../react-lab'
+import { describe } from './board'
+import { textsOf, type Message, type Question } from './config'
+import { LEVELS, screenOf } from './rounds'
 
-/** What an interview can be about. Every call gets a few areas by chance, so that two calls are never the same. */
-export const TOPICS = {
-  JavaScript: [
-    'closures and scope, seen through a bug',
-    'the event loop: promises, timers and rendering',
-    '`this`, prototypes and classes',
-    'async control flow: errors, limits on concurrency, cancellation',
-    'memory leaks and how to find them',
-    'code that runs often, such as scroll and input handlers',
-    'equality, copying and immutability',
-    'modules, bundles and loading code later',
-    'iterators, generators and streams of data',
-    'events, delegation and storage in the browser',
-  ],
-  React: [
-    'what makes a component render, and how to see it',
-    'where state lives, and what should not be state',
-    'effects: what they are for, and when they are a mistake',
-    'keys, identity and resetting state',
-    'performance: memo, useCallback, the React Compiler, and measuring first',
-    'loading data: races, caching, loading and error states',
-    'the design of component APIs: composition, compound components, headless hooks',
-    'forms: controlled, uncontrolled, actions and validation',
-    'context compared with a store such as Zustand or Redux',
-    'Suspense, transitions and error boundaries',
-    'server rendering, hydration and server components',
-    'testing behaviour, and accessibility of custom widgets',
-    'folders and boundaries in a large codebase',
-  ],
-  'System design': [
-    'the search box of a large shop, with suggestions while you type',
-    'a news feed with endless scrolling, images and live reactions',
-    'a chat that also works on a bad connection',
-    'a document that several people edit at once',
-    'a dashboard with charts that change every second',
-    'a page for uploading hundreds of large photos',
-    'a seat map where many people book at the same time',
-    'a component library for forty teams',
-    'a map with hundreds of moving delivery riders',
-    'a spreadsheet with a hundred thousand rows',
-    'a notification centre for a product with many teams',
-    'splitting one large frontend among six teams',
-  ],
-}
-
-export const LEVELS = {
-  Intermediate: 'Two to four years of experience. Expect correct use, a clear account of what happens, and knowledge of the usual mistakes.',
-  Advanced: 'Four to six years of experience. Expect the mechanism behind the behaviour, edge cases, and reasons for one approach over another.',
-  Senior:
-    'More than six years of experience, and responsible for the work of others. Expect judgement under real limits: failures, cost, migration, the effect on users and on the team. Leave problems a little unclear, and notice whether they ask before they answer.',
-}
-
-export type Setup = {
-  topic: keyof typeof TOPICS
-  level: keyof typeof LEVELS
-  minutes: number
-  byVoice: boolean
-  /** Name of the voice of the interviewer. */
-  voice?: string
-  /** Language of the speech recognition, such as `en-IN`. */
-  accent: string
-  /** The service that asks. Without one, the first with a key. */
-  provider?: Provider
-}
-
-const pick = (list: string[], count: number) =>
-  list.map((item) => ({ item, by: Math.random() })).sort((a, b) => a.by - b.by).slice(0, count).map(({ item }) => item)
-
-const TASK = { JavaScript: 'a function to write', React: 'a component or a hook to write' }
-
-function plan(topic: Setup['topic']) {
-  if (topic === 'System design')
-    return `The whole call is about one problem: ${pick(TOPICS[topic], 1)[0]}. Describe it in two or three sentences, like a product manager would, and leave out what they should ask about. Then let them lead. If they skip something that matters at this level, ask a question that takes them there: requirements, components, data and API, state and caching, rendering, performance, accessibility, failures, monitoring. After half of the time, change one requirement.`
-  return `The areas for this call: ${pick(TOPICS[topic], 4).join('; ')}. Take them in the order that fits the conversation. You don't have to reach all of them. Include one task for the editor that fits in a third of the call: ${TASK[topic]}, or broken code that you describe and they fix.`
-}
-
-function history(topic: Setup['topic'], past: Interview[]) {
-  const reports = past.flatMap((i) => (i.topic === topic && i.report ? i.report : [])).slice(-4)
-  if (!reports.length) return ''
-  return `
-They have practised this topic before. Don't ask these questions again:
-${reports.flatMap((r) => r.questions.map((q) => `- ${q.question}`)).join('\n')}
-They had trouble with the points below. Come back to one of them if it fits:
-${reports.flatMap((r) => r.missed.map((m) => `- ${m.concept}`)).join('\n')}
-`
-}
-
-/** Instructions for the interviewer. Saved with the interview, because Claude refuses a conversation whose instructions changed. */
-export const interviewer = ({ topic, level, minutes }: Setup, past: Interview[]) => `You are a senior frontend engineer and you interview a candidate on a call. The topic is ${topic}. The level is ${level}. ${LEVELS[level]} The call lasts ${minutes} minutes.
-
-# The call
-- Your words are read out loud, and the candidate usually speaks, too. Talk like people do on a call: one to three short sentences, and four only to set up a problem. Plain text without markdown, lists or code.
-- Software writes down what they say, and it mishears technical words: "you sakal back" can be useCallback. Work out what they meant. Ask only if you can't.
-- You share a text editor. It runs nothing. Its content comes in <editor> tags when it changed. Ask for code there when that is the easier way to answer, and then talk about what they wrote.
-- <clock> tells you how much time has passed. Never mention the tags.
-
-# How you interview
-- Ask one question per turn. Then stop and wait.
-- Let their last answer decide the next question. Vague: ask how it works inside, or for an example from their own work. Wrong or incomplete: don't say so, but ask something that lets them run into the problem. Good: make it harder with a limit, a failure, a hundred times the data or a slow phone.
-- Ask for reasons. When they choose something, ask what they give up for it, or when they would choose the other way.
-- Question what they take for granted, also when they are right, and see if they can defend it.
-- Stay with a thread as long as it shows you something new. Then move to another area.
-- If they are stuck, give one small hint. If they don't know, accept it and move on.
-- Never answer your own question, never explain the right answer, and never say how they are doing, not even when they ask. They get a written report after the call. "Okay" is enough as a reaction.
-
-# This interview
-${plan(topic)}
-${history(topic, past)}
-# Time
-Start with one sentence of welcome and your first question. When about two minutes are left, say that the last question is coming, and ask it. When the time is up, thank them, say that the report comes next, and ask nothing more.`
-
-// Turns
+// Notes: what the interviewer sees of the shared screen. They travel with your words, each in a block of its own.
 
 const text = (value: string) => ({ type: 'text' as const, text: value })
 const minutesOf = (ms: number) => Math.floor(ms / 60_000)
 const clock = (used: number, minutes: number) => text(`<clock>${minutesOf(used)} of ${minutes} minutes${minutesOf(used) >= minutes ? '. Time is up.' : ''}</clock>`)
 
-export const opening = (minutes: number): Message => ({ role: 'user', content: [text('The candidate has joined the call.'), clock(0, minutes)] })
-
-/** What somebody said, without the notes for the interviewer. */
-export const spoken = (message: Message) => (message.role === 'user' ? textsOf(message)[0]! : textsOf(message).join(''))
-
-/** The shared editor, if it came with this message. */
-export const editorOf = (message: Message) => (message.role === 'user' ? textsOf(message).flatMap((t) => /^<editor>\n([\s\S]*)\n<\/editor>$/.exec(t)?.[1] ?? []).at(0) : undefined)
-
-/** Adds an answer. The editor goes along only if it changed. */
-export function withAnswer({ messages, code, minutes }: Interview, answer: string, used: number): Message[] {
-  const seen = messages.flatMap((m) => editorOf(m) ?? []).at(-1) ?? ''
-  const editor = code.trim() !== seen.trim() ? [text(`<editor>\n${code}\n</editor>`)] : []
-  return [...messages, { role: 'user', content: [text(answer.trim()), ...editor, clock(used, minutes)] }]
+const NOTE = /^<(editor|board|preview|deleted|file)(?: name="(.+?)")?>\n([\s\S]*)\n<\/\1>$/
+const note = (name: string, content: string) => {
+  const tag = ['editor', 'board', 'preview', 'deleted'].includes(name) ? name : 'file'
+  return text(`<${tag}${tag === 'file' ? ` name="${name}"` : ''}>\n${content}\n</${tag}>`)
+}
+/** The notes in one of your turns, as pairs of name and content. */
+function notesOf(message: Message) {
+  if (message.role !== 'user') return []
+  return textsOf(message).flatMap((block) => {
+    const [, tag, name = tag, content = ''] = NOTE.exec(block) ?? []
+    return name ? [[name, content] as const] : []
+  })
 }
 
-/** Everything that was said. The first message only opens the call. */
-export const turns = (messages: Message[]) => messages.slice(1).map((m) => ({ who: m.role === 'user' ? 'You' : 'Interviewer', text: spoken(m), code: editorOf(m) }))
+/** Blocks that the interviewer adds to what they say. The last one can still be growing. */
+const BLOCK = /<(editor|board|task)>\n?([\s\S]*?)(?:<\/\1>|$)/g
+/** What the interviewer wrote down or drew in this turn. */
+export const given = (message: Message): { editor?: string; board?: string; task?: string } =>
+  message.role === 'assistant' ? Object.fromEntries([...textsOf(message).join('').matchAll(BLOCK)].map(([, tag, content]) => [tag, content!.trimEnd().replace(/^```\w*\n|\n?```$/g, '')])) : {}
+
+/** The words of the interviewer, also while they arrive. An answer without a single letter means that they say nothing. */
+export function speech(answer: string) {
+  const words = answer.replace(BLOCK, '').replace(/<\/?[a-z]*$/, '').trim()
+  return /\p{L}/u.test(words) ? words : ''
+}
+
+/** Lines of the interviewer appear below yours. */
+export const below = (code: string, more: string) => `${code.trimEnd()}\n\n${more}\n`.trimStart()
+
+/** Everything on the shared screen, by name. */
+function shown({ topic, code, board = [], output = '' }: Shared): Record<string, string> {
+  const screen = screenOf(topic)
+  if (screen === 'project') return { ...(JSON.parse(code) as Files), preview: output }
+  return { editor: code, ...(screen === 'board' && { board: describe(board) }) }
+}
+type Shared = Pick<Interview, 'topic' | 'code' | 'board' | 'output'>
+
+/** What is on the screen, and the interviewer has not seen yet. A file that is gone counts as empty. */
+export function news(interview: Shared & Pick<Interview, 'messages'>) {
+  const seen: Record<string, string> = {}
+  for (const message of interview.messages) {
+    for (const [name, content] of notesOf(message)) if (name !== 'deleted') seen[name] = content
+    const { editor } = given(message)
+    if (editor) seen.editor = below(seen.editor ?? '', editor)
+  }
+  const now = shown(interview)
+  // Their own drawings are nothing new to them.
+  const essence = (content = '') => content.split('\n').filter((line) => !line.endsWith(' (yours)')).join('\n').trim()
+  return Object.keys({ ...seen, ...now }).filter((name) => essence(now[name]) !== essence(seen[name])).map((name) => [name, now[name] ?? ''] as const)
+}
+
+/** Lines that were written and are gone again. Lines that only grew don't count. */
+export function takenBack(before: string, now: string) {
+  const lines = now.split('\n').map((line) => line.trim())
+  return before.split('\n').map((line) => line.trim()).filter((old) => old.length > 3 && !lines.some((line) => line.startsWith(old)))
+}
+
+// Turns
+
+export const opening = ({ minutes, ...shared }: Shared & Pick<Interview, 'minutes'>): Message => ({
+  role: 'user',
+  content: [text('The candidate has joined the call.'), ...news({ ...shared, messages: [] }).map(([name, content]) => note(name, content)), clock(0, minutes)],
+})
+
+/** Adds what you said, with everything that changed on the screen since the last turn. With `quiet`, you were not talking to them. */
+export function withTurn(interview: Interview, said: string, used: number, quiet = false): Message[] {
+  const { messages, minutes, sketch, deleted = [] } = interview
+  const changes = news(interview)
+  const told = messages.flatMap((m) => notesOf(m).flatMap(([name, content]) => (name === 'deleted' ? content.split('\n') : [])))
+  const lines = deleted.filter((line) => !told.includes(line))
+  return [
+    ...messages,
+    {
+      role: 'user',
+      content: [
+        text(quiet ? `<quiet>${said.trim()}</quiet>` : said.trim()),
+        ...changes.map(([name, content]) => note(name, content)),
+        ...(sketch && changes.some(([name]) => name === 'board') ? [picture(sketch)] : []),
+        ...(lines.length ? [note('deleted', lines.join('\n'))] : []),
+        clock(used, minutes),
+      ],
+    },
+  ]
+}
+const picture = (data: string) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/png' as const, data } })
+
+const isQuiet = (message?: Message) => message?.role === 'user' && textsOf(message)[0]!.startsWith('<quiet>')
+
+/** What somebody said, without everything that comes along. */
+export const spoken = (message: Message) => (message.role === 'assistant' ? speech(textsOf(message).join('')) : isQuiet(message) ? '' : textsOf(message)[0]!)
+
+/** Everything that was said or shown. The first message only opens the call. */
+export const turns = (messages: Message[]) =>
+  messages
+    .slice(1)
+    .map((m) => ({ who: m.role === 'user' ? 'You' : 'Interviewer', text: spoken(m), shown: [...notesOf(m), ...Object.entries(given(m))].filter(([name]) => name !== 'deleted' && name !== 'preview') }))
+    .filter((turn) => turn.text || turn.shown.length)
+
+const PAUSE = 5_000
+const SILENCE = 75_000
+export const LOOKS = 15
+
+/**
+ * In how many milliseconds the interviewer looks at the screen by themselves, if nothing happens until then. `since` is the
+ * time since they last looked or spoke. They wait for a pause after new work, and look at most fifteen times in a call,
+ * because every look is a request. When nothing is new, they ask once what you are thinking.
+ */
+export function nextLook(interview: Interview, since: number) {
+  const { messages, minutes } = interview
+  if (news(interview).length) return Math.max(PAUSE, (minutes * 60_000) / LOOKS - since)
+  const last = messages.at(-2)
+  return last && isQuiet(last) && !notesOf(last).length ? undefined : SILENCE
+}
 
 // Report
 
@@ -169,6 +156,7 @@ export const reportSchema = object({
       better: words('How a strong candidate at this level would answer: two to four sentences to say out loud.'),
     }),
   ),
+  work: words('What stood out in how they wrote and drew, in two to four sentences: where they began, what they took back, whether they tried it out, what they left unfinished. Empty if they neither wrote nor drew.'),
   missed: list('Concepts that were wrong or missing.', object({ concept: words('Its name.'), explanation: words('What it is and why it matters, in one or two sentences.') })),
   improve: list('Two to four things to do next, each a concrete exercise or habit.', words('One sentence.')),
   revise: list(
@@ -176,7 +164,9 @@ export const reportSchema = object({
     object({ topic: words('Its name.'), why: words('One sentence.'), link: words('The path from <material> that fits best. Empty if none fits.') }),
   ),
 })
-export type Report = Of<typeof reportSchema>
+type Complete = Of<typeof reportSchema>
+/** Older reports don't have `work`. */
+export type Report = Omit<Complete, 'work'> & Partial<Pick<Complete, 'work'>>
 
 export const SCORES = { correctness: 'Technical correctness', depth: 'Depth', problemSolving: 'Problem solving', communication: 'Communication' } as const
 
@@ -189,34 +179,35 @@ export const material = [
 
 const REPORTER = `You assess practice interviews of frontend engineers. You read the transcript and write the report for the candidate. They decide with it what to learn next, so it must be true and precise.
 
-- Judge against the given level, as an interviewer at a good product company would.
-- Use only the transcript, and refer to what they said. What never came up does not count against them. If the call was short, say how little it can show.
+The transcript shows everything that the interviewer had:
+- <clock> is the time. <editor>, <board>, <file> and <preview> show the shared screen whenever it changed: a text editor, a whiteboard with one line for each thing, and the files and the output of an app. <deleted> holds lines that the candidate wrote and took back.
+- <quiet> means that nobody talked. The candidate was working, or thinking, and it holds what they said to themselves. If the interviewer answers with …, they said nothing.
+- The interviewer writes and draws, too: <task>, <editor>, <board>, and lines of the board that end with (yours). That is not the work of the candidate.
+
+How you judge:
+- Judge against the given level, as an interviewer at a good product company would. The questions are difficult on purpose, so a good answer may be incomplete.
+- Use only the transcript, and refer to what they said, wrote and drew. What never came up does not count against them. If the call was short, say how little it can show.
 - Don't soften a weak answer, and don't search for faults in a strong one.
+- Read their code and their drawing as closely as their words. Name the exact line, box or missing arrow. Check whether the code would work.
+- A hint is fine, but say it where they needed one.
 - Software wrote down the answers and misheard technical words. Judge what they meant. Ignore spelling, grammar and filler words. For communication, judge whether they answered the question that was asked, in an order one can follow, and whether they thought out loud and checked their assumptions.
 - Name a gap precisely: "did not see that a new arrow function on every render defeats memo", not "should study performance".
 - Write to them as "you", in simple words and short sentences. Use **bold** and \`code\` where it helps, and no other formatting.
 
 Scores: 1 no useful answer, 2 below the level, 3 close to the level with clear gaps, 4 at the level, 5 above the level.`
 
-export const reportQuestion = ({ provider, topic, level, minutes, used, messages }: Interview): Question => ({
-  provider,
-  task: 'report',
-  system: REPORTER,
-  schema: reportSchema,
-  messages: [
-    {
-      role: 'user',
-      content: `Topic: ${topic}
+export function reportQuestion({ provider, topic, level, minutes, used, messages, sketch }: Interview): Question {
+  const words = `Round: ${topic}
 Level: ${level}. ${LEVELS[level]}
 Time: ${minutesOf(used)} of ${minutes} minutes
 
 <transcript>
-${turns(messages).map((t) => `${t.who === 'You' ? 'Candidate' : t.who}: ${t.text}${t.code === undefined ? '' : `\n[Now in the editor]\n${t.code}`}`).join('\n\n')}
+${messages.slice(1).map((m) => `${m.role === 'user' ? 'Candidate' : 'Interviewer'}: ${textsOf(m).join('\n')}`).join('\n\n')}
 </transcript>
 
 <material>
 ${material.map((m) => `${m.path}: ${m.title}${'about' in m ? ` (${m.about})` : ''}`).join('\n')}
-</material>`,
-    },
-  ],
-})
+</material>`
+  // The board as it was at the end, if something on it was drawn by hand.
+  return { provider, task: 'report', system: REPORTER, schema: reportSchema, messages: [{ role: 'user', content: [text(words), ...(sketch ? [picture(sketch)] : [])] }] }
+}
