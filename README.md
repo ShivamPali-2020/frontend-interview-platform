@@ -9,12 +9,15 @@ Practise for frontend interviews the way engineers work: understand the idea, so
 - **Problems.** One file of JavaScript and a real situation. A shopper types one word, and the search service receives eleven requests. When your first version works, the requirements change.
 - **Apps.** Small React apps with several files, as in a machine coding round. The app runs while you type.
 - **Chapters.** A React course, told as the story of one product. Every chapter explains the idea first, with examples that run. Then comes a problem, and then the interview questions.
-- **Questions.** Answer first, then turn the note over. The hardest ones come with code, and you can run it to see who was right.
+- **Designs.** Big frontends, one at a time: learn the ideas, break a model of it, build the hard part, draw it, and defend it.
+- **Questions.** Answer first, then turn the note over. The hardest ones come with code, and you can run it to see who was right. **Rapid fire** is ten of them in five minutes.
 - **Mock interviews.** An interviewer who talks with you, shares an editor and a whiteboard, asks what your last answer left open, and writes a report.
 - **A map** of everything, with your own sticky notes, and two video series and the official React docs next to it.
 - **Partners.** Invite a friend. You see each other's days and solved problems, send challenges, and compare your code after both of you have solved it.
 
 It works without an account. Then your progress stays in your browser, and the profile has a button to export it. If you sign in, it is on all your devices. [What the site knows about you](src/features/account/Privacy.tsx) is a page of its own.
+
+Every topic has the same tabs, from easy to hard: Watch, Learn, Practice, Advanced practice, Rapid fire. JavaScript, React and system design are there. More will follow.
 
 ## Start
 

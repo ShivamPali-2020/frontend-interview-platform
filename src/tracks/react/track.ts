@@ -15,4 +15,5 @@ export default {
     { title: 'Data and the server', stage: 'Nine thousand lunches a day, and every screen wants to know the same things.' },
     { title: 'The wider toolbox', stage: 'Three cities, many pages, and libraries that the whole industry uses.' },
   ],
+  resources: [{ tab: 'learn', title: 'The official React docs', about: 'All pages in reading order, next to the chapters that tell the same story.', to: '/docs' }],
 } satisfies Track

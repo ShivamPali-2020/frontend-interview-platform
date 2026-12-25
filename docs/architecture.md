@@ -14,7 +14,7 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 
 | Folder | What is in it |
 | --- | --- |
-| `src/app/` | Start, routes, the frame around each page, home, the page of a track |
+| `src/app/` | Start, routes, the frame around each page, home, the page of a track, the topics that come later (`soon.ts`) |
 | `src/tracks/` | The content |
 | `src/kinds/` | One folder for each type of exercise |
 | `src/features/` | Parts that belong to no single exercise: `interview`, `ai`, `map`, `profile`, `account`, `partners`, `questions`, `watch`, `docs`, `support` |
@@ -45,10 +45,21 @@ export default {
   about: 'One file of …',     // one sentence below the heading
   unit: 'problem',            // what one of them is called: "31 problems"
   verb: 'Solve',
+  places: byLevel,            // the tabs where it appears
   progress: solving,          // from saved data to { label, started, open, done, due }
   Page: lazy(() => import('./Problem')),
 } satisfies Kind
 ```
+
+## The tabs of a topic
+
+Every topic has the same tabs in the same order: Watch, Learn, Practice, Advanced practice, Rapid fire. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one.
+
+- **A kind says where its exercises belong**, in `places`. Chapters go to Learn. Problems and apps go to Practice, or to Advanced practice if their level is "Advanced" (`byLevel`).
+- **An exercise can be in several tabs.** A design has its lesson in Learn, the simulator and the app in Practice, and the whiteboard and the interview in Advanced practice. `steps` names them, and the note opens at the first one that is not done.
+- **Rapid fire** shows the interview questions of all exercises in the topic (`src/features/questions/Rapid.tsx`). `round.ts` picks ten: at most four that you missed before, then new ones, then the ones you know.
+- `resources` in `track.ts` are links to good pages elsewhere, for any tab.
+- **An empty tab does not show.** `tabsOf` in `src/lib/sections.ts` puts all of this together.
 
 ## Saved data
 

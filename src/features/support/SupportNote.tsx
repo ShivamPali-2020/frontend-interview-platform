@@ -59,7 +59,7 @@ function Nudge() {
   }, [state])
   if (!state?.saved) return null
   const { solved, saved } = state
-  const quiet = cardOf(pathname.split('/').at(-1)) || pathname.startsWith('/interview') || pathname === '/questions'
+  const quiet = cardOf(pathname.split('/').at(-1)) || pathname.startsWith('/interview') || pathname === '/questions' || pathname.endsWith('/rapid')
   const end = () => void saveSetting('support', { ...saved, ended: true })
 
   return (

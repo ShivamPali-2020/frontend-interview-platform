@@ -7,6 +7,7 @@ Every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. As soon as it i
 | `problems` | One file of JavaScript with checks | `starter.js`, `solution.js`, `tests.js`, `scene.tsx` |
 | `apps` | A small React app with several files | `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `chapters` | A lesson, a lab and interview questions | `learn.md`, `before/`, `after/`, `check.js` |
+| `designs` | A big frontend, in five steps | `learn.md`, `simulate.ts` and its test, `Stage.tsx`, `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `playgrounds` | An idea that you can touch | `Page.tsx` and whatever it needs |
 | `videos` | A series on YouTube | nothing |
 
@@ -18,6 +19,18 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 - **`order`** counts from 1 inside one kind of one track, without gaps. In a course it counts inside its `part`. To put something in the middle, move the others up.
 - **`[[slug]]`** in a text becomes a link to another exercise. For a chapter it shows the number, so "see chapter [[forms]]" is right even after the chapters have moved. Never write such a number yourself.
 - Run `pnpm test` at the end. It runs your solution, your starter and your examples.
+
+**Where it appears.** Every topic has the same tabs, and the kind decides which one is right:
+
+| Tab | What is in it |
+| --- | --- |
+| Watch | `videos` |
+| Learn | `chapters`, `playgrounds`, the lessons of `designs` |
+| Practice | `problems` and `apps` up to "Intermediate", the simulators and apps of `designs` |
+| Advanced practice | `problems` and `apps` with the level "Advanced", the whiteboard and the interview of `designs` |
+| Rapid fire | the `questions` of all chapters and designs, and `questions.md` |
+
+A link to a good page elsewhere needs no folder. It is one line in `resources` in `track.ts`, with the tab where it belongs.
 
 ## What makes a good exercise
 
@@ -159,7 +172,7 @@ One or two sentences: what it is, and why it is worth ten minutes.
 
 ## An advanced question
 
-The questions of a chapter check whether somebody has understood it. The hard ones, for people who have worked with it for years, stand together in `src/tracks/<track>/questions.md`. They appear under "Answer before you look", on the level "Advanced".
+The questions of a chapter check whether somebody has understood it. The hard ones, for people who have worked with it for years, stand together in `src/tracks/<track>/questions.md`. They appear under "Answer before you look" and in the tab "Rapid fire", on the level "Advanced". Questions with code are not part of a round, because half a minute is too short for them.
 
 `````md
 ## The question, as an interviewer asks it?
@@ -209,7 +222,11 @@ export default {
   promise: 'What you can do after it, in one sentence.',
   doodle: ['M20 20h60v40h-60z'],          // the lines of a drawing in ink, on 200 by 110
   parts: [{ title: 'First steps', stage: 'Where the story is.' }],   // only for a course with chapters
+  // Links to good pages elsewhere. `to` can also be a page of this app, such as '/docs'.
+  resources: [{ tab: 'learn', title: 'The guide', about: 'What it is good for.', to: 'https://…' }],
 } satisfies Track
 ```
 
-Then put exercises next to it, in the folder of their kind. The topic appears in the menu, on the start page, on the map and in the profile.
+Then put exercises next to it, in the folder of their kind. The topic appears in the menu, on the start page, on the map and in the profile, with a tab for everything that it has.
+
+Topics that are only planned stand in `src/app/soon.ts`. Home and the menu show them in grey. Take the topic out of that list when its folder is there.

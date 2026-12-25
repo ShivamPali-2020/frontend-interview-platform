@@ -10,6 +10,7 @@ export default {
   about: 'Ideas that you understand best when you can touch them.',
   unit: 'playground',
   verb: 'Play',
+  places: () => [{ tab: 'learn' }],
   progress: () => ({ label: 'Any time', started: false, open: true, done: false }),
   Page: lazy(() => import('./Playground')),
 } satisfies Kind

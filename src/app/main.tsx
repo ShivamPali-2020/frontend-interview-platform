@@ -6,6 +6,7 @@ import { useCalm } from '@/design/look'
 import '@/design/styles.css'
 import { cardOf, cards, kinds, tracks } from '@/lib/registry'
 import { keepInSync } from '@/lib/sync'
+import { TABS } from '@/lib/tabs'
 import { Home } from './Home'
 import { Rescue, Shell } from './Shell'
 import { TrackPage } from './TrackPage'
@@ -35,8 +36,8 @@ window.addEventListener('vite:preloadError', (event) => {
 })
 
 function Track() {
-  const { track = '' } = useParams()
-  return tracks[track] ? <TrackPage slug={track} /> : <Missing />
+  const { track = '', tab } = useParams()
+  return tracks[track] && (!tab || tab in TABS) ? <TrackPage slug={track} tab={tab} /> : <Missing />
 }
 
 /** One exercise, shown by the page of its kind, in the colour of its track. */
@@ -63,11 +64,12 @@ function Missing() {
 
 function App() {
   const { pathname } = useLocation()
+  const [, track = '', , exercise] = pathname.split('/')
   return (
     <Shell>
-      {/* Outside of the key, so that the old page stays until the new one is ready. */}
+      {/* Outside of the key, so that the old page stays until the new one is ready. The tabs of a topic are one page. */}
       <Suspense>
-        <Rescue key={pathname}>
+        <Rescue key={tracks[track] && !exercise ? track : pathname}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/map" element={<LearningMap />} />
@@ -80,7 +82,7 @@ function App() {
             <Route path="/join/:token" element={<Join />} />
             <Route path="/interview" element={<Lobby />} />
             <Route path="/interview/:id" element={<Room />} />
-            <Route path="/:track" element={<Track />} />
+            <Route path="/:track/:tab?" element={<Track />} />
             <Route path="/:track/:kind/:slug" element={<Exercise />} />
             <Route path="*" element={<Missing />} />
           </Routes>

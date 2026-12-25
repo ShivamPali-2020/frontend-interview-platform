@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import type { CaseBrief } from '@/lab/useCase'
 import { solving } from '@/lib/progress'
 import type { Kind } from '@/lib/registry'
+import { byLevel } from '@/lib/tabs'
 
 /** `starter/`, `solution/` and `tests.js` are next to it. */
 export type AppBrief = CaseBrief & {
@@ -17,6 +18,7 @@ export default {
   about: 'Small apps with several files, as in a machine coding round. The app runs while you type.',
   unit: 'app',
   verb: 'Build',
+  places: byLevel,
   progress: solving,
   Page: lazy(() => import('./Build')),
 } satisfies Kind

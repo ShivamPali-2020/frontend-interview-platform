@@ -48,6 +48,7 @@ export default {
   about: 'The idea first, with examples that run. Then a real problem, and then the interview questions.',
   unit: 'chapter',
   verb: 'Read',
+  places: () => [{ tab: 'learn' }],
   progress({ slug }: Card, { lessons }: Saved) {
     const lesson = lessons.find((l) => l.slug === slug)
     const done = !!lesson?.doneAt

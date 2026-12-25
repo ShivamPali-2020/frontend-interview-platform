@@ -48,12 +48,21 @@ export default {
   about: 'One big frontend at a time. Learn the ideas, break a model of it, build the hard part, draw it, and defend it.',
   unit: 'design',
   verb: 'Design',
+  places({ stops = [] }) {
+    const steps = (...names: Stop[]) => names.filter((name) => stops.includes(name))
+    return [
+      { tab: 'learn', steps: steps('Learn'), title: 'Lessons', about: 'Somebody calls with a problem, and you find the design together, one decision after the other.' },
+      { tab: 'practice', steps: steps('Simulate', 'Build'), title: 'Break it, then build it', about: 'Turn the knobs of a model until it breaks. Then write the hard part yourself.' },
+      { tab: 'advanced', steps: steps('Draw', 'Interview'), title: 'Draw it, then defend it', about: 'An empty board and a list of questions. Then somebody asks why.' },
+    ]
+  },
   progress(card, saved) {
     const { started, due } = solving(card, saved)
-    const count = visited(card, saved).length
+    const finished = visited(card, saved)
+    const count = finished.length
     const done = count === card.stops!.length
     const label = due ? 'Due for revision' : done ? 'Finished' : count ? `${count} of ${card.stops!.length} steps` : 'New'
-    return { label, started: started || saved.lessons.some((l) => l.slug === card.slug), open: done, done, due }
+    return { label, started: started || saved.lessons.some((l) => l.slug === card.slug), open: done, done, due, finished }
   },
   Page: lazy(() => import('./Design')),
 } satisfies Kind

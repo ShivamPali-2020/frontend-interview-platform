@@ -9,6 +9,7 @@ import { timesOf } from '@/lib/summary'
 import { today } from '@/lib/today'
 import { useProgress, type Row } from '@/lib/useProgress'
 import { Hero } from './Hero'
+import { SOON } from './soon'
 
 const WARM_UP = 5
 const SPEECH = ['M30 20h82a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H70L50 88V68H30a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z', 'M136 44h40a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-6v16l-16-16h-18a6 6 0 0 1-6-6V50a6 6 0 0 1 6-6z']
@@ -81,6 +82,16 @@ export function Home() {
           return <li key={slug} className="grid"><Corner to={`/${slug}`} title={title} about={contentOf(own)} doodle={doodle} colour={colour} index={i} /></li>
         })}
         <li className="grid"><Corner to="/interview" title="Interview" about="Out loud, with a shared whiteboard" doodle={SPEECH} colour="green" index={3} /></li>
+      </ul>
+
+      <h3 className="hand mt-14 mb-4 text-2xl text-muted">Coming soon</h3>
+      <ul className="grid grid-cols-2 gap-4 sm:gap-7 lg:grid-cols-4">
+        {SOON.map(({ title, doodle }) => (
+          <li key={title} className="flex flex-col rounded-2xl border-[1.5px] border-dashed border-faint p-4 text-faint">
+            <span className="title text-xl">{title}</span>
+            <Drawn viewBox="-4 -4 208 118" paths={doodle} className="mx-auto mt-3 w-28 opacity-70" />
+          </li>
+        ))}
       </ul>
     </div>
   )

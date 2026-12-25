@@ -45,10 +45,10 @@ export const Level = ({ question, saved }: AnswerProps) => (
 )
 
 /** Your own verdict decides when the question comes back. */
-export const Verdict = ({ question, onRated }: { question: Question; onRated?: () => void }) => (
+export const Verdict = ({ question, onRated }: { question: Question; onRated?: (known: boolean) => void }) => (
   <div className="mt-4 flex flex-wrap gap-2">
     {([['I covered this', true], ['I missed something', false]] as const).map(([label, known]) => (
-      <button key={label} className="btn" onClick={() => void saveAnswer(question.q, { known }).then(onRated)}>{label}</button>
+      <button key={label} className="btn" onClick={() => void saveAnswer(question.q, { known }).then(() => onRated?.(known))}>{label}</button>
     ))}
   </div>
 )

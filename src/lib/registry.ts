@@ -1,5 +1,6 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { Progress, Saved } from './progress'
+import type { Place, Tab } from './tabs'
 
 /** A topic, such as React. `src/tracks/<track>/track.ts` */
 export type Track = {
@@ -13,7 +14,11 @@ export type Track = {
   doodle: string[]
   /** The chapters of a long course come in parts. `stage` says where the story is. */
   parts?: { title: string; stage: string }[]
+  /** Good pages elsewhere, for one of the tabs. */
+  resources?: Resource[]
 }
+/** `to` is a page of this app, or a whole address. */
+export type Resource = { tab: Tab; title: string; about: string; to: string }
 export type Colour = 'yellow' | 'blue' | 'pink' | 'green' | 'violet' | 'orange' | 'teal'
 
 /** A type of exercise, such as problems. `src/kinds/<kind>/index.ts` */
@@ -27,6 +32,8 @@ export type Kind = {
   unit: string
   /** What the button says: Solve, Read, Watch. */
   verb: string
+  /** The tabs of its topic where it appears. */
+  places: (card: Card) => Place[]
   /** How far you are. */
   progress: (card: Card, saved: Saved) => Progress
   Page: LazyExoticComponent<ComponentType<{ card: Card }>>

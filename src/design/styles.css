@@ -66,7 +66,7 @@
 @utility tab {
   @apply mt-1.5 shrink-0 rounded-t-xl border-[1.5px] border-edge bg-note px-3.5 py-1 text-sm font-semibold whitespace-nowrap text-pen transition-[margin,padding] duration-300 ease-spring disabled:opacity-45;
   &:hover:not(:disabled) { @apply mt-0.5 pb-2; }
-  &[aria-selected='true'] { @apply mt-0 border-b-panel bg-panel pb-2.5 text-ink; }
+  &:is([aria-selected='true'], [aria-current='page']) { @apply mt-0 border-b-panel bg-panel pb-2.5 text-ink; }
 }
 
 /* A page that fills the window, with one or more sheets. */

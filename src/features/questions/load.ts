@@ -21,3 +21,7 @@ export async function loadQuestions() {
   const advanced = Object.values(files).map(async (load) => parseQuestions(await load()))
   return (await Promise.all([...own, ...advanced])).flat()
 }
+
+let all: ReturnType<typeof loadQuestions> | undefined
+/** All questions. They load once, when somebody needs them. */
+export const allQuestions = () => (all ??= loadQuestions())

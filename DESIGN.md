@@ -43,6 +43,8 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Selected` | The one most important thing on a page, in the frame of a drawing tool |
 | `sheet` | A white sheet with a dark edge, for text, forms and tools |
 | `Folder` | A sheet with index tabs |
+| `tab` | An index tab in the colour of the track, for a `Folder` and for the page of a topic. The open one stands higher and belongs to the board |
+| `Pills` | One choice out of a few. The dark part glides to it |
 | `workspace` | A page that fills the window with one or more sheets. Put `data-full` on it, and the footer hides |
 | `Diagram` | Boxes and arrows that you can drag. Requests travel along the lines |
 | `Drawn`, `Arrow`, `Tick`, `Cross`, `Tally` | Lines that a pen draws |

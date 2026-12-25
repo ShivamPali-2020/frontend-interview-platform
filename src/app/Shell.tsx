@@ -7,6 +7,7 @@ import { Avatar } from '@/features/account/Avatar'
 import { Reminder, SupportButton } from '@/features/support/SupportNote'
 import { useAccount } from '@/lib/account'
 import { tracks } from '@/lib/registry'
+import { SOON } from './soon'
 
 const PLACES = [
   ...Object.entries(tracks).map(([slug, { title }]) => ({ to: `/${slug}`, title })),
@@ -40,7 +41,7 @@ function Header() {
         <Link to="/" className="group title mr-auto flex items-center gap-2.5 pr-3 text-lg whitespace-nowrap"><Logo className="size-8" /> Engineering Gym</Link>
         <nav aria-label="Main" className={`flex ${MENU.row}`}>
           {PLACES.map(({ to, title }) => (
-            <NavLink key={to} to={to} className="group relative px-3 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink">
+            <NavLink key={to} to={to} className="group relative px-2 py-1.5 xl:px-3 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink">
               {({ isActive }) => (
                 <>
                   {isActive && <motion.span layoutId="place" className="absolute inset-0 border-2 border-you" transition={{ type: 'spring', stiffness: 380, damping: 32 }}><Handles /></motion.span>}
@@ -49,6 +50,7 @@ function Header() {
               )}
             </NavLink>
           ))}
+          <button popoverTarget="soon" className="px-2 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink xl:px-3">Soon</button>
         </nav>
         <span aria-hidden className={`mx-2 h-6 w-[1.5px] bg-line ${MENU.row}`} />
         <button className={round} aria-pressed={calm} onClick={turnCalm} title="Calm: nothing moves" aria-label="Calm: nothing moves">
@@ -63,10 +65,20 @@ function Header() {
       </div>
       <nav id="menu" popover="auto" aria-label="All pages" className="sheet inset-auto top-20 right-3 m-0 w-60 p-2 text-ink shadow-2xl sm:right-5" onClick={(e) => e.currentTarget.hidePopover()}>
         {PLACES.map(({ to, title }) => <NavLink key={to} to={to} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-raised aria-[current=page]:bg-raised">{title}</NavLink>)}
+        <Soon />
       </nav>
+      <div id="soon" popover="auto" className="sheet inset-auto top-20 right-5 m-0 w-52 p-2 text-ink shadow-2xl supports-[position-area:bottom]:top-4 supports-[position-area:bottom]:right-auto supports-[position-area:bottom]:[position-area:bottom]"><Soon /></div>
     </header>
   )
 }
+
+/** Topics that nobody can open yet. */
+const Soon = () => (
+  <>
+    <p className="hand px-4 pt-2 text-xl text-accent">Coming soon</p>
+    <ul>{SOON.map(({ title }) => <li key={title} className="px-4 py-2 font-semibold text-faint">{title}</li>)}</ul>
+  </>
+)
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 
