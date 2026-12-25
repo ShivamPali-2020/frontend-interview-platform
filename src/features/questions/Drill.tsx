@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { Blocks } from '@/design/Blocks'
 import { Wrong } from '@/features/support/SupportNote'
 import type { Answer } from '@/lib/db'
@@ -7,7 +6,7 @@ import { tracks } from '@/lib/registry'
 import { parseAnswer } from '@/lib/teaching'
 import type { Asked } from './load'
 import { Pile } from './Pile'
-import { YourAnswer } from './Question'
+import { Source, YourAnswer } from './Question'
 
 /** One question after the other, with room for your answer next to it: missed ones first, then new ones, then the ones you know. */
 export function Drill({ pool, answers }: { pool: Asked[]; answers: Answer[] }) {
@@ -34,7 +33,7 @@ export function Drill({ pool, answers }: { pool: Asked[]; answers: Answer[] }) {
         <YourAnswer key={question.q} question={question} saved={saved(question.q)} />
       </div>
       <div className="flex flex-wrap items-center gap-3 self-start text-sm">
-        <Link to={card.path} className="flex-1 basis-48 font-semibold text-muted underline hover:text-ink max-sm:basis-full">{card.part && `Chapter ${card.order}: `}{card.title}</Link>
+        <p className="flex-1 basis-48 text-muted max-sm:basis-full">More in <Source card={card} /></p>
         <span className="text-muted">{at + 1} of {queue.length}</span>
         <button className="btn" onClick={() => go(-1)}>Back</button>
         <button className="btn" onClick={() => go(1)}>Skip</button>

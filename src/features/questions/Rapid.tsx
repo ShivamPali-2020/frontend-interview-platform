@@ -1,6 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { use, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { Blocks } from '@/design/Blocks'
 import { Cross, Note, Stamp, Tick } from '@/design/board'
 import { Pills } from '@/design/Pills'
@@ -12,7 +11,7 @@ import { parseAnswer } from '@/lib/teaching'
 import { Drill } from './Drill'
 import { allQuestions, type Asked } from './load'
 import { Pile } from './Pile'
-import { Verdict } from './Question'
+import { Source, Verdict } from './Question'
 import { EACH, quick, ROUND, roundOf } from './round'
 import { partOf, useFilters } from './useFilters'
 
@@ -20,14 +19,13 @@ const VIEWS = { one: 'One by one', round: 'On the clock', list: 'The list' }
 const views = Object.keys(VIEWS) as (keyof typeof VIEWS)[]
 const COUNTS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-const Source = ({ card }: Asked) => <Link to={card.path} className="font-semibold underline hover:text-accent">{card.part && `Chapter ${card.order}: `}{card.title}</Link>
 
 /** The interview questions of one topic, or of all topics that your roles need. The view and the filters are in the address. */
 export default function Rapid({ track }: { track?: string }) {
   const answers = useLiveQuery(getAnswers)
   const roles = useRoles() ?? []
   const topics = track ? [track] : stackOf(roles)
-  const { pool, filters, params, change, reset, chosen } = useFilters(use(allQuestions()).filter(({ card }) => topics.includes(card.track) && isFor(card, roles)))
+  const { pool, filters, params, change, reset, chosen } = useFilters(use(allQuestions()).filter(({ card }) => topics.includes(card.track) && isFor(card, roles)), !track)
   const [round, setRound] = useState<Asked[]>()
   if (!answers || !roles.length) return null
   if (round) return <Round key={round[0]!.question.q} asked={round} answers={answers} onAgain={() => setRound(roundOf(pool, answers))} onEnd={() => setRound(undefined)} />
@@ -165,8 +163,8 @@ function Result({ asked, verdicts, seconds, onAgain, onEnd }: { asked: Asked[]; 
 
 /** All questions below each other. The answers open one by one. */
 function List({ pool, answers, mixed }: { pool: Asked[]; answers: Answer[]; /** From several topics. */ mixed: boolean }) {
-  // A course comes in its parts, and everything else by the exercise that explains it.
-  const groups = Map.groupBy(pool, (asked) => (mixed || tracks[asked.card.track]!.parts ? partOf(asked) : asked.card.title))
+  // A course comes in its parts, questions of a topic in their ideas, and everything else by the exercise that explains it.
+  const groups = Map.groupBy(pool, (asked) => (mixed || asked.group || tracks[asked.card.track]!.parts ? partOf(asked, mixed) : asked.card.title))
   const verdictOf = new Map(answers.map((answer) => [answer.question, answer.known]))
   return (
     <div className="max-w-4xl space-y-12">

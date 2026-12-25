@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Rich } from '@/design/Text'
 import { feedbackQuestion } from '@/features/ai/prompts'
 import { Ask } from '@/features/ai/ui'
 import type { Question } from '@/kinds/chapters'
 import { saveAnswer, type Answer } from '@/lib/db'
+import type { Asked } from './load'
 
 type AnswerProps = { question: Question; saved?: Answer; children?: ReactNode }
 
@@ -42,6 +44,11 @@ export const Level = ({ question, saved }: AnswerProps) => (
     <span className="text-muted">{question.level} question</span>
     {saved?.known !== undefined && <span className={saved.known ? 'text-pass' : 'text-fail'}>{saved.known ? 'You knew this' : 'To revisit'}</span>}
   </p>
+)
+
+/** Where one can read about it, or practise it. Official pages open next to this one. */
+export const Source = ({ card }: Pick<Asked, 'card'>) => (
+  <Link to={card.path} {...(card.kind === 'docs' && { target: '_blank', rel: 'noreferrer' })} className="font-semibold underline hover:text-accent">{card.part && `Chapter ${card.order}: `}{card.title}{card.kind === 'docs' && ', at MDN'}</Link>
 )
 
 /** Your own verdict decides when the question comes back. */

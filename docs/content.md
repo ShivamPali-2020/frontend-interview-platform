@@ -338,14 +338,16 @@ look('#pay', 'background-color') === 'rgb(255, 99, 71)'
 
 Tests run everything and compare: the scripts, the apps with all their clicks, and the pictures in Chrome. So run the code first, and write down what it did, not what you expect. **Try the repair as well.** It is the part that people take home, and no test looks at it.
 
-## An advanced question
+## A quick question
 
-The questions of a chapter check whether somebody has understood it. The hard ones, for people who have worked with it for years, stand together in `src/tracks/<track>/questions.md`. They appear in "Quick questions" of the interview and in the tab "Rapid fire", on the level "Advanced".
+The questions of a chapter check whether somebody has understood it. All others stand in `src/tracks/<track>/questions.md`, below the idea that they are about. They appear in the tab "Rapid fire", and in "Quick questions" of the interview.
 
 `````md
+# Promises and time
+
 ## The question, as an interviewer asks it?
 
-[[slug-of-the-chapter]]
+Core [[slug-of-an-exercise]]
 
 ### Answer
 
@@ -356,7 +358,12 @@ A strong answer, in the first person: what happens, why, and what you would do i
 Its answer.
 `````
 
-- A block of code between the chapter and the answer stands next to the question. Such a question is not part of a round, because half a minute is too short for it. If the code prints something, it belongs in `output.md`.
+- **The level** is `Core`, `Senior` or `Advanced`. Without one, it is advanced: for people who have worked with it for years.
+- `[[slug]]` leads to the chapter that explains it, or to a problem that needs it. `[Title](https://developer.mozilla.org/en-US/docs/…)` leads to an official page. An answer never says how a problem of this site is solved.
+- An answer has fewer than 150 words, so that one can say it in a minute. Only advanced ones may be longer.
+- **Try every claim about behaviour**, in Node or in Chrome, before you write it down. No test does that for you.
+- A block of code between the link and the answer stands next to the question. Such a question is not part of a round, because half a minute is too short for it. If the code prints something, it belongs in `output.md`.
+- In a topic with chapters, their parts sort the questions. In all others the ideas do.
 - The text of a question is the key under which its answer is saved, here and in `output.md`. No text may appear twice in the app, and none may change later.
 
 ## Situations for the interview

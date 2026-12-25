@@ -2,14 +2,14 @@ import { useSearchParams } from 'react-router'
 import { tracks } from '@/lib/registry'
 import type { Asked } from './load'
 
-/** A long course is filtered by its parts, everything else by its topic. */
-export const partOf = ({ card }: Asked) => tracks[card.track]!.parts?.[card.part! - 1]?.title ?? tracks[card.track]!.title
+/** What a question is about: the part of its course, or its idea. Where several topics come together (`mixed`), a topic without a course is one of them. */
+export const partOf = ({ card, group }: Asked, mixed: boolean) => tracks[card.track]!.parts?.[card.part! - 1]?.title ?? ((!mixed && group) || tracks[card.track]!.title)
 
 /** Buttons for level and topic, and the questions that fit. The choice is in the address, and `change` writes there. */
-export function useFilters(questions: Asked[]) {
+export function useFilters(questions: Asked[], mixed: boolean) {
   const [params, setParams] = useSearchParams()
   const [level, part] = [params.get('level'), params.get('part')]
-  const pool = questions.filter((asked) => (!level || asked.question.level === level) && (!part || partOf(asked) === part))
+  const pool = questions.filter((asked) => (!level || asked.question.level === level) && (!part || partOf(asked, mixed) === part))
 
   function change(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params)
@@ -27,6 +27,6 @@ export function useFilters(questions: Asked[]) {
       })}
     </div>
   )
-  const filters = <>{filter('level', 'All levels', ['Core', 'Senior', 'Advanced'])}{filter('part', 'All topics', [...new Set(questions.map(partOf))])}</>
+  const filters = <>{filter('level', 'All levels', ['Core', 'Senior', 'Advanced'])}{filter('part', 'All topics', [...new Set(questions.map((asked) => partOf(asked, mixed)))])}</>
   return { pool, filters, params, change, reset: () => change({ level: null, part: null }), chosen: `${level} ${part}` }
 }
