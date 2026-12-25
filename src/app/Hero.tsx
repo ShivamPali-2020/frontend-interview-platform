@@ -42,10 +42,11 @@ export function Hero({ children }: { children: ReactNode }) {
       <div>{children}</div>
       <div className="relative">
         <Diagram label="A design for selling tickets: phone, edge cache, waiting room, seat service and payment" width={570} height={362} boxes={BOXES} wires={WIRES} notes={NOTES} />
-        <motion.div aria-hidden className="pointer-events-none absolute top-[72%] left-[62%]" animate={calm ? undefined : { x: [0, -70, -20, 40, 0], y: [0, -46, -96, -20, 0] }} transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut' }}>
+        {/* They start and rest where nothing is drawn, because in "Calm" they stay there. */}
+        <motion.div aria-hidden className="pointer-events-none absolute top-[27%] left-[64%]" animate={calm ? undefined : { x: [0, -82, -32, 28, 0], y: [0, 112, 62, 138, 0] }} transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut' }}>
           <Pointer name="Your friend" colour={CURSORS.Friend} />
         </motion.div>
-        <motion.div aria-hidden className="pointer-events-none absolute top-[80%] left-[20%] max-sm:hidden" animate={calm ? undefined : { x: [0, 60, 110, 30, 0], y: [0, -90, -150, -60, 0] }} transition={{ duration: 21, repeat: Infinity, ease: 'easeInOut' }}>
+        <motion.div aria-hidden className="pointer-events-none absolute top-[50%] left-[6%] max-sm:hidden" animate={calm ? undefined : { x: [0, 140, 190, 110, 0], y: [0, 20, -40, 50, 0] }} transition={{ duration: 21, repeat: Infinity, ease: 'easeInOut' }}>
           <Pointer name="Interviewer" colour={CURSORS.Interviewer} />
         </motion.div>
       </div>
