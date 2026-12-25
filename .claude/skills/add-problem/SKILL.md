@@ -1,0 +1,33 @@
+---
+name: add-problem
+description: Adds a new practice exercise to Engineering Gym, either a JavaScript problem (one file) or a React app (several files), with story, checks, twist, solution and picture. Use when somebody asks for a new or another problem, app, machine coding task or challenge, or wants to change one.
+---
+
+# Add a problem or an app
+
+Read `docs/content.md` first: "What makes a good exercise", and the part about problems or apps. It has the templates and the functions that checks can use.
+
+**The person who asks will probably solve it.** In chat, mention only the title, the setting and what it trains. Never the solution, the hidden checks or the twist.
+
+## Steps
+
+1. **Look at what exists.** List the titles and `concepts` of all exercises of this kind (`grep -h "title:\|concepts:" src/tracks/*/{problems,apps}/*/brief.ts`). The new one must train something else, or the same idea in a clearly different situation.
+2. **Find the situation.** Who has the problem, what does it cost them, and what do they see? If you can swap the story for any other, it is not a story yet.
+3. **Write the solution first**, including the twist. If a senior engineer needs more than about 60 minutes for it, cut.
+4. **Break it on purpose.** Write down the three mistakes that a good developer makes here. Each becomes a check. State the behaviour in `requirements`, and hide the check if the requirement is easy to overlook.
+5. **Write `starter`, `tests.js` and `brief.ts`.** Then compare: every check needs a sentence in the brief, and every requirement needs a check.
+6. **Draw `scene.tsx`.** It shows the problem, not the solution.
+7. **Set `order`** to the next free number.
+
+## Check
+
+```sh
+pnpm exec vitest run --project 'problems-*' -t <slug>   # or 'apps-*'
+pnpm exec vitest run --project unit src/lib src/features/map
+pnpm build
+```
+
+- The solution passes and the starter fails, three times in a row. Checks with timers must not be flaky.
+- Try two other correct solutions in your head, or better in a scratch file. If a check refuses one of them, the check is wrong.
+- Open `/<track>/<kind>/<slug>` by day and at night. Is the title on one or two lines, does the picture move, is the text free of hints?
+- Commit it on its own, with a message that gives nothing away: "Add a problem about timers".

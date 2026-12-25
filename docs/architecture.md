@@ -1,0 +1,110 @@
+# How Engineering Gym is built
+
+One idea explains most of the code: **a track is a topic, and a kind is a type of exercise.** JavaScript and React are tracks. Problems, apps and chapters are kinds. Every exercise is a folder at the place where the two meet, and the app finds it by itself.
+
+```
+src/tracks/<track>/track.ts          name, colour, order, one sentence, a drawing
+src/tracks/<track>/<kind>/<slug>/    one exercise: brief.ts and its files
+src/kinds/<kind>/                    how all exercises of this type look, run and count as done
+```
+
+So a new topic needs no change in the app, and neither does a new exercise. Only a new *type* of exercise is code.
+
+## Folders
+
+| Folder | What is in it |
+| --- | --- |
+| `src/app/` | Start, routes, the frame around each page, home, the page of a track |
+| `src/tracks/` | The content |
+| `src/kinds/` | One folder for each type of exercise |
+| `src/features/` | Parts that belong to no single exercise: `interview`, `ai`, `map`, `profile`, `questions`, `watch`, `docs`, `support` |
+| `src/lab/` | The editors, the live preview and the results. `lab/frame/` runs inside the locked frame |
+| `src/design/` | Colours, sticky notes, drawings, motion |
+| `src/lib/` | The local database, the registry, progress, today's plan, reading `learn.md` |
+| `build/` | What runs during the build and the tests |
+
+`@/` stands for `src/`. Nothing imports from `app`, and `lib` imports only types from the others. Content uses the types of its kind, and drawings and motion from `design`.
+
+## From a folder to a page
+
+1. `build/cards.ts` is a small Vite plugin. For every `brief.ts` it makes a **card**: title, level, minutes, and little else. `card.ts` of the kind decides what goes on it. All cards together are part of the start page, so they have to stay small. A test checks that.
+2. `src/lib/registry.ts` collects all tracks, kinds and cards. The menu, home, the map, the profile and the page of a track are built from these lists. `src/app/newTrack.test.tsx` proves that a new track appears in all of them.
+3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
+4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them.
+
+The start page needs about 240 kB (zipped, without fonts). The editor, the whiteboard, the interview and every single exercise load when they are opened.
+
+A kind (`src/kinds/<kind>/index.ts`) says:
+
+```ts
+export default {
+  title: 'Problems',          // the heading on the page of a track
+  order: 2,                   // its position there
+  about: 'One file of …',     // one sentence below the heading
+  unit: 'problem',            // what one of them is called: "31 problems"
+  verb: 'Solve',
+  progress: solving,          // from saved data to { label, started, open, done, due }
+  Page: lazy(() => import('./Problem')),
+} satisfies Kind
+```
+
+## Saved data
+
+`src/lib/db.ts` is the only file that touches the database. It is IndexedDB, through [Dexie](https://dexie.org).
+
+| Table | One row for |
+| --- | --- |
+| `drafts` | the code in an editor. For apps, all files as JSON. Also the résumé and the job description |
+| `attempts` | every run of the checks, with the code |
+| `revisions` | when to do a solved problem again |
+| `lessons`, `answers` | chapters, and your answers to interview questions |
+| `episodes`, `docs` | videos and pages of the React docs that you marked |
+| `interviews` | whole conversations with their reports |
+| `notes`, `settings` | your sticky notes on the map, and what the app remembers about you |
+
+- **Rows are found by the slug of an exercise.** So a slug must stay what it is, while titles, addresses and folders above it may change. Old addresses lead to the new ones by the slug.
+- The database is called `casework`, after the first name of this app. Renaming it would lose everybody's progress.
+- A change of the tables needs a new `db.version(n)`. Never edit an old one.
+- Progress is never stored, only calculated: `progressOf` for problems and apps, a rule in `index.ts` for the other kinds.
+- After a solved problem you rate yourself. "Shaky" brings it back after one day, "okay" after three, "solid" after seven, then after twice as long each time. When it is due, its solution is locked again.
+
+## The code that you write runs in a locked frame
+
+Practice code can be anything: an endless loop, a page that reloads itself, code from a friend. It must reach neither your progress nor, later, your login.
+
+`frame.html` opens in an iframe with `sandbox`, but without `allow-same-origin`. The browser then treats it as a website of its own. The page and the frame only exchange messages (`src/lab/frame/frame.ts`).
+
+- **Problems** run in a worker inside the frame. `run.ts` ends both after 5 seconds without progress.
+- **Apps and chapters** run in the frame itself. `sandbox.ts` removes the types with [Sucrase](https://github.com/alangpierce/sucrase), loads the files with a tiny module system and renders them. `useSandbox.ts` drives it from outside.
+
+Some of it looks strange until you know the reason:
+
+| What you see | Why |
+| --- | --- |
+| The worker starts from a `data:` address that imports the real script | Chrome does not start module workers from a `blob:` in a locked frame, and a script of another origin may not become a worker |
+| `loops.ts` puts a call into every loop | After 2.5 seconds, the call throws, and the lesson goes on. Without it, Chrome needs seconds to start a new frame (next line), and a browser that keeps the frame in the process of the page would freeze |
+| After a hang, `useSandbox` replaces the frame up to 8 times | Chrome likes to put the next frame into the process that hangs. This still happens, because a regular expression can hang without any loop |
+| `allow="focus-without-user-activation *"`, but only during checks | Checks type into fields and need the focus. While you write code, the preview must not steal it |
+| `cors: { origin: 'null' }` in `vite.config.ts` | The frame has no origin, and its scripts are modules. A server that hosts the site has to allow the same |
+| Types are not checked | A mistake in a type should not stop you from running your code |
+
+## Tests
+
+`pnpm test` runs the content as well as the code:
+
+- Every solution passes all of its checks, and every starter fails at least one.
+- Every example of every chapter runs, `before/` fails its check, and `after/` passes.
+- Slugs, orders, links to the docs and links between exercises fit together.
+- Rules with numbers have their own tests: progress, revision, today's plan, the support reminder, the loop guard, contrast, everything around the interview.
+
+Exercises mostly wait for timers. So `build/parts.ts` splits them into parts that run at the same time. If you add many exercises of one kind, give it more parts in `vite.config.ts`.
+
+Things that only a browser shows, such as focus, dragging and layout, are checked by hand or with a script in Chrome.
+
+## Adding a type of exercise
+
+1. Create `src/kinds/<kind>/` with `index.ts` (see above), `card.ts` and the page.
+2. `card.ts` returns only what a list shows. The page gets it as `{ card }` and loads the rest with `folderOf(card)`.
+3. For exercises with a story, checks and a twist, take `progress: solving`, `useCase` and `BriefPanel`. They bring drafts, runs, review, explanation and revision with them.
+4. Write a test next to it that runs every exercise, and add the kind to `inParts` in `vite.config.ts`.
+5. Describe the format in [content.md](content.md).

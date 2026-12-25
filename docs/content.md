@@ -1,0 +1,178 @@
+# Writing exercises
+
+Every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. As soon as it is there, the app shows it. You change no list and no menu.
+
+| Kind | What it is | Files next to `brief.ts` |
+| --- | --- | --- |
+| `problems` | One file of JavaScript with checks | `starter.js`, `solution.js`, `tests.js`, `scene.tsx` |
+| `apps` | A small React app with several files | `starter/`, `solution/`, `tests.js`, `scene.tsx` |
+| `chapters` | A lesson, a lab and interview questions | `learn.md`, `before/`, `after/`, `check.js` |
+| `playgrounds` | An idea that you can touch | `Page.tsx` and whatever it needs |
+| `videos` | A series on YouTube | nothing |
+
+The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` means.
+
+**For every kind:**
+
+- The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`.
+- **`order`** counts from 1 inside one kind of one track, without gaps. To put something in the middle, move the others up.
+- Run `pnpm test` at the end. It runs your solution, your starter and your examples.
+
+## What makes a good exercise
+
+1. **It begins with a situation, not with a topic.** Somebody has a problem that costs time, money or trust: a late answer, a double payment, an angry customer. The topic only appears in `concepts`.
+2. **One idea is hard, not ten.** A reader should be able to say afterwards what they learned.
+3. **The twist comes from the business.** The first version works, and then real life changes one thing that breaks an easy solution.
+4. **It says everything that is checked.** Hidden checks look at stated requirements in ways that people forget. They never test a surprise.
+5. **It gives nothing away.** Title, setting and picture show the problem, never the solution.
+6. **It is honest about its limits.** `tradeoffs` say when another way is better, and `production` what real code needs on top.
+
+Use short sentences and simple words. Names and places can come from anywhere, but keep one story per exercise.
+
+## A problem
+
+`brief.ts`:
+
+```ts
+import type { ProblemBrief } from '@/kinds/problems'
+
+export default {
+  order: 32,
+  title: 'The list that lied',             // tells a story
+  setting: 'One sentence for the note.',   // the situation, for the list
+  difficulty: 'Intermediate',              // Refresher, Intermediate, Advanced
+  minutes: 40,
+  concepts: ['closures', 'timers'],        // two or three, in the words of other exercises
+  exports: ['debounce'],                   // the names that starter.js must define
+  story: ['Two or three short paragraphs.'],
+  problem: 'What goes wrong, in one or two sentences.',
+  api: `debounce(fn, wait)  // returns a function`,
+  example: `const search = debounce(log, 300)\nsearch('a')`,
+  requirements: ['Every behaviour that the checks of stage 1 look at.'],
+  constraints: ['No libraries.'],
+  edgeCases: ['A question that makes the reader think. Not the answer.'],
+  twist: { story: 'What happened next.', requirements: ['What stage 2 checks.'] },
+  // Only shown after solving, or after giving up:
+  discovery: ['The idea behind it.'],
+  tradeoffs: ['When something else is better.'],
+  production: ['What real code needs on top.'],
+  interview: ['Questions to answer out loud.'],
+} satisfies ProblemBrief
+```
+
+`tests.js` runs in a worker, together with the names in `exports`:
+
+```js
+test('waits until typing stops', async () => {
+  const calls = []
+  const search = debounce((text) => calls.push(text), 40)
+  search('h'); search('he')
+  await sleep(80)
+  expect(calls, 'calls').toEqual(['he'])
+})
+
+test('works for two fields at once', () => { … }, { hidden: true })
+test('can be cancelled', () => { … }, { stage: 2 })
+```
+
+- **Four kinds of checks are needed:** visible and hidden ones, in stage 1 and in stage 2. A hidden check that fails only says "Hidden check failed", so its requirement must be easy to find in the brief.
+- **There is** `test`, `sleep(ms)`, `rejection(promise)`, which gives the reason of a rejected promise, and `expect(value, 'name of the value')` with `toBe`, `toEqual`, `toBeAtLeast` and `toBeAtMost`. The name makes the message readable: "Expected calls to equal …".
+- **A check has one second.** Keep delays short, but not under 20 ms, and leave some room, because phones are slow.
+- Check behaviour, not code. Several good solutions must pass.
+
+`starter.js` defines every name in `exports` and fails at least one check. `solution.js` is what a careful colleague would write, with comments only where the reason is not obvious.
+
+## An app
+
+The brief is the same, without `api`, `example` and `exports`, but with two other fields:
+
+- `screen`: every role, label and text that the checks look for. Whatever belongs to the twist stands in the twist.
+- `locked`: starter files that nobody can edit, such as a pretend server. In `solution/`, they only re-export the starter: `export * from '../starter/api'`.
+
+`tests.js` has the same functions as above, five seconds for each check, and:
+
+- `mount()` starts the app from scratch. `mount({ 'api.ts': { login } })` replaces what a file exports.
+- `screen`, `within`, `waitFor`, `fireEvent` and `user` from [Testing Library](https://testing-library.com/docs/queries/about/). Find things the way a person does: by role, label and text.
+- `files` is the code itself, for the few rules that no behaviour can show.
+
+Apps can use React, React Router, Redux Toolkit, Zustand and Tailwind classes.
+
+## The picture of an exercise
+
+Problems and apps have a small moving picture, `scene.tsx`. It is drawn on 240 by 120, in one colour, and shows the problem.
+
+```tsx
+import { delay, range } from '@/design/timing'
+
+export default (
+  <>
+    {range(5).map((i) => <circle key={i} cx="34" cy={20 + i * 20} r="4" className="fly" style={delay(i * 0.1, { '--x': '112px', '--y': '0px' })} />)}
+    <rect x="160" y="20" width="24" height="80" rx="6" className="blink" />
+  </>
+)
+```
+
+- `fly` moves something by `--x` and `--y` and lets it disappear. `blink` lights up. `grow` gets wider from the left. `expire` empties a circle with `pathLength="1"`.
+- Use `currentColor`, which is the default, and `opacity` for what is less important. Three to eight shapes are enough.
+
+## A chapter
+
+A chapter is one idea of a course, and a course is one long story. In React, that is Dabba, a company that sells home-cooked lunches and grows from two people to three cities.
+
+**`learn.md` teaches.** It has to work for somebody who meets the idea for the first time.
+
+````md
+# The concept, as people say it
+
+One or two sentences: what it is, and why it is worth ten minutes.
+
+## The concept
+## What you will learn
+## In plain JavaScript        (or "Without …")
+## How React solves it        (or "How Redux solves it")
+## … as many steps as the idea needs, each with one thought
+## When it goes wrong
+## Words to know
+## Try it yourself
+## Recap
+````
+
+- Simple words come first, and the term follows: "you describe the result, not the steps. This is called **declarative**."
+- Be fair to plain JavaScript. Say what it can do, and where it starts to hurt.
+- **Examples run.** A block that begins with `` ```tsx run `` is a complete `App.tsx`, and `` ```js run `` is plain JavaScript that fills `#root`. Both get a button that opens them in the lab. The first example is plain JavaScript. A block with only `` ```tsx `` is an extract, which does not run.
+- Examples need no class names and no styles, because the lab styles plain elements. For a few helpers, see `src/kinds/chapters/demo.css`.
+- `[picture]` on a line of its own places the moving picture of the brief. Every chapter has exactly one.
+- A list in which every item begins with `**Term**` becomes a table of labels. "When it goes wrong" and "Words to know" use it.
+- Take facts from the [official docs](https://react.dev), and try every claim about behaviour before you write it down.
+
+**`brief.ts` brings the story, the picture and the interview**, and the lab lies next to it:
+
+- `before/` is the code with the problem, `after/` is one good answer, and `check.js` tells the two apart. It uses the same functions as the checks of an app.
+- `predict` asks what will happen before the reader runs the code.
+- `visual` is the picture, as plain data. There are four: `steps` (things move between places), `tree` (what renders after an event), `timeline` (work over time) and `folders` (the same files, sorted in different ways).
+- `questions` are asked in the drill, too. `a` is a strong answer that takes 20 to 40 seconds to say. No question may appear twice in the app.
+- `docs` are paths from `src/features/docs/docs.ts`, and `practice` are slugs of problems and apps that use the idea.
+- `part` and `order` decide the place in the course. The parts themselves stand in `track.ts`.
+
+## A series of videos
+
+`brief.ts` holds the title, the author and the seasons. Copy titles, lengths and the order from the original page, and never from memory. A video without `ep` is an extra and does not count. The name of a season can be yours. If so, say it in a comment.
+
+## A new topic
+
+Create `src/tracks/<track>/track.ts`:
+
+```ts
+import type { Track } from '@/lib/registry'
+
+export default {
+  title: 'AI learning',
+  order: 4,
+  colour: 'teal',                         // yellow, blue, pink, green, violet, orange, teal
+  promise: 'What you can do after it, in one sentence.',
+  doodle: ['M20 20h60v40h-60z'],          // the lines of a drawing in ink, on 200 by 110
+  parts: [{ title: 'First steps', stage: 'Where the story is.' }],   // only for a course with chapters
+} satisfies Track
+```
+
+Then put exercises next to it, in the folder of their kind. The topic appears in the menu, on the start page, on the map and in the profile.
