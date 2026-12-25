@@ -4,7 +4,7 @@ import { lazy, Suspense, use, useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { CURSORS, Pointer, Tick } from '@/design/board'
 import { getAnswers, getAttempts, getLessons, getRevisions, saveLesson, type Answer } from '@/lib/db'
-import type { Saved } from '@/lib/progress'
+import { solving, type Saved } from '@/lib/progress'
 import type { Card } from '@/lib/registry'
 import { visited, type Stop } from '.'
 import { Defend } from './Defend'
@@ -12,6 +12,7 @@ import { Draw } from './Draw'
 import { Learn } from './Learn'
 import { loadDesign, loadSimulator } from './load'
 import { Simulator } from './Simulator'
+import { Solved } from './Solved'
 
 const Build = lazy(() => import('@/kinds/apps/Build'))
 
@@ -38,6 +39,8 @@ function Way({ card, saved }: { card: Card; saved: Saved & { answers: Answer[] }
   const goOn = () => go(stops[stops.indexOf(stop) + 1]!)
   // In Chrome, `scrollTo` returns a promise, and an effect must not.
   useEffect(() => { scrollTo(0, 0) }, [stop])
+
+  if (params.get('step') === 'solution' && stops.includes('Build')) return <Solved card={card} design={design} known={solving(card, saved).open} />
 
   const pages: Record<Stop, ReactNode> = {
     Learn: <Learn design={design} onDone={() => { save({ learned: true }); goOn() }} />,

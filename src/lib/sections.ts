@@ -27,7 +27,8 @@ export const sectionsOf = (track: string, rows: Row[]): Section[] =>
   })
 
 /** An exercise as it appears in one tab. If only some of its steps belong there, the note counts and opens only those. */
-function partOf(row: Row, { steps }: Place): Row {
+function partOf(row: Row, { steps, solved }: Place): Row {
+  if (solved) return { ...row, path: `${row.path}?step=solution`, label: 'Shows the solution', started: false, open: true, done: false, due: false, minutes: undefined }
   if (!steps) return row
   const left = steps.filter((step) => !row.finished?.includes(step))
   const count = steps.length - left.length
@@ -49,8 +50,8 @@ export const tabsOf = (track: string, rows: Row[]) =>
     const own = rows.filter((row) => row.track === track)
     const here = own.flatMap((row) => { const place = placeOf(row); return place ? [partOf(row, place)] : [] })
     const sections = sectionsOf(track, here).map((section) => {
-      const { title = section.title, about = section.about } = placeOf(section.groups[0]!.rows[0]!)!
-      return { ...section, title, about }
+      const { title = section.title, about = section.about, solved } = placeOf(section.groups[0]!.rows[0]!)!
+      return { ...section, title, about, groups: solved ? section.groups.map((group) => ({ ...group, about: '' })) : section.groups }
     })
     const resources: Resource[] = tracks[track]!.resources?.filter((resource) => resource.tab === tab) ?? []
     const questions = tab === 'rapid' && own.some((row) => row.questionCount)

@@ -3,7 +3,7 @@ import type { Saved } from './progress'
 import { cards, kinds, tracks, type Card } from './registry'
 import { tabsOf } from './sections'
 import { TABS } from './tabs'
-import type { Row } from './useProgress'
+import { nextOf, type Row } from './useProgress'
 
 const NOTHING: Saved = { attempts: [], revisions: [], lessons: [], episodes: [] }
 const rowsOf = (saved = NOTHING) => cards.map((card): Row => ({ ...card, ...kinds[card.kind]!.progress(card, saved) }))
@@ -39,7 +39,7 @@ test('the hard ones have a tab of their own', () => {
 })
 
 test('tabs keep their order, and an empty one does not show', () => {
-  expect(tabsOf('test', rowsOf()).map((t) => t.tab)).toEqual(['learn', 'practice', 'advanced'])
+  expect(tabsOf('test', rowsOf()).map((t) => t.tab)).toEqual(['learn', 'examples', 'practice', 'advanced'])
   const names = Object.keys(TABS)
   for (const track of Object.keys(tracks)) {
     const shown = tabsOf(track, rowsOf()).map((t) => names.indexOf(t.tab))
@@ -50,7 +50,7 @@ test('tabs keep their order, and an empty one does not show', () => {
 test('questions and links to other pages are enough for a tab', () => {
   tracks.test!.resources = [{ tab: 'watch', title: 'A talk', about: '', to: 'https://example.com' }]
   own[0]!.questionCount = 3
-  expect(tabsOf('test', rowsOf()).map((t) => t.tab)).toEqual(['watch', 'learn', 'practice', 'advanced', 'rapid'])
+  expect(tabsOf('test', rowsOf()).map((t) => t.tab)).toEqual(['watch', 'learn', 'examples', 'practice', 'advanced', 'rapid'])
   delete tracks.test!.resources
   delete own[0]!.questionCount
 })
@@ -62,6 +62,13 @@ test('a note opens a design at the first step of its tab that is not done', () =
   expect(find('learn')).toMatchObject({ done: true, label: 'Finished', path: '/test/designs/design-long?step=learn' })
   expect(find('practice')).toMatchObject({ done: false, started: true, label: '1 of 2 steps', path: '/test/designs/design-long?step=build' })
   expect(find('advanced')).toMatchObject({ done: false, started: false, label: 'New', path: '/test/designs/design-long?step=draw' })
+})
+
+test('a finished example is a page of its own, and nothing counts there', () => {
+  const { rows, sections } = tab('test', 'examples', { ...NOTHING, attempts: [{ missionId: 'design-long', stage: 2, passed: 1, total: 1 }] } as unknown as Saved)!
+  expect(rows).toMatchObject([{ slug: 'design-long', path: '/test/designs/design-long?step=solution', label: 'Shows the solution', done: false }])
+  expect(nextOf(rows)).toBe(undefined)
+  expect(sections[0]!.groups[0]!.about).toBe('')
 })
 
 test('a design without a step does not appear where only that step belongs', () => {

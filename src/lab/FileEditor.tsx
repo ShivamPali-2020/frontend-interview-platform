@@ -5,16 +5,16 @@ import { Editor } from './Editor'
 
 const FILE_NAME = /^[\w-]+(\/[\w-]+)*\.tsx?$/
 
-type FileEditorProps = { initial: Files; locked: string[]; compare?: Files; onChange: (files: Files) => void; onRun: () => void }
+type FileEditorProps = { initial: Files; locked: string[]; /** The one that is open at the start. */ first?: string; compare?: Files; onChange: (files: Files) => void; onRun: () => void }
 
 /** One index tab for each file. Uncontrolled after mount: change `key` to load different files. */
-export function FileEditor({ initial, locked, compare, onChange, onRun }: FileEditorProps) {
+export function FileEditor({ initial, locked, first, compare, onChange, onRun }: FileEditorProps) {
   const files = useRef(initial)
   const [names, setNames] = useState(Object.keys(initial))
   const main = 'App.tsx' in initial ? 'App.tsx' : 'index.js'
-  const [active, setActive] = useState(main)
+  const [active, setActive] = useState(first ?? main)
   // Opened editors stay mounted, so each file keeps its undo history and scroll position.
-  const [opened, setOpened] = useState([main])
+  const [opened, setOpened] = useState([active])
   const [naming, setNaming] = useState<'new' | 'rename'>()
   const fixed = active === main || locked.includes(active)
 

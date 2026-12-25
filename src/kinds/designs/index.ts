@@ -52,6 +52,7 @@ export default {
     const steps = (...names: Stop[]) => names.filter((name) => stops.includes(name))
     return [
       { tab: 'learn', steps: steps('Learn'), title: 'Lessons', about: 'Somebody calls with a problem, and you find the design together, one decision after the other.' },
+      ...(stops.includes('Build') ? [{ tab: 'examples' as const, solved: true, title: 'Finished designs', about: 'The finished board of each design, and the code that works. They give away what you practise, so every one of them has a cover.' }] : []),
       { tab: 'practice', steps: steps('Simulate', 'Build'), title: 'Break it, then build it', about: 'Turn the knobs of a model until it breaks. Then write the hard part yourself.' },
       { tab: 'advanced', steps: steps('Draw', 'Interview'), title: 'Draw it, then defend it', about: 'An empty board and a list of questions. Then somebody asks why.' },
     ]
