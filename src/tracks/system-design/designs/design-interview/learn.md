@@ -129,7 +129,7 @@ Nobody expects a design without a price. If you do not name it, the interviewer 
 
 ## Numbers worth knowing
 
-| | |
+| What | About |
 | --- | --- |
 | One million in a day | 12 in a second |
 | One frame at 60 Hz | 16.7 ms |

@@ -59,7 +59,8 @@ POST /orders           { "hold": "h-81" }
 Idempotency-Key: 7c1e-44
 202  { "order": "o-31", "state": "pending" }
 
-GET  /orders/o-31      →  pending, paid, refused or expired
+GET  /orders/o-31
+200  { "state": "paid" }   // or pending, refused, expired
 ```
 
 ## Dig: a waiting room for almost nothing
