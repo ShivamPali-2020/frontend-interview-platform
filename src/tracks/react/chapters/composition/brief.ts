@@ -66,7 +66,7 @@ export default {
     avoid: [
       'Boolean props that make sense only together with others.',
       'Openings for everything from the first day. Wait for the second real use.',
-      '`cloneElement` to push props secretly into children. Use context, as in the next chapter.',
+      '`cloneElement` to push props secretly into children. Use context, as in chapter [[compound]].',
     ],
   },
   review: [

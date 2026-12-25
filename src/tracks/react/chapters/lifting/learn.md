@@ -1,4 +1,4 @@
-# Sharing state between components
+# Lifting state up: one owner for shared data
 
 Sooner or later two components need the same information. State is private, so neither can look into the other. The answer is called **lifting state up**, and you will do it more often than almost anything else in React.
 
@@ -107,7 +107,7 @@ The child does not decide what the event means. `Panel` says "someone wants to o
 
 A component is **controlled** when its parent decides through props, like `Panel` with `open`. It is **uncontrolled** when it keeps its own state.
 
-Controlled components can work together. Uncontrolled ones need less setup. Neither is better. Ask: does anybody else need to know?
+Controlled components can work together. Uncontrolled ones need less setup. Neither is better. Ask: does anybody else need to know? Chapter [[controlled]] builds a component that can be both.
 
 ## How high should you lift?
 

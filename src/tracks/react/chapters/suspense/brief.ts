@@ -10,7 +10,7 @@ export default {
   story: [
     'The start page shows dishes, offers and reviews. Each block loads its own data and shows its own spinner. Three teams, three spinners.',
     'They finish in random order. Dishes appear, then the offers push everything down, then the reviews. People tap on something that was somewhere else a moment ago.',
-    'Zoya records a video of it and plays it in the team meeting, in slow motion. It gets a laugh. Then she says: "I designed one page. Why do I get three?"',
+    'Zoya records a video of it and plays it in the team meeting, in slow motion. It gets a laugh. Then Zoya says: "I designed one page. Why do I get three?"',
   ],
   observe: [
     'Press Reset above the code and watch the page load. Do it twice.',

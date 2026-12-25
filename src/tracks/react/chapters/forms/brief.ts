@@ -30,7 +30,7 @@ export default {
   discovery: [
     'In a controlled input, React state holds the text. The input shows `value`, and `onChange` reports every keystroke. The state is the truth, and the input is only its display.',
     { code: `<input\n  value={values.phone}\n  onChange={(e) => setValues({ ...values, phone: e.target.value })}\n/>` },
-    'Errors are derived, exactly like the total in the last chapter. One function takes the values and returns the errors. Never store them.',
+    'Errors are derived, exactly like the total in chapter [[derived]]. One function takes the values and returns the errors. Never store them.',
     'Then comes the human part. Good forms behave like a polite waiter. They do not correct you while you are still speaking. They wait until you finish the sentence (`onBlur`), and help you at once while you repair a mistake.',
     'So show an error when the field was visited or when the person tried to submit. Three attributes make it work for everybody:',
     { code: `<input\n  aria-invalid={!!error}\n  aria-describedby="phone-error"\n/>\n<span id="phone-error" className="error">{error}</span>` },
@@ -56,7 +56,7 @@ export default {
     answer: [
       'First, move state down. If each section owns its values, a keystroke renders one section.',
       'Second, let the browser own the text. An uncontrolled input uses `defaultValue`, and you read everything on submit.',
-      { code: `function handleSubmit(event: FormEvent<HTMLFormElement>) {\n  event.preventDefault()\n  const data = Object.fromEntries(new FormData(event.currentTarget))\n}` },
+      { code: `function handleSubmit(event: SubmitEvent<HTMLFormElement>) {\n  event.preventDefault()\n  const data = Object.fromEntries(new FormData(event.currentTarget))\n}` },
       'Form libraries such as React Hook Form do the second for you, with validation. Good for large forms, too much for two fields.',
     ],
   },

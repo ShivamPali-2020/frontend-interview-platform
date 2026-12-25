@@ -119,7 +119,7 @@ export default function App() {
 `Badge` and `Buttons` do not know each other, and `App` knows nothing about a cart. No props, no provider.
 
 - Values and the functions that change them live together. These functions are called **actions**.
-- **`set` merges.** You return only what changes, but only on the first level. Nested objects must be copied, as in chapter [[immutable]].
+- **`set` merges.** You return only what changes, but only on the first level. Nested objects must be copied, as in chapter [[immutable]], or you add the middleware `immer`.
 - The second pair of parentheses in `create<Cart>()(…)` is for TypeScript. In JavaScript you write `create((set) => …)`.
 
 ## The selector decides

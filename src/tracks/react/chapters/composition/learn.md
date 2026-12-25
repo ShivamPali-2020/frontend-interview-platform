@@ -1,4 +1,4 @@
-# Composition
+# Composition: pieces instead of options
 
 A component gets popular. Every team wants one small thing more, and each wish becomes a new prop. After a year it has fourteen booleans, and nobody dares to touch it. **Composition** is the way out: do not describe variations, let people put pieces together.
 

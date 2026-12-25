@@ -1,4 +1,4 @@
-# Your first component
+# Components and JSX
 
 A web page is made of pieces: a header, a menu, a card, a button. In React each piece is a **component**. Once you can write one, you can build a whole app, because an app is only components inside components.
 
@@ -54,7 +54,7 @@ React takes over the repairing. You only write a function that goes from data to
 3. When the data changes, React calls your component again and gets a new description.
 4. It compares the new description with the last one, and changes only what is different on the real page.
 
-This comparison is called **reconciliation**. People often call the descriptions the **virtual DOM**.
+This comparison is called **reconciliation**. People often call the descriptions the **virtual DOM**. Chapter [[internals]] looks inside.
 
 | Your task | Plain JavaScript | React |
 | --- | --- | --- |

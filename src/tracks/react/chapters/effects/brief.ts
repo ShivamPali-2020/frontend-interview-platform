@@ -72,7 +72,7 @@ export default {
   },
   review: [
     'Before you write an effect, ask what outside system it connects to. If there is none, you probably do not need one. Chapter [[no-effect]] is about that.',
-    'Effects run after the browser has painted. `useLayoutEffect` runs before, and blocks the paint. Use it only to measure and correct a position without flicker.',
+    'Effects normally run after the browser has painted. `useLayoutEffect` always runs before, and blocks the paint. Use it only to measure and correct a position without flicker.',
     'Effects do not run on the server. What they load appears late. For data, frameworks and query libraries have better places.',
   ],
   questions: [
@@ -80,7 +80,7 @@ export default {
     { level: 'Core', q: 'What is the difference between no dependency list, an empty list, and `[city]`?', a: 'Without a list it runs after every render. With an empty list it runs once after mount. With `[city]` it runs after mount and whenever `city` changed, compared with `Object.is`. The list should follow from what the code uses, not from when I want it to run.' },
     { level: 'Senior', q: 'When exactly does the cleanup of an effect run, and which values does it see?', a: 'Before the effect runs again because a dependency changed, and on unmount. In development also once after the first mount. It sees the props and state of the render that created it, so it disconnects from the old city, not from the new one.' },
     { level: 'Senior', q: 'An effect needs a value, but must not run again when it changes. What do you do?', a: 'I separate the reactive from the non-reactive part. With `useEffectEvent` the callback reads the latest value without being a dependency. In older React I store the latest callback in a ref. I do not silence the lint rule, because that creates a stale closure.' },
-    { level: 'Senior', q: 'What is the difference between `useEffect` and `useLayoutEffect`?', a: '`useLayoutEffect` runs after the DOM is changed and before the browser paints. It blocks painting, so I use it only for measuring and adjusting, such as placing a tooltip. `useEffect` runs after paint and is the default. Neither runs during server rendering.' },
+    { level: 'Senior', q: 'What is the difference between `useEffect` and `useLayoutEffect`?', a: '`useLayoutEffect` runs after the DOM is changed and before the browser paints. It blocks painting, so I use it only for measuring and adjusting, such as placing a tooltip. `useEffect` normally runs after the paint and is the default. Neither runs during server rendering.' },
   ],
   practice: ['use-effect', 'pubsub', 'react-modal'],
   docs: ['learn/synchronizing-with-effects', 'learn/lifecycle-of-reactive-effects', 'learn/removing-effect-dependencies', 'learn/separating-events-from-effects', 'reference/react/useEffectEvent'],

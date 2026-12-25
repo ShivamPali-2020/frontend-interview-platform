@@ -1,4 +1,4 @@
-# Urgent and not urgent
+# Transitions: urgent and not urgent
 
 Some updates must be instant. A letter that you type should appear at once. Others may take a moment, such as a long list of results. React can treat them differently, if you tell it which is which.
 
@@ -114,6 +114,8 @@ export default function App() {
 Click "Orders", which is slow, and right after it "Help". You do not have to wait for the orders. The transition was interrupted.
 
 `isPending` is true while React works in the background. The old tab stays visible, and with Suspense it is not replaced by a fallback.
+
+Several transitions can run side by side. Since version 19.3, a slow one no longer holds up the others. And the change itself can be animated, as you will see in chapter [[activity]].
 
 ## Which one?
 

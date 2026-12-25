@@ -138,7 +138,7 @@ export default function App() {
 }
 ```
 
-Type in both fields and switch the chef. The first note keeps its text and would now go to the wrong person. The second starts empty.
+Type in both fields and switch the chef. The first note keeps its text and would now go to the wrong person. The second starts empty. Chapter [[reset-state]] is all about this.
 
 ## When it goes wrong
 

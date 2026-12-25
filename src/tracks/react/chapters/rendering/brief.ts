@@ -53,7 +53,7 @@ export default {
     answer: [
       'Not necessarily. Does the button need every letter, or only the final text? If only the final text, wrap both in one form. The input keeps its own text, and the handler reads it on submit.',
       { code: `<form onSubmit={(e) => placeOrder(new FormData(e.currentTarget))}>\n  <input name="note" />\n  {children}\n</form>` },
-      'If something really must react to each letter, lift the state and protect the menu with `memo`. That is the next chapter.',
+      'If something really must react to each letter, lift the state and protect the menu with `memo`. Chapter [[memo]] shows how.',
     ],
   },
   practices: {

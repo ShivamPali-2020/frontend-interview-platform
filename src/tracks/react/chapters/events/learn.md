@@ -55,6 +55,8 @@ In React a handler changes only the state. React then calls the component, and e
 
 A detail that interviewers like: React does not put a listener on every button. It listens once at the root of the app for each kind of event, and finds out which component was hit. This is called **event delegation**.
 
+The `event` that your handler receives comes from React as well. It is a **synthetic event**: it has the properties and methods that you know from the browser, and it carries the original in `event.nativeEvent`.
+
 ## Pass a function, do not call it
 
 An event handler is a function that you give to an element. React calls it later, when the click happens.
@@ -79,7 +81,7 @@ It is the difference between giving somebody your phone number and calling them 
 
 ## Events travel upwards
 
-When you click a button inside a card, the card hears the click as well. This is called **bubbling**. `event.stopPropagation()` stops it on its way up.
+When you click a button inside a card, the card hears the click as well. This is called **bubbling**. `event.stopPropagation()` stops it on its way up. Before that, each event travels down from the top. If a parent must hear it first, use `onClickCapture`.
 
 `event.preventDefault()` is something else. It stops what the **browser** would do by itself, such as reloading the page when a form is submitted.
 
@@ -165,6 +167,8 @@ Functions that start with `use` are **Hooks**. Call them only at the top level o
 
 The reason is simple: React has no names for your states. It finds them by the order of the calls, "first state, second state". A Hook inside an `if` would shift the order.
 
+There is one exception. `use`, which reads a promise or a context, may stand in an `if` or a loop. You meet it in chapter [[suspense]].
+
 ## When it goes wrong
 
 - **"Too many re-renders."** You called the setter while rendering: `onClick={setOpen(true)}`. Pass a function: `onClick={() => setOpen(true)}`.
@@ -180,6 +184,7 @@ The reason is simple: React has no names for your states. It finds them by the o
 - **Re-render**: React calls the component again to get new JSX.
 - **Bubbling**: an event travels from the element up to its parents.
 - **Event delegation**: one listener at the top instead of many below.
+- **Synthetic event**: the event object of React. It wraps the one of the browser.
 
 ## Try it yourself
 

@@ -1,6 +1,6 @@
 # Props and pure components
 
-In the last chapter all cards showed the same dish. To be useful, a component must accept information. It receives it through **props**. You will also learn the one rule that React expects every component to follow: be pure.
+In chapter [[components]], all cards showed the same dish. To be useful, a component must accept information. It receives it through **props**. You will also learn the one rule that React expects every component to follow: be pure.
 
 ## The concept
 
@@ -171,9 +171,9 @@ Watch out for array methods. `reverse()`, `sort()` and `push()` change the array
 
 ## Where side effects go, and why React cares
 
-Saving, sending, changing the title of the page: these are **side effects**. They belong in event handlers, because handlers do not run during rendering.
+Saving, sending, changing the title of the page: these are **side effects**. They belong in event handlers, because handlers do not run during rendering. For the few that no event starts, there are effects, in chapter [[effects]].
 
-Purity gives React its freedom. It can skip a component when the input is the same, stop in the middle and start again, or render on a server. In development, **Strict Mode** calls each component twice to reveal impure ones early.
+Purity gives React its freedom. It can skip a component when the input is the same, stop in the middle and start again, or render on a server. In development, **Strict Mode** calls each component twice to reveal impure ones early. Chapter [[strict-mode]] shows how to read its hints.
 
 ## When it goes wrong
 

@@ -9,7 +9,7 @@ export default {
   concepts: ['Polling', 'Server-Sent Events', 'WebSockets', 'Order of messages'],
   story: [
     'Customers can watch their lunch come closer now. A small scooter drives from the kitchen to the door, and people love it more than the lunch.',
-    'Then the messages begin. "Why is he driving back?" "Has she forgotten something?" One customer has called the rider: turn around, you are going in the wrong direction. The rider was standing at the door.',
+    'Then the messages begin. "Why is my lunch driving away from me?" "Did they forget something?" One customer has called the rider: turn around, you are going in the wrong direction. The rider was standing at the door.',
     'You ride along for a day. Not a single metre back. But on the phone in your hand, the scooter jumps.',
   ],
   observe: [

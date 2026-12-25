@@ -1,4 +1,4 @@
-# Sharing behaviour without a design
+# Headless hooks: behaviour without a design
 
 A dropdown is easy to draw and hard to get right: arrow keys, Escape, focus, roles for screen readers. If three teams need three designs, you want to share the hard part and leave the look open. Components of this kind are called **headless**.
 
@@ -29,7 +29,7 @@ document.getElementById('root').innerHTML = `
   <p class="muted">Escape closes it, and so does a click outside.</p>`
 ```
 
-There is no JavaScript in it, and still it closes with Escape. Look at `popover`, `<dialog>` and `<details>` first. They are free, and they work with the keyboard.
+There is no JavaScript in it, and still it closes with Escape. Look at `popover`, `<dialog>` and `<details>` first. They are free, and they work with the keyboard. Chapter [[portals]] has more about them.
 
 They do not cover everything. A select with a search field, tiles with arrow keys or a date picker need code. In plain JavaScript such a helper needs finished elements: `new Listbox(document.querySelector('#city'))`. It adds its listeners afterwards, and has to trust that the markup fits.
 

@@ -45,7 +45,7 @@ export default {
   },
   challenge: 'Header and menu must always show the same number, and the start may send only one request. Write a small shared cache, or lift the state up. Think about what lifting would mean with twenty pages.',
   fix: [
-    'The file `query.ts` is a cache of twenty lines: a map with answers, a map with running requests, and a list of listeners. `useQuery` connects it to React with `useSyncExternalStore`, which you know from the last chapter.',
+    'The file `query.ts` is a cache of twenty lines: a map with answers, a map with running requests, and a list of listeners. `useQuery` connects it to React with `useSyncExternalStore`, which you know from chapter [[state-tools]].',
     'It is a model to understand the idea. TanStack Query, SWR and RTK Query add what is missing: expiry times, retries, removal of old entries, pages, loading again when the window gets the focus. In a product, use one of them.',
   ],
   twist: {
@@ -71,7 +71,7 @@ export default {
   review: [
     'With a server that renders pages, much of this moves there. The question of age and invalidation stays the same, only the cache is in another place.',
     'Loading again when the window gets the focus surprises people, and forms can lose input. Know the default settings of your library.',
-    'For data that must be live, such as an order status, a WebSocket or server-sent events can write directly into the cache.',
+    'For data that must be live, such as an order status, a WebSocket or server-sent events can write directly into the cache. Chapter [[live-data]] shows how.',
   ],
   questions: [
     { level: 'Core', q: 'What is the difference between client state and server state?', a: 'Client state belongs to the app and changes only through it: open menus, drafts. Server state is a copy of data that others can change. It needs loading, caching, expiry and refreshing. So I use a query cache for it, not `useState` or a global store.' },

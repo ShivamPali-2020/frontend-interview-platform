@@ -1,4 +1,4 @@
-# Reducers
+# Reducers: all rules in one place
 
 When many event handlers change the same state, the rules are scattered. To understand the cart, you must read them all. A **reducer** gathers the rules in one function, and the handlers only say what happened.
 

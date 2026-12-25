@@ -213,6 +213,17 @@ Type a word and change the page. The word stays, because `Layout` stays. Only th
 - A route **without a path** adds only a frame.
 - **`index`** is the page for the address of the outer route itself.
 
+## A title for each page
+
+The tab of the browser, a bookmark and the history all show the title of a page. So each page should bring its own.
+
+```tsx
+<title>{`${dish.name} | Dabba`}</title>
+<h1>{dish.name}</h1>
+```
+
+You can write `<title>` in any component, and React puts it into the head of the document. It does the same with `<meta>` and `<link>`. The title must be **one** text, as here. `<title>{dish.name} | Dabba</title>` has two parts, and React leaves the title empty, without a warning.
+
 ## Where the routes belong
 
 Keep all routes together, in `app/routes.tsx`. The file reads like the table of contents of a book, and a new colleague should open it first. The pages themselves live in their features (chapter [[folders]]), and large ones are loaded with `lazy` (chapter [[lazy]]).
@@ -225,7 +236,7 @@ React Router can be used in three ways. Each contains the one before.
 | Data | `createBrowserRouter([…])` | also loading, sending, waiting and errors |
 | Framework | a plugin for Vite | also rendering on the server and typed addresses |
 
-This chapter used the first. The next one uses the second, and you will see why.
+This chapter used the first. Chapter [[route-data]] uses the second, and you will see why.
 
 ## When it goes wrong
 

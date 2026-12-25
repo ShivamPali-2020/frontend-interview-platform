@@ -4,7 +4,7 @@ A reducer is pure, and it is finished at once. A request is neither. So where do
 
 ## The concept
 
-The cash book from the last chapter has a strict rule: write down only what has happened. You cannot write "sold: let us see". But a delivery takes three days. So what do you write? On Monday "ordered". On Thursday "arrived", or "cancelled". The waiting is not in the book. Only the events around it are.
+The cash book from chapter [[redux]] has a strict rule: write down only what has happened. You cannot write "sold: let us see". But a delivery takes three days. So what do you write? On Monday "ordered". On Thursday "arrived", or "cancelled". The waiting is not in the book. Only the events around it are.
 
 A request becomes three possible events: **pending**, **fulfilled** and **rejected**. The reducer hears about them, and never waits. Somebody else does the waiting, a function with a strange name: the **thunk**.
 

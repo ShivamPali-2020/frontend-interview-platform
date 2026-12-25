@@ -1,6 +1,6 @@
 # Render and commit
 
-"React is slow" usually means "too much renders". Before you fix speed, you must know what rendering is, what starts it, and how far it spreads. Then the best fixes are often just moving a line of code.
+"React is slow" usually means "too much is rendered". Before you fix speed, you must know what rendering is, what starts it, and how far it spreads. Then the best fixes are often just moving a line of code.
 
 ## The concept
 
@@ -83,7 +83,7 @@ Press both buttons and compare the console. State in `App` renders all three. St
 
 Calling a small function costs almost nothing. A render becomes a problem when the component does heavy work, when there are thousands of them, or when it happens on every letter.
 
-So **measure first**. The Profiler in the React Developer Tools shows what rendered, how long it took and why. Test with a production build too, because development is slower.
+So **measure first**. The Profiler in the React Developer Tools shows what rendered, how long it took and why. Test with a production build too, because development is slower. Chapter [[profiling]] shows how to read the numbers, and chapter [[long-lists]] deals with thousands of rows.
 
 ## Fix 1: move the state down
 

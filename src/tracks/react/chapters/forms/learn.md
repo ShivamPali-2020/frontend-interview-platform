@@ -1,4 +1,4 @@
-# Forms and inputs
+# Forms: controlled and uncontrolled inputs
 
 A form is where your app listens. React offers two ways to do it: keep every letter in state, or let the browser hold the text until you need it. Both are good. You should know when to use which.
 
@@ -120,7 +120,7 @@ export default function App() {
 
 Use `defaultValue` for the starting text. Always put the fields into a `<form>` and handle `onSubmit`. Then the Enter key works, and the browser checks `required` and `type` before your code runs.
 
-For very large forms many teams use the library **React Hook Form**. It keeps the fields uncontrolled, so that one letter does not render the whole form.
+React can also run the whole submit for you, with the waiting and the errors. This is chapter [[actions]]. For very large forms many teams use the library **React Hook Form**. It keeps the fields uncontrolled, so that one letter does not render the whole form.
 
 ## Errors at the right moment
 

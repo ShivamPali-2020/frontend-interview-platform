@@ -49,7 +49,7 @@ export default {
   challenge: 'Make the count work with state. It must survive "Change language" as well.',
   fix: [
     '`let count = 0` became `const [count, setCount] = useState(0)`, and the handler calls `setCount(count + 1)`.',
-    'Why `const`? Because within one render the value never changes. That sentence sounds harmless. In the next chapter it breaks the cart.',
+    'Why `const`? Because within one render the value never changes. That sentence sounds harmless. In chapter [[snapshots]] it breaks the cart.',
   ],
   twist: {
     story: 'Every dish card can now be opened with a click, and has a heart button inside it. When you press the heart, the card opens too. Why, and what do you do?',

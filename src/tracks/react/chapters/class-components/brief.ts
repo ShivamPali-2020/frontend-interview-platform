@@ -87,5 +87,5 @@ export default {
     { level: 'Senior', q: 'You translate a class into a function, and a delayed message suddenly shows other values. Why?', a: '`this.props` is always read fresh, so the class shows the newest value. A function closes over the props of the render in which the timer started. Usually that is even more correct. If I really want the newest value, I say so with an Effect Event or a ref.' },
   ],
   practice: ['borrowed-methods', 'use-effect'],
-  docs: ['reference/react/Component', 'reference/react/PureComponent', 'learn/separating-events-from-effects', 'learn/lifecycle-of-reactive-effects'],
+  docs: ['reference/react/Component', 'reference/react/PureComponent', 'reference/react/createRef', 'learn/separating-events-from-effects', 'learn/lifecycle-of-reactive-effects'],
 } satisfies ChapterBrief

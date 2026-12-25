@@ -269,6 +269,7 @@ loader: ({ params }) => queryClient.ensureQueryData(dishQuery(params.dishId))
 
 - **After a click, nothing happens for two seconds.** The router waits for the loader. Show the state of `useNavigation`. A slow and unimportant part can be returned as a promise without `await`, and read with `use` inside `Suspense`.
 - **"useLoaderData must be used within a data router."** `<BrowserRouter>` has no loaders. Start with `createBrowserRouter`.
+- **The next page opens in the middle.** The document stays the same, and with it the scroll position. Put `<ScrollRestoration />` once into the layout. New pages then start at the top, and Back returns to the old place.
 - **Page 2 deletes the filter.** Keep the others with `setParams((old) => { old.set('page', '2'); return old })`.
 - **After saving, the list is old.** You saved with `fetch` in a click handler, and the router knows nothing about it. Use an action.
 

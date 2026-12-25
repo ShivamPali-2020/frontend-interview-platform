@@ -10,7 +10,7 @@ export default {
   story: [
     'The live line works, and the kitchens want to use it in both directions. So the wall screen gets a field to write a message to the cook.',
     'On the first morning, the cook in Pune asks whether your screen has the hiccups. For every hello that the kitchen sends, the screen calls again, and the kitchen politely says hello again. After ten minutes it has greeted a thousand callers. All of them are you.',
-    'Kabir finds something else. While he writes "We need more rice", the list grows faster. "It hangs up at every letter," he says. "But look, the dependencies are complete. Even the linter is happy."',
+    'Kabir finds something else. While somebody writes "We need more rice", the list grows faster. "It hangs up at every letter," Kabir says. "But look, the dependencies are complete. Even the linter is happy."',
   ],
   observe: [
     'Do nothing for a few seconds. Read which caller you are.',

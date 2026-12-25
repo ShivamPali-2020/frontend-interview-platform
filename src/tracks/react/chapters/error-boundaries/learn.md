@@ -60,7 +60,7 @@ The picture shows a page with reviews from customers. One of them is broken.
 
 ## Writing one
 
-It is the last common reason to write a class, because there is no Hook for it yet. You write it once for the whole app, or use the small package `react-error-boundary`.
+It is the last common reason to write a class, because there is no Hook for it yet. Chapter [[class-components]] explains the syntax. You write it once for the whole app, or use the small package `react-error-boundary`.
 
 ```tsx run
 import { Component, useState, type ErrorInfo, type ReactNode } from 'react'

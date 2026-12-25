@@ -218,7 +218,7 @@ Between `dispatch` and the reducer is the **middleware**. It sees every action, 
 | History of changes | complete, with DevTools | with a middleware |
 | Amount of code | more | very little |
 
-Choose Redux if many people work on many connected rules. Choose Zustand for a few shared values. And ask first whether it is state of the server. For that, neither is the first choice, as the next chapter shows.
+Choose Redux if many people work on many connected rules. Choose Zustand for a few shared values. And ask first whether it is state of the server. For that, neither is the first choice, as chapter [[redux-async]] shows.
 
 ## Reading older code
 

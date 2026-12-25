@@ -54,7 +54,7 @@ export default {
     story: 'It works. Then you notice that going back to Kothrud loads it again, although you saw it five seconds ago. The kitchen page needs the same menu and loads it a third time. What are you missing?',
     answer: [
       'A cache. Data from the server is shared by the whole app, but this state belongs to one component and dies with it.',
-      'A query library solves races, caching, shared requests, retries and reloading in one go. Chapter [[server-state]] explains how it thinks. In the JavaScript missions you can build a small one yourself.',
+      'A query library solves races, caching, shared requests, retries and reloading in one go. Chapter [[server-state]] explains how it thinks. One of the JavaScript problems is to build a small one yourself.',
       'Write the effect by hand in interviews and small apps. In a real product, use the library or the data loading of your framework.',
     ],
   },

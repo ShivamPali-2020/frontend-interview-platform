@@ -8,8 +8,8 @@ export default {
   minutes: 15,
   concepts: ['Activity', 'ViewTransition', 'Pre-rendering', 'Keeping state'],
   story: [
-    'Whole offices order at Dabba now. Ravi collects the names in his company, types them in, one by one, and then a question comes across the room: "What was the second dish again?"',
-    'He opens the tab "Menu", looks, and goes back to "Your order". "0 people: nobody yet." Forty names, twenty minutes.',
+    'Whole offices order at Dabba now. Ravi collects the names in the office, types them in, one by one, and then a question comes across the room: "What was the second dish again?"',
+    'So Ravi opens the tab "Menu", looks, and goes back to "Your order". "0 people: nobody yet." Forty names, twenty minutes.',
     'Kabir has a quick idea: hide the tabs with CSS instead of removing them. It works. An hour later, the kitchen writes: "Why do 300 people look at the menu all the time? Our server is getting hot."',
   ],
   observe: [

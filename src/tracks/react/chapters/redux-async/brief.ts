@@ -51,7 +51,7 @@ export default {
     'One word, `status`, replaced the boolean, and `failed` got a sentence and a button. The selector moved into the slice and received a memory.',
     'And now the honest question: would you write this by hand in a new project? These are orders from a server, so RTK Query would be the better choice. Then `ordersSlice.ts` disappears, and the component gets `data`, `isError` and `refetch` from one Hook. It is worth having built it once by hand, because now you know what the Hook does for you.',
     'With this, the story comes to its end. In chapter [[components]], Dabba was one file with 900 lines and two different times for lunch. Today it cooks in three cities, and you know for each piece of state who owns it, who needs it and what happens if it fails.',
-    'If you look back, there were not forty tricks. There were a few questions, again and again. Can I calculate this? Who owns it? What does React compare? What happens when the answer is late, or never comes? And who, except me, has to understand this in a year? Senior engineers do not know more answers. They ask these questions earlier.',
+    'If you look back, this course was not a list of tricks. It was a few questions, again and again. Can I calculate this? Who owns it? What does React compare? What happens when the answer is late, or never comes? And who, except me, has to understand this in a year? Senior engineers do not know more answers. They ask these questions earlier.',
   ],
   twist: {
     story: 'To be safe, the screen now loads the orders every ten seconds. Sometimes a cook marks an order as done, it disappears, comes back for a moment, and disappears again. Why, and what do you do?',
@@ -60,7 +60,7 @@ export default {
       'Who wins should not depend on the network. The simple rule: ignore an answer if something was changed after its request had started. In a slice, remember the `requestId` of the last valid request in `pending`, delete it with each change, and compare it in `fulfilled`.',
       { code: `.addCase(loadOrders.pending, (state, action) => { state.valid = action.meta.requestId })\n.addCase(orderDone.pending, (state) => { state.valid = null })\n.addCase(loadOrders.fulfilled, (state, action) => {\n  if (state.valid === action.meta.requestId) state.list = action.payload\n})` },
       'With RTK Query, you change the cache at once in `onQueryStarted`, undo it if the request fails, and invalidate the tag at the end. The polling itself is an option of the Hook, `pollingInterval`.',
-      'And if the kitchen must know within a second: do not ask, let the server speak. A WebSocket can write directly into the same cache.',
+      'And if the kitchen must know within a second: do not ask, let the server speak. Chapter [[live-data]] shows how, and its messages can go directly into the same cache.',
     ],
   },
   practices: {

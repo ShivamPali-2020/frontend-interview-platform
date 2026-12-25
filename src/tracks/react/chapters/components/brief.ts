@@ -49,13 +49,13 @@ export default {
   fix: [
     'The deadline became a component. `App` lost its details and now tells the story of the page: a header, a menu, a footer.',
     { code: `export default function App() {\n  return (\n    <>\n      <Header />\n      <Menu />\n      <Footer />\n    </>\n  )\n}` },
-    'Notice that all components stand at the top level of the file. None of them is defined inside another one. That matters more than it looks, and the next part shows why.',
+    'Notice that all components stand at the top level of the file. None of them is defined inside another one. That matters more than it looks. The question below shows why.',
   ],
   twist: {
     story: 'Kabir likes the idea and moves `Menu` inside `App`, "because only App uses it". It works. Then the search field inside the menu starts to lose focus after every letter. Why?',
     answer: [
       'Every time `App` runs, the line `function Menu() {…}` creates a new function. React compares components by identity, so it sees a type it has never met. It throws away the old menu, with its input, focus and state, and builds a new one.',
-      'Define components at the top level of a file. If the inner one needs data from the outer one, pass it in. That is the next chapter.',
+      'Define components at the top level of a file. If the inner one needs data from the outer one, pass it in. Chapter [[props]] shows how.',
     ],
   },
   practices: {

@@ -51,7 +51,7 @@ export default {
     'The updates became instructions: `setCount((c) => c + amount)`. The slow button now works too, because its old photo no longer matters.',
     'The message needed a different idea. It does not wait for the state. It uses a value the handler already knows.',
     { code: `function addMany(amount: number) {\n  const next = count + amount\n  setCount((c) => c + amount)\n  setMessage(\`You have \${next} lunches\`)\n}` },
-    'Better still: do not store the message at all. "You have 5 lunches" can be calculated from `count` while rendering, and then it can never be behind. That idea gets its own chapter.',
+    'Better still: do not store the message at all. "You have 5 lunches" can be calculated from `count` while rendering, and then it can never be behind. Chapter [[derived]] is all about this.',
   ],
   twist: {
     story: 'A teammate writes `setCount(count + 1); setCount((c) => c * 2); setCount(count + 5)`, and the count is 3. What is the result, and how do you work it out calmly in an interview?',

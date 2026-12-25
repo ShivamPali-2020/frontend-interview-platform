@@ -132,7 +132,7 @@ So always put a comparison there: `count > 0 && …`, never `count && …`. Keep
 
 `{open && <Panel />}` removes the panel completely when `open` is false. Its typed text and other state are gone. That is often right, for example for a dialog that should start fresh.
 
-If you want to hide something and keep its state, you have three choices: hide it with CSS, keep the state in the parent, or use React's `<Activity mode="hidden">`, which hides the content, keeps its state and stops its effects.
+If you want to hide something and keep its state, you have three choices: hide it with CSS, keep the state in the parent, or use React's `<Activity mode="hidden">`, which hides the content, keeps its state and stops its effects. Chapter [[activity]] compares all three.
 
 ## When it goes wrong
 

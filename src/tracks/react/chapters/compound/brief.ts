@@ -32,7 +32,7 @@ export default {
     { code: `<Tabs defaultValue="ingredients">\n  <TabList>\n    <Tab value="ingredients">Ingredients</Tab>\n    <Tab value="reviews">Reviews <Badge>12</Badge></Tab>\n  </TabList>\n\n  <button>Order</button>            {/* anything, anywhere */}\n\n  <TabPanel value="ingredients">…</TabPanel>\n  <TabPanel value="reviews">…</TabPanel>\n</Tabs>` },
     'The page does not see any state. It does not pass `isActive` or `onClick`. `Tab` finds out by itself, because it shares a private context with its family.',
     'It is like a remote control and a television from the same box. They know each other without a cable, and you decide where in the room they stand.',
-    'Icons, badges, disabled tabs: none of these needs a new prop. They are only content now. This is composition from the last chapter, plus shared state.',
+    'Icons, badges, disabled tabs: none of these needs a new prop. They are only content now. This is composition, as in chapter [[composition]], plus shared state.',
     'You use this pattern every day. Radix, Headless UI, React Aria and shadcn/ui are built this way.',
   ],
   visual: {
@@ -51,7 +51,7 @@ export default {
     story: 'The page wants to open the reviews tab from a link elsewhere: "Read 12 reviews". But the active tab is a secret of `Tabs`. What do you change?',
     answer: [
       'Let the page own the state if it wants to: `<Tabs value={tab} onValueChange={setTab}>`. Without `value`, the tabs keep their own state as before.',
-      'A component that can do both is called controlled and uncontrolled. How to build it cleanly is the next chapter.',
+      'A component that can do both is called controlled and uncontrolled. Chapter [[controlled]] shows how to build it cleanly.',
     ],
   },
   practices: {
@@ -69,7 +69,7 @@ export default {
   review: [
     'Props as an array are shorter to use and good when tabs come from data. Compound parts are more to write and accept every layout. You can build the first on top of the second.',
     'The names `Tabs.List` and `TabList` are a matter of taste. Separate exports work better with tree shaking and Server Components.',
-    'Panels that are not visible: remove them, or keep them hidden? Removing loses typed text, hiding costs memory. Decide on purpose.',
+    'Panels that are not visible: remove them, or keep them hidden? Removing loses typed text, hiding costs memory. Decide on purpose. Chapter [[activity]] compares the ways.',
   ],
   questions: [
     { level: 'Core', q: 'What is a compound component?', a: 'A group of components that share state privately, usually through context, such as `Tabs`, `Tab` and `TabPanel`. The parent holds the state, the parts read it, and the user arranges them freely. HTML does this with `select` and `option`.' },

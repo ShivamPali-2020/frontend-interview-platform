@@ -10,7 +10,7 @@ export default {
   story: [
     'Every order now has three dots. Behind them are three things that people used to call for: change the day, pause for a week, cancel the order.',
     'But they still call. "I press the dots, and there is a small white stripe." It is the upper edge of the menu. The rest of it is cut off, exactly where the card ends.',
-    'Kabir has tried a `z-index` of 10, then 9999, then 2147483647. "A higher number does not exist," he says. "I looked it up."',
+    'Kabir has tried a `z-index` of 10, then 9999, then 2147483647. "A higher number does not exist," says Kabir. "I looked it up."',
   ],
   observe: [
     'Press the three dots of the first order. Where does the menu end?',
@@ -42,7 +42,7 @@ export default {
       { note: 'The question "is the menu inside of the card?" has two answers. `contains()` asks the page: no. Context and events ask React: yes.', at: [['body', '› the card', '!› the menu'], ['App', '› Card', '+› › Menu']] },
     ],
   },
-  challenge: 'All three entries of the menu must be visible, right at their button, and "Cancel the order" must cancel the order. A click outside still closes the menu. The cards keep their `overflow: hidden`, because Zoya loves her round corners.',
+  challenge: 'All three entries of the menu must be visible, right at their button, and "Cancel the order" must cancel the order. A click outside still closes the menu. The cards keep their `overflow: hidden`, because Zoya loves round corners.',
   fix: [
     'The button is asked for its place at the moment of the click, and a portal draws the menu there:',
     { code: `const { bottom, right } = button.current!.getBoundingClientRect()\n\n{place && createPortal(<div ref={menu} style={{ position: 'fixed', ...place }}>…</div>, document.body)}` },

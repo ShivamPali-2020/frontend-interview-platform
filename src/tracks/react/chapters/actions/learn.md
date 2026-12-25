@@ -1,4 +1,4 @@
-# Actions
+# Actions: sending, waiting and errors in one place
 
 Sending something to a server always needs the same parts: a waiting state, errors, no double clicks, the right order. You can build it with four states. React 19 has tools that do it for you, around one idea: the **action**.
 

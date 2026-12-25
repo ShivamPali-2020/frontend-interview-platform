@@ -8,7 +8,7 @@ export default {
   minutes: 17,
   concepts: ['Profiling', 'Profiler', 'React Compiler', 'INP'],
   story: [
-    'A thousand lunches on one day, for the first time. There is cake. Only Meera is not happy: when she searches the list of orders, every letter arrives late, and on the old laptop in the kitchen it is hardly usable.',
+    'A thousand lunches on one day, for the first time. There is cake. Only Meera is not happy: in the search of the orders, every letter arrives late, and on the old laptop in the kitchen it is hardly usable.',
     'In the meeting, everybody knows the reason. Kabir: "A thousand rows are too many for React." Zoya: "The search goes through all orders, at every letter." Meera: "It is the summary at the top. It adds up everything, again and again."',
     'Three theories, three plans, and each one would take days. You ask only one question: who has measured it?',
   ],

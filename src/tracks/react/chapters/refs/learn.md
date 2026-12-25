@@ -1,4 +1,4 @@
-# Refs
+# Refs: memory without a render
 
 Sometimes a component must remember something that is not on the screen, such as the id of a timer. And sometimes you must talk to a real element of the page, for example to put the cursor in a field. Both are jobs for a **ref**.
 
@@ -120,7 +120,7 @@ export default function App() {
 
 React fills the ref when it updates the page. So it is `null` during the first render, and ready in handlers and effects.
 
-Good reasons for this are focus, scrolling, measuring, and libraries that need a node. Do **not** use it to change text or remove elements. React manages those, and you would be working against it.
+Good reasons for this are focus, scrolling, measuring, and libraries that need a node. If something must be measured before anybody sees it, chapter [[layout-effects]] shows how. Do **not** use it to change text or remove elements. React manages those, and you would be working against it.
 
 ## A function as a ref
 
@@ -135,6 +135,8 @@ Good reasons for this are focus, scrolling, measuring, and libraries that need a
 A component receives `ref` like any other prop and decides what to do with it: `function Field({ ref }) { return <input ref={ref} /> }`. Before React 19 you needed `forwardRef` for this, and you will still see it in older code.
 
 If you want to allow only a few commands, such as `focus`, and not hand out the whole node, use `useImperativeHandle`.
+
+And if you want to reach a **group** of components without changing them, give the ref to a `<Fragment>`. This works since version 19.3. `group.current.focus()` puts the cursor into the first field inside, and `observeUsing(observer)` watches all of them. The short form `<>` cannot take a ref.
 
 ## When it goes wrong
 

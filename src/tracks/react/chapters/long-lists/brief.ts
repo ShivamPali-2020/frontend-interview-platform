@@ -8,9 +8,9 @@ export default {
   minutes: 18,
   concepts: ['Windowing', 'Virtualization', 'content-visibility', 'Overscan'],
   story: [
-    'Dabba has a new colleague. Lata does the accounts, and every Friday she compares the orders of the week with the money in the bank, line by line.',
-    'She presses "Open the week", and waits. You have made every row as cheap as possible, in chapter [[profiling]]. But now there are 5,000 of them. And while the page draws row 4,999, Lata looks at the first six.',
-    'A search does not help this time. She really goes through all of them, and puts a tick at each one.',
+    'Dabba has a new colleague. Lata does the accounts, and compares the orders of the week with the money in the bank every Friday, line by line.',
+    'Lata presses "Open the week", and waits. You have made every row as cheap as possible, in chapter [[profiling]]. But now there are 5,000 of them. And while the page draws row 4,999, Lata looks at the first six.',
+    'A search does not help this time. Lata really goes through all of them, and puts a tick at each one.',
   ],
   observe: [
     'Press "Open the week". The console says how long React needed for the list.',
@@ -38,7 +38,7 @@ export default {
     lanes: ['Only in the array', 'On the page', 'Only in the array, below'],
     frames: [
       { note: 'Lata opens the week. Five rows are on the page, and the others are only numbers in an array.', at: [[], ['order 1', 'order 2', 'order 3', 'order 4', 'order 5'], ['order 6', 'order 7', 'order 8', '… 4,992 more']] },
-      { note: 'She scrolls by two rows. Orders 1 and 2 leave the page, and 6 and 7 arrive. The three in the middle keep their elements, because they keep their `key`.', at: [['order 1', 'order 2'], ['order 3', 'order 4', 'order 5', '+order 6', '+order 7'], ['order 8', '… 4,992 more']] },
+      { note: 'Lata scrolls by two rows. Orders 1 and 2 leave the page, and 6 and 7 arrive. The three in the middle keep their elements, because they keep their `key`.', at: [['order 1', 'order 2'], ['order 3', 'order 4', 'order 5', '+order 6', '+order 7'], ['order 8', '… 4,992 more']] },
       { note: 'If the tick lived in row 2, it has just disappeared with it.', at: [['order 1', '!order 2'], ['order 3', 'order 4', 'order 5', 'order 6', 'order 7'], ['order 8', '… 4,992 more']] },
       { note: 'Back at the top. Orders 1 and 2 are **new** rows. A tick that lives above the list is still there.', at: [[], ['+order 1', '+order 2', 'order 3', 'order 4', 'order 5'], ['order 6', 'order 7', 'order 8', '… 4,992 more']] },
     ],
@@ -56,7 +56,7 @@ export default {
       'The browser searches the page, and order 4711 is not on the page. There are three honest ways.',
       '**A search field of your own.** It looks into the array and scrolls to the row, or shows only the matches. For somebody who does accounts, this is better than Ctrl+F anyway.',
       '**`content-visibility: auto`** instead of windowing. All rows are on the page, so the browser finds them. But React has to draw all 5,000 once.',
-      '**Pages of 50 rows**, with a number in the address. Boring, and very good: it can be linked, it can be printed, and Lata knows how far she has got.',
+      '**Pages of 50 rows**, with a number in the address. Boring, and very good: it can be linked, it can be printed, and Lata can go on tomorrow at page 37.',
       'There is no best way without knowing the task. So ask the person who works with it.',
     ],
   },

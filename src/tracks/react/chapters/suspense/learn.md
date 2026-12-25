@@ -1,4 +1,4 @@
-# Suspense
+# Suspense: one plan for all the waiting
 
 If each component has its own spinner, a page blinks like a Christmas tree, and the content jumps around. **Suspense** lets you design the loading of a whole area in one place.
 
@@ -71,7 +71,7 @@ The heading appears at once. Only the part inside the boundary waits.
 
 ## What can activate it?
 
-- `lazy` components, as in the last chapter.
+- `lazy` components, as in chapter [[lazy]].
 - Reading a promise with `use`.
 - Frameworks and libraries that support it, such as Next.js or TanStack Query.
 

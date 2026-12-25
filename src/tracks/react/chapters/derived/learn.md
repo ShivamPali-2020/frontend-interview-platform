@@ -1,4 +1,4 @@
-# Choosing the state structure
+# State structure: one fact, one place
 
 Good state is **small**. Every extra state is a promise: "I will always keep this up to date." Each promise can be broken, and then the screen shows two truths. This chapter is about making fewer promises.
 
@@ -144,7 +144,7 @@ Usually it is not. Filtering a few hundred entries takes far less than a millise
 
 - **The screen is always one step behind.** You update one state from another in an effect. Calculate it while rendering.
 - **After clearing the search, the full list does not come back.** You stored the filtered list in place of the full one. Keep the full list and the search text, and calculate the rest.
-- **A form does not take over new props.** `useState(props.name)` reads the prop only once. Use the prop directly, or give the form a `key`.
+- **A form does not take over new props.** `useState(props.name)` reads the prop only once. Use the prop directly, or give the form a `key`, as in chapter [[reset-state]].
 - **The details show old data after editing.** You stored a copy of the selected object. Store its id and look it up.
 
 ## Words to know

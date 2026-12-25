@@ -73,7 +73,7 @@ export default {
     ],
   },
   review: [
-    'Zustand has few rules. That is pleasant alone, and needs an agreement in a team: where stores live, who may write, how actions are called. Redux brings such rules with it, and that is the subject of the next chapter.',
+    'Zustand has few rules. That is pleasant alone, and needs an agreement in a team: where stores live, who may write, how actions are called. Redux brings such rules with it, and that is the subject of chapter [[redux]].',
     'A store can be reached from everywhere. This hides dependencies: you do not see from the outside that a component needs the cart. Components of your design system should not know any store.',
     'The middleware `devtools` shows each change in the Redux DevTools. Give `set` a name as its third argument, and the list becomes readable.',
     'Other libraries choose other shapes: Jotai has many small atoms, and Valtio watches a normal object. The question behind them is always the same: how does a component say what it depends on?',

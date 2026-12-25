@@ -1,4 +1,4 @@
-# Passing data deeply with context
+# Context: passing data deeply
 
 Props are wonderful as long as the way is short. When ten layers pass on a value that only the last one needs, it becomes a burden. **Context** lets a parent offer a value to everything below it, without passing it by hand.
 
@@ -42,7 +42,7 @@ There is a second limit. A global variable has only **one** value. You cannot sa
 
 Because the provider is part of the tree, each area can have its own value. Put a second provider around the preview, and only the preview changes.
 
-For colours and spacing there is often something even simpler. CSS variables are inherited in the same way, and they need no render at all.
+For colours and spacing there is often something even simpler. CSS variables are inherited in the same way, and they need no render at all. Chapter [[styling]] builds a dark theme with them.
 
 [picture]
 

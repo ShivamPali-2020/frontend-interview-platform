@@ -1,4 +1,4 @@
-# Synchronizing with effects
+# Effects: synchronizing with the outside
 
 Some things live outside React: a chat connection, a map, a video player, the title of the page. An **effect** keeps such a thing in step with your component. Effects are powerful, and the most misused part of React. So we go slowly.
 
@@ -48,7 +48,7 @@ An effect holds both halves in one place: how to start, and how to stop. React d
 | It renders, and a dependency has changed | stop with the old values, then start with the new ones |
 | The component disappears | stop |
 
-You never have to write: "If it is already running, stop it first."
+You never have to write: "If it is already running, stop it first." These are the moments from chapter [[lifecycle]], seen from the side of the effect.
 
 ## Three kinds of code in a component
 
@@ -140,9 +140,11 @@ The picture shows an app with a live line to the kitchen of the chosen city.
 
 Do not ask "is this mounting or updating?". Ask: **how do I start, and how do I stop?** If both are right, React may repeat them as often as it likes.
 
-Strict Mode tests exactly this in development. It starts, stops and starts again. If something breaks, you forgot a cleanup. Do not hide it with a ref. The lab here runs without Strict Mode, so that the console is easier to read.
+Strict Mode tests exactly this in development. It starts, stops and starts again. If something breaks, you forgot a cleanup. Do not hide it with a ref. Chapter [[strict-mode]] shows how to read these hints. The lab here runs without Strict Mode, so that the console is easier to read.
 
 ## When an effect runs too often
+
+Three causes explain almost every case. Here they are in short, and chapter [[effect-life]] goes through them one by one.
 
 - **An object or function** made in the component is new on every render. Create it inside the effect, or outside the component.
 - **State that you only read to change it:** use an updater, `setTicks((n) => n + 1)`.
@@ -164,7 +166,7 @@ useEffect(() => {
 - **It runs twice in development.** Strict Mode checks your cleanup: start, stop, start. If that causes a problem, the cleanup is missing or incomplete.
 - **It works with old values.** A dependency is missing from the list. Do not silence the linter. It is right almost every time.
 - **"useEffect must not return anything besides a function."** You made the effect itself `async`. Define an async function inside, and call it.
-- **The page jumps for a moment.** You measure and move something after it was painted. `useLayoutEffect` runs before painting. Use it only for measuring.
+- **The page jumps for a moment.** You measure and move something after it was painted. `useLayoutEffect` runs before painting. Use it only for measuring, as in chapter [[layout-effects]].
 
 ## Words to know
 

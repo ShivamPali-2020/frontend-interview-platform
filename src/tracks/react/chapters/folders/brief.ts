@@ -79,7 +79,7 @@ export default {
   },
   review: [
     'Structure is for people. The browser does not care. The question is how fast a new colleague finds the right file, and how many others they can break.',
-    'Some duplication between features is the price of independence. Two similar cards in two features are cheaper than one shared card with fourteen options, as you will see in the next chapter.',
+    'Some duplication between features is the price of independence. Two similar cards in two features are cheaper than one shared card with fourteen options, as you will see in chapter [[composition]].',
     'Feature-Sliced Design adds more layers and strict rules. Useful with many teams, heavy with three people.',
     'If features grow into products with their own releases, the next steps are packages in a monorepo, and only much later micro frontends.',
   ],

@@ -1,4 +1,4 @@
-# React on the server
+# Server rendering and Server Components
 
 So far React ran in the browser. The server sent an almost empty page, and the content appeared after the JavaScript had loaded. React can also run on the **server** and send finished HTML. That is faster for the visitor, and it brings a new kind of bug.
 
@@ -44,6 +44,8 @@ With React there is **one** component for both sides. The server calls it and se
 - **In the browser (CSR):** an empty page, then JavaScript, then content. Fine for tools behind a login.
 - **On the server for each request (SSR):** finished HTML at once. Good for pages that are personal or change often.
 - **While building the app (SSG):** HTML made once and served as a file. Fastest, for content that rarely changes.
+
+The last two can be mixed on one page. The frame is made while building, and the personal parts are filled in for each request. This is **partial pre-rendering**, and React can do it since 19.2.
 
 It is like furniture. CSR sends a box with parts and instructions. SSR sends the assembled table. You can see it at once, but the drawers open only after somebody has connected them.
 
@@ -93,6 +95,22 @@ Typical reasons:
 
 The cure: render first what both sides know. Add what only the browser knows afterwards, in an effect. Or, for values from outside, use the third argument of `useSyncExternalStore`, which gives the value for the server.
 
+And some parts make sense only in the browser. Since React 19.3 they can say so:
+
+```tsx
+import { use } from 'react'
+import { browser } from 'react-dom'
+
+function SavedNote() {
+  use(browser())                                  // the server stops here
+  return <p>{localStorage.getItem('note')}</p>
+}
+
+<Suspense fallback={<p>…</p>}><SavedNote /></Suspense>
+```
+
+The server sends the fallback, and the browser draws the real content. That is not a mismatch, and needs no effect.
+
 `suppressHydrationWarning` silences one element. Use it for a time stamp, not as a habit.
 
 ## Streaming: do not wait for the slowest part
@@ -122,6 +140,8 @@ export function OrderButton({ dish }) { const [n, setN] = useState(0) … }
 - `'use client'` marks the **border**. What this file imports belongs to the browser as well. So place it low, at the button and not at the page.
 - Props that cross the border must be serializable: data yes, ordinary functions no.
 - A Client Component cannot import a Server Component, but it can receive one as `children`.
+- Three Server Components need the same user? Wrap the function that loads it in `cache` from `react`. Then the database is asked once for each request.
+- A context is created in a client file. Since React 19.3, a Server Component can place it in the tree, but it cannot read it.
 
 You use them through a framework such as Next.js.
 

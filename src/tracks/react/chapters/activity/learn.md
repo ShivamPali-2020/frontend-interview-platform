@@ -165,6 +165,8 @@ Two things are necessary for it:
 
 The look is made with CSS. With `enter="slide"`, for example, you name a class of your own, and `name="dish-7"` lets a small picture in a list grow into the large one on the next page.
 
+Whole pages work in the same way, because React Router changes the page in a transition. One `<ViewTransition>` around the `<Outlet />` of chapter [[routes]] is enough. With the Back button, React leaves the animation out, so that the browser can restore the scroll position.
+
 Some people get sick from moving pages, and have told this to their system. React does not switch anything off for them. You have to do it, with `@media (prefers-reduced-motion: reduce)`.
 
 [picture]

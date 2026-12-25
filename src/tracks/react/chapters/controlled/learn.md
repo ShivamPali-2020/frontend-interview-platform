@@ -1,4 +1,4 @@
-# Controlled or uncontrolled?
+# Controlled and uncontrolled components
 
 You build a component for others: a date picker, a rating, a stepper. Who should hold its value, the component or the page that uses it? Good libraries let the user choose. This chapter shows how.
 

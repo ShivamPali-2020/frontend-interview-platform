@@ -1,4 +1,4 @@
-# Objects and arrays in state
+# Immutable updates: objects and arrays
 
 State can hold any value, also objects and arrays. JavaScript lets you change those in place. In React you must not. You make a **new** object and set that one. Here is why, and how to do it without pain.
 

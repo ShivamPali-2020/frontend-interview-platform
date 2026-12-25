@@ -1,4 +1,4 @@
-# Memoization
+# Memoization: skip what has not changed
 
 "Memoize" means: remember the last result, and use it again when the input is the same. React has three tools for it. They work together, and one weak link makes all of them useless. That is why `memo` so often does nothing.
 
@@ -142,7 +142,7 @@ And it is an optimisation, not a guarantee. Your app must also be correct withou
 
 The React Compiler is a build step that adds memoization automatically, more finely than you would by hand. With it, you write ordinary code and need these three tools rarely, for example for an exact dependency of an effect. It relies on the rules of React: components must be pure.
 
-Many codebases do not use it yet, and interviewers ask about the tools. So know both.
+Many codebases do not use it yet, and interviewers ask about the tools. So know both. Chapter [[profiling]] looks at what the compiler makes of your code.
 
 ## When it goes wrong
 

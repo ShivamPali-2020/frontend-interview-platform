@@ -140,7 +140,7 @@ If a hook receives a function, that function is probably new on every render. Do
 - A component contains an effect that distracts from what it does.
 - You want to hide how something outside works, so that you can replace it later.
 
-Name hooks after a **purpose**: `useChatRoom(options)`, `useOnlineStatus()`. Avoid general ones such as `useMount(fn)`. They hide the dependencies, and the linter can no longer help you.
+Name hooks after a **purpose**: `useChatRoom(options)`, `useOnlineStatus()`. Avoid general ones such as `useMount(fn)`. They hide the dependencies, and the linter can no longer help you. If your hook is part of a library, `useDebugValue(value)` gives it a label in the React DevTools.
 
 Not every small repetition needs a hook. Three similar lines are fine.
 

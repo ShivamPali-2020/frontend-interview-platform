@@ -81,5 +81,5 @@ export default {
     { level: 'Senior', q: 'When does lazy loading make an app slower?', a: 'When it splits what is needed at once, because code is discovered late and in sequence. When chunks are tiny. And when nested lazy components create a waterfall. I preload what will surely be needed.' },
   ],
   practice: ['router', 'navigation', 'concurrency'],
-  docs: ['reference/react/lazy'],
+  docs: ['reference/react/lazy', 'reference/react-dom/preload'],
 } satisfies ChapterBrief

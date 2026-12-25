@@ -32,7 +32,7 @@ root.innerHTML = `
 root.querySelector('button').onclick = () => root.querySelector('dialog').showModal()
 ```
 
-Open it with Enter, and do not touch the mouse. Tab does not reach the page behind it, Escape closes it, and the focus returns to the button. You wrote none of that. Whoever builds a dialog from `<div>` elements has to write all of it, and usually forgets half.
+Open it with Enter, and do not touch the mouse. Tab does not reach the page behind it, Escape closes it, and the focus returns to the button. You wrote none of that. Whoever builds a dialog from `<div>` elements has to write all of it, and usually forgets half. Chapter [[portals]] shows more helpers of this kind.
 
 ## How React solves it
 

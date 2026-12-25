@@ -169,6 +169,20 @@ export default function App() {
 
 The class names a dish that nobody ordered. The function names the right one. Usually the function repairs a bug that nobody had noticed. But sometimes the old code needs the newest value, and then you have to say so, with a ref or an Effect Event.
 
+## More from the same time
+
+Older code contains a few other things that you hardly write today:
+
+| In old code | Today |
+| --- | --- |
+| `createRef()` | `useRef()` |
+| `forwardRef(…)` | `ref` is a prop like any other (chapter [[refs]]) |
+| `static getDerivedStateFromProps` | calculate while rendering, or use a `key` (chapter [[reset-state]]) |
+| `defaultProps` | a default value: `{ spice = 'mild' }` |
+| `propTypes` | TypeScript (chapter [[typescript]]) |
+
+Be careful with the last two. React 19 ignores `propTypes` everywhere, and `defaultProps` on functions. It does not warn you.
+
 ## Must everything be rewritten?
 
 No. React still supports classes, and both kinds work side by side. The docs only advise against writing new ones. Translate a class when you have to change it anyway, and when you have a test that tells you whether it still does the same.

@@ -9,7 +9,7 @@ export default {
   concepts: ['StrictMode', 'Pure rendering', 'Cleanup', 'Development checks'],
   story: [
     'It has been raining for a week, and Meera wants to cheer people up: every order gets a free pickle. Kabir adds one line to the bill, and next to it a small countdown to the end of the order time.',
-    'You start his branch on your laptop. There are two pickles on the bill, and the countdown loses two seconds every second. On Kabir\'s laptop, both are right. "Strict Mode," says Kabir. "It does everything twice. I took it out last month."',
+    'You start the branch on your laptop. There are two pickles on the bill, and the countdown loses two seconds every second. On Kabir\'s laptop, both are right. "Strict Mode," says Kabir. "It does everything twice. I took it out last month."',
     'It goes online without you. At noon the kitchen calls. An office has ordered six lunches, and their bill says six pickles. "Is that right?", asks the cook. "We have packed them already."',
   ],
   observe: [

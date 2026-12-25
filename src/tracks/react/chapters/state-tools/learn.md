@@ -1,6 +1,6 @@
-# Which state belongs where?
+# State management: which state belongs where?
 
-"Redux or Zustand?" is the wrong first question. First sort your state. Each kind has a natural home, and after sorting, little is left for a global library. This chapter gives you the map. Part 6 then teaches the libraries themselves.
+"Redux or Zustand?" is the wrong first question. First sort your state. Each kind has a natural home, and after sorting, little is left for a global library. This chapter gives you the map. The chapters [[zustand]] and [[redux]] then teach the libraries themselves.
 
 ## The concept
 

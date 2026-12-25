@@ -1,4 +1,4 @@
-# From a design to files and folders
+# Folder structure: from a design to files
 
 You can write components. Now: how do you get from a picture to a component tree, and from many components to folders in which twelve people can work? React has a clear recipe for the first part. For the second it deliberately has no rule, so you need principles.
 

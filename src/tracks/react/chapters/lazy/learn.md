@@ -1,4 +1,4 @@
-# Loading code on demand
+# Code splitting: load code on demand
 
 Before a person sees your page, the browser must download, read and run your JavaScript. Every library and every screen adds to it, also the ones that this person will never open. **Code splitting** sends the rest later, when it is needed.
 
@@ -105,7 +105,7 @@ Do not cut too small. Fifty tiny files are slower than five sensible ones.
 
 ## Take away the waiting
 
-A split means waiting at the moment of the click. You can start earlier: when the pointer moves over the button, or when it gets the focus, call the same `import()`. The browser loads each file only once, so the click then finds it ready.
+A split means waiting at the moment of the click. You can start earlier: when the pointer moves over the button, or when it gets the focus, call the same `import()`. The browser loads each file only once, so the click then finds it ready. For fonts, images and scripts, `react-dom` has `preload`, `preinit` and `preconnect`. They tell the browser early what the page is going to need.
 
 And think of failure. A chunk can fail to load, for example when you released a new version and the old file is gone. Put an **error boundary** around it, with a button to load the page again. Chapter [[error-boundaries]] shows how.
 

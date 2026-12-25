@@ -1,4 +1,4 @@
-# Fetching data
+# Fetching data and race conditions
 
 Almost every screen shows data from a server. The request itself is one line. The hard part is everything around it: waiting, failing, and answers that arrive in the wrong order.
 
@@ -76,7 +76,7 @@ export default function App() {
 }
 ```
 
-Click "Asha" and quickly "Ravi". The heading says Ravi. Two seconds later the text about Asha arrives and covers his. Nobody made an error, the answers just came in a different order.
+Click "Asha" and quickly "Ravi". The heading says Ravi. Two seconds later the text about Asha arrives and covers the one about Ravi. Nobody made an error, the answers just came in a different order.
 
 This is a **race condition**. You send two letters, and the older one arrives last. Without a date on it, you believe the old news.
 

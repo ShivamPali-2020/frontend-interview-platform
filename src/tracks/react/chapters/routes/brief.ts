@@ -92,5 +92,5 @@ export default {
     { level: 'Senior', q: 'You go from `/menu/1` to `/menu/2`, and the amount from the first dish is still there. What is the reason, and which solutions do you see?', a: 'Both addresses match the same route, so the same component stays at the same place in the tree, and React keeps its state. Usually I give the page `key={dishId}`, so that each dish starts fresh. If only one part should reset, the key goes there. Resetting in an effect would first show the old value.' },
   ],
   practice: ['router', 'navigation'],
-  docs: ['https://reactrouter.com/start/modes', 'https://reactrouter.com/start/declarative/routing', 'https://reactrouter.com/start/declarative/navigating', 'https://reactrouter.com/start/declarative/url-values'],
+  docs: ['https://reactrouter.com/start/modes', 'https://reactrouter.com/start/declarative/routing', 'https://reactrouter.com/start/declarative/navigating', 'https://reactrouter.com/start/declarative/url-values', 'reference/react-dom/components/title'],
 } satisfies ChapterBrief

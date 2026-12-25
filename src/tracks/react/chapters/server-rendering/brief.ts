@@ -50,6 +50,7 @@ export default {
   fix: [
     'The first render shows a text that is the same everywhere. After hydration, the effect brings in the time. This is one of the few good reasons to set state in an effect.',
     'If you want it without an effect: `useSyncExternalStore` has a third argument, the value for the server. And for a single text that must differ, there is `suppressHydrationWarning`.',
+    'A part that exists only in the browser, such as a saved note, can call `use(browser())` inside a `Suspense`. Then the server sends the fallback, and nobody compares anything.',
   ],
   twist: {
     story: 'A colleague gets the error "useState only works in Client Components" and writes `\'use client\'` at the top of the page. The error is gone. The bundle grows by 400 KB. What happened, and what would you do?',
@@ -78,10 +79,10 @@ export default {
   questions: [
     { level: 'Core', q: 'What is hydration?', a: 'The server sends finished HTML. In the browser React renders the same components, matches them with the existing DOM and attaches the event handlers instead of creating new elements. The first render must give the same result as on the server.' },
     { level: 'Core', q: 'What is the difference between a Server Component and a Client Component?', a: 'A Server Component runs only on the server, can load data directly, sends no JavaScript, and has no state, effects or handlers. A Client Component is marked with `\'use client\'`, runs in the browser, and is also rendered on the server for the first HTML.' },
-    { level: 'Senior', q: 'What causes hydration mismatches, and how do you fix them?', a: 'Values that differ between server and browser: time, locale, random ids, `window`, stored settings, invalid HTML nesting, browser extensions. I render the same first and add the browser value in an effect or with the server snapshot of `useSyncExternalStore`. For ids I use `useId`. For a theme, a small script or a cookie.' },
+    { level: 'Senior', q: 'What causes hydration mismatches, and how do you fix them?', a: 'Values that differ between server and browser: time, locale, random ids, `window`, stored settings, invalid HTML nesting, browser extensions. I render the same first and add the browser value in an effect or with the server snapshot of `useSyncExternalStore`. A part that only the browser can draw calls `use(browser())` inside a Suspense boundary. For ids I use `useId`. For a theme, a small script or a cookie.' },
     { level: 'Senior', q: 'Is server rendering the same as Server Components?', a: 'No. Server rendering turns components into HTML for a fast first view, and their code is still sent for hydration. Server Components are never sent as code. The browser gets their result in a special format. They can also be loaded again later without losing client state. Frameworks combine both.' },
     { level: 'Senior', q: 'How do you choose between static generation, server rendering and browser rendering?', a: 'By who sees what, and how fresh it must be. The same for everyone and rarely changing: static, with revalidation. Personal or fresh and important for search or first view: on the server, with streaming. Behind a login and very interactive: the browser. I decide per route, and look at cost and operations too.' },
   ],
   practice: ['mini-react', 'store', 'cache'],
-  docs: ['reference/react-dom/client/hydrateRoot', 'reference/rsc/server-components', 'reference/rsc/use-client', 'reference/react-dom/server/renderToPipeableStream'],
+  docs: ['reference/react-dom/client/hydrateRoot', 'reference/react-dom/browser', 'reference/rsc/server-components', 'reference/rsc/use-client', 'reference/react-dom/server/renderToPipeableStream'],
 } satisfies ChapterBrief
