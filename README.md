@@ -1,20 +1,23 @@
 # Engineering Gym
 
-Train for your next interview the way engineers work: understand the idea, solve what really goes wrong at work, and defend your choice out loud. Free, and without an account.
+Train for your next interview the way engineers work: solve what really goes wrong at work, learn what you miss, and defend your choice out loud. Free, and without an account.
 
 ![The start page, half by day and half at night](docs/board.jpg)
 
-**What do you train for? Put it on the bar.** The plates decide which topics you see. Frontend is there. Backend and testing are being built, and their plates say what is coming.
+**What do you train for? Put it on the bar.** The plates decide which topics you see. Frontend is there: JavaScript, CSS, React and system design. TypeScript, Node.js, databases, testing, Playwright and Java are coming, and until then their pages lead to good ones elsewhere.
 
 ## What is inside
 
-- **A path through every topic.** Stations in the order in which one learns it: first a video or a lesson, then a problem. It knows where you are, and you can skip what you know.
+Practice comes first, in every topic.
 
 - **Problems.** One file of JavaScript and a real situation. A shopper types one word, and the search service receives eleven requests. When your first version works, the requirements change.
 - **Apps.** Small React apps with several files, as in a machine coding round. The app runs while you type.
+- **Broken pages.** A footer in the middle of the screen, a menu behind a video. You repair the CSS and see the page at once, on every width, and the checks measure what the browser really draws.
+- **Output-based magic.** What does this code print? Tap the lines in the right order, then it really runs, and each line lands next to your guess. For CSS, you choose the picture that the browser will draw.
+- **A path through every topic.** For everybody who would rather learn first: stations with videos and lessons, and then a problem. It knows where you are, and you can skip what you know.
 - **Chapters.** A React course, told as the story of one product. Every chapter explains the idea first, with examples that run. Then comes a problem, and then the interview questions.
 - **Designs.** Ten big frontends, from a search box to a live match: learn the ideas, break a model of it, build the hard part, draw it, and defend it. Finished ones lie next to them, below a cover.
-- **Questions.** Answer first, then turn the note over. The hardest ones come with code, and you can run it to see who was right. **Rapid fire** is ten of them in five minutes.
+- **Interview questions.** Answer out loud, then turn the note over. **Rapid fire** is ten of them in five minutes.
 - **Mock interviews.** An interviewer who talks with you, shares an editor and a whiteboard, asks what your last answer left open, and writes a report.
 - **A library.** Playlists as folders, the official docs, and your own links.
 - **A map** of everything, with your own sticky notes.
@@ -22,7 +25,7 @@ Train for your next interview the way engineers work: understand the idea, solve
 
 It works without an account. Then your progress stays in your browser, and the profile has a button to export it. If you sign in, it is on all your devices. [What the site knows about you](src/features/account/Privacy.tsx) is a page of its own.
 
-Every topic has the same tabs: Path, Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire. A topic shows those that it has something for. JavaScript, React and system design have exercises. TypeScript and CSS only have links to good pages so far.
+Every topic has the same tabs: Practice, Output-based magic, Advanced practice, Rapid fire, Path, Watch, Learn, Solved examples. A topic shows those that it has something for.
 
 ## Start
 
@@ -40,7 +43,7 @@ Then open http://localhost:5173 in Chrome. Other browsers should work too, but t
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Starts the app on port 5173 |
-| `pnpm test` | Runs every solution, every starter, every example and the server |
+| `pnpm test` | Runs every solution, every starter, every example and the server. The exercises about CSS are measured in your Chrome |
 | `pnpm build` | Checks the types and builds the site |
 | `pnpm preview` | Builds the site and starts it as it will be online |
 | `pnpm ship` | Tests, builds and [puts it online](docs/deploy.md), for free |
@@ -66,7 +69,7 @@ Interviews, code reviews, feedback and the tutor need one. Everything else works
 
 Every exercise is a folder. Put it in the right place and into the path of its topic, and the whole site shows it.
 
-- [Writing exercises](docs/content.md): problems, apps, chapters, designs, and whole new topics
+- [Writing exercises](docs/content.md): problems, apps, broken pages, questions, chapters, designs, and whole new topics
 - [How it is built](docs/architecture.md): folders, saved data, and the locked frame that runs your code
 - [The server](docs/backend.md): signing in, progress on every device, and partners
 - [The design](DESIGN.md): colours, sticky notes and motion

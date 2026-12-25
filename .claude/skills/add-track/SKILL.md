@@ -17,7 +17,7 @@ If an existing kind fits, use it. Three problems in a known format are worth mor
 1. Create `src/tracks/<track>/track.ts`. The template is in `docs/content.md`, "A new topic".
 2. Choose a `colour` that no other topic uses. Draw a `doodle` of three to six lines that says what the topic is about.
 3. Write a `promise`: what you can do after it, not what it contains.
-4. Add the first exercises with the skills `add-problem`, `add-chapter` and `add-design`. A topic with fewer than three looks abandoned.
+4. Add the first exercises with the skills `add-problem`, `add-chapter` and `add-design`. A topic with fewer than three looks abandoned. **If they come later, write `soon` instead**: two to four things that will be there. Then the topic hangs in grey at the end of the row, and needs no path yet.
 5. Add `resources` for good pages elsewhere, such as the official docs. Open every link before you add it.
 6. Name its `roles`: who needs it? Choose its `order`, which is its place in the row at the top.
 7. Write the path, `src/tracks/<track>/path.ts`: every exercise at one station, what teaches first. Read it as somebody who opens the topic for the first time.
@@ -25,7 +25,7 @@ If an existing kind fits, use it. Three problems in a known format are worth mor
 
 The row of topics, the start page, the library, the map, the profile and `/<track>` with its tabs show it by themselves. Nobody has to choose the tabs: `docs/content.md` says what belongs where. `src/app/newTrack.test.tsx` makes sure of that.
 
-If this completes a role, delete its `soon` in `src/lib/roles.ts`. Only the owner decides that.
+If the topic was there with `soon`, delete that line in `track.ts`. If it completes a role, delete the `soon` of the role in `src/lib/roles.ts`. Only the owner decides that.
 
 ## A playlist
 

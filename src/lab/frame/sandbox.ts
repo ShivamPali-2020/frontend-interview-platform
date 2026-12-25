@@ -42,6 +42,7 @@ export function compile(files: Files): Files {
   return Object.fromEntries(
     Object.entries(files).map(([path, source]) => {
       try {
+        if (path === SCRIPT) return [path, guardLoops(source, '__tick')]
         const options = { transforms: ['typescript' as const, 'jsx' as const, 'imports' as const], jsxRuntime: 'automatic' as const }
         // Sucrase turns `export const { a } = b` into `({ … } = b)`. Without a semicolon, the line before would call it.
         const safe = source.replace(/^export (const|let|var) (?=[{[])/gm, ';$&')
@@ -52,6 +53,9 @@ export function compile(files: Files): Files {
     }),
   )
 }
+
+/** A script as on any page, and no module. */
+const SCRIPT = 'script.js'
 
 type Overrides = Record<string, Record<string, unknown>>
 
@@ -99,6 +103,10 @@ export function show(compiled: Files, { overrides = {}, strict = false }: { over
   document.head.querySelectorAll('[data-precedence]').forEach((style) => style.remove())
   for (const key of Object.keys(document)) if (key.startsWith('__reactResources')) Reflect.deleteProperty(document, key)
 
+  if (SCRIPT in compiled) {
+    Object.assign(window, { __tick: tick })
+    return document.head.append(Object.assign(document.createElement('script'), { textContent: compiled[SCRIPT] }))
+  }
   // Plain JavaScript examples have no component. They fill the page themselves.
   if (!('App.tsx' in compiled)) return void load(compiled, 'index.js', overrides)
 

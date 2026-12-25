@@ -11,8 +11,8 @@ const RETRIES = 8
 
 type Job = { message: ToFrame; started: boolean; result: RunResult; resolve: (result: RunResult) => void }
 
-/** Drives the locked frame: live rendering while you type, and check runs in a fresh page. */
-export function useSandbox(options: Options = {}) {
+/** Drives the locked frame: live rendering while you type, and check runs in a fresh page. `page` is for exercises about CSS. */
+export function useSandbox({ page = false, ...options }: Options & { page?: boolean } = {}) {
   const iframe = useRef<HTMLIFrameElement>(null)
   // A new key replaces the frame.
   const [frame, setFrame] = useState({ key: 0, checks: false })
@@ -20,6 +20,7 @@ export function useSandbox(options: Options = {}) {
   const retries = useRef(0)
   const [error, setError] = useState<string>()
   const [logs, setLogs] = useState<string[]>([])
+  const [width, setWidth] = useState<number>()
   const files = useRef<Files>(undefined)
   const job = useRef<Job>(undefined)
   const renderId = useRef(0)
@@ -52,6 +53,7 @@ export function useSandbox(options: Options = {}) {
     ready.current = false
     clearTimeout(timer.current)
     const checks = !!job.current
+    setWidth(undefined)
     setFrame(({ key }) => ({ key: key + 1, checks }))
   }
 
@@ -98,6 +100,8 @@ export function useSandbox(options: Options = {}) {
           return current ? void current.result.logs.push(data.error) : setError(data.error)
         case 'log':
           return current ? void current.result.logs.push(data.text) : setLogs((all) => [...all, data.text])
+        case 'width':
+          return setWidth(data.width)
         case 'check':
           current?.result.checks.push(data.check)
           return watch(5500, HUNG)
@@ -119,8 +123,10 @@ export function useSandbox(options: Options = {}) {
     error,
     /** What the live preview printed since the last render. */
     logs,
+    /** What a check wants. */
+    width,
     /** Only during checks may the app move the focus by itself. Otherwise it would take it from the editor while you type. */
-    frame: { key: frame.key, ref: iframe, src: '/frame', sandbox: 'allow-scripts allow-forms allow-modals', allow: frame.checks ? 'focus-without-user-activation *' : undefined },
+    frame: { key: frame.key, ref: iframe, src: page ? '/frame#page' : '/frame', sandbox: 'allow-scripts allow-forms allow-modals', allow: frame.checks ? 'focus-without-user-activation *' : undefined },
     render(next: Files) {
       files.current = next
       if (ready.current && !job.current) renderLatest()

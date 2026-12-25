@@ -2,6 +2,8 @@ import * as monaco from 'monaco-editor/editor'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 import 'monaco-editor/features/register.all'
 // Syntax highlighting only. The TypeScript service is left out so nothing can suggest code.
+import 'monaco-editor/languages/definitions/css/register'
+import 'monaco-editor/languages/definitions/html/register'
 import 'monaco-editor/languages/definitions/javascript/register'
 import 'monaco-editor/languages/definitions/typescript/register'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -19,6 +21,11 @@ const theme = (base: 'vs' | 'vs-dark', c: Record<'paper' | 'line' | 'number' | '
     { token: 'string', foreground: c.string },
     { token: 'number', foreground: c.value },
     { token: 'regexp', foreground: c.value },
+    { token: 'invalid', foreground: c.value },
+    { token: 'delimiter.html', foreground: c.comment },
+    ...['tag', 'tag.css', 'tag.html'].map((token) => ({ token, foreground: c.keyword })),
+    ...['attribute.name', 'attribute.name.css', 'attribute.name.html'].map((token) => ({ token, foreground: c.value })),
+    ...['attribute.value', 'attribute.value.css', 'attribute.value.html', 'attribute.value.number.css', 'attribute.value.unit.css', 'attribute.value.hex.css', 'string.html'].map((token) => ({ token, foreground: c.string })),
   ],
   colors: {
     'editor.background': `#${c.paper}`,
@@ -38,7 +45,10 @@ function useMonacoTheme() {
   return theme
 }
 
-type Props = { value: string; language?: 'javascript' | 'typescript'; readOnly?: boolean; compare?: string; onChange?: (code: string) => void; onRun?: () => void }
+/** By the end of its name. */
+export const languageOf = (file: string) => (/\.(css|html)$/.exec(file)?.[1] ?? 'typescript')
+
+type Props = { value: string; language?: string; readOnly?: boolean; compare?: string; onChange?: (code: string) => void; onRun?: () => void }
 
 /** Uncontrolled after mount: change `key` to load different code. Lines that `compare` does not have are highlighted. */
 export function Editor({ value, language = 'javascript', readOnly = false, compare, onChange, onRun }: Props) {
@@ -92,17 +102,17 @@ export function Editor({ value, language = 'javascript', readOnly = false, compa
 }
 
 /** Highlighted code for reading. Shows plain text until the colours are ready. */
-export function CodeBlock({ code }: { code: string }) {
+export function CodeBlock({ code, language = 'typescript' }: { code: string; language?: string }) {
   const [html, setHtml] = useState<string>()
   const theme = useMonacoTheme()
   useEffect(() => {
     let active = true
-    void monaco.editor.colorize(code, 'typescript', {}).then((colored) => active && setHtml(colored))
+    void monaco.editor.colorize(code, language, {}).then((colored) => active && setHtml(colored))
     return () => {
       active = false
     }
     // Every theme numbers its colours differently.
-  }, [code, theme])
+  }, [code, language, theme])
   const className = 'overflow-x-auto p-4 font-mono text-[13px] leading-relaxed whitespace-pre'
   // Monaco escapes the code. That matters, because an AI writes some of it.
   return html ? <div className={className} dangerouslySetInnerHTML={{ __html: html }} /> : <pre className={className}>{code}</pre>

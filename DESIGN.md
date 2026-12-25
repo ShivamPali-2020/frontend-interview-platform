@@ -47,7 +47,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Folder` | A sheet with index tabs |
 | `Tabs` | Index tabs across a page. Each one has an address |
 | `tab` | One index tab in the colour of the track, for a `Folder` and for `Tabs`. The open one stands higher and belongs to the board |
-| `hang` | A topic that hangs from the bar at the top. The open one hangs lower |
+| `hang` | A topic that hangs from the bar at the top. The open one hangs lower. One that comes later is grey, with a dashed edge |
 | `Strip` | A row of links that may be wider than a phone. It scrolls to the one that is open |
 | `Pills` | One choice out of a few. The dark part glides to it |
 | `workspace` | A page that fills the window with one or more sheets. Put `data-full` on it: the footer and the row of topics hide, and the bar shows the way back |
@@ -55,7 +55,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Phone`, `Place`, `Road`, `Packet`, `Gauge`, `Words` | The parts of a simulator, on a stage of 600 by 400 (`stage.tsx`). They are drawn anew at every moment, so they take a time and not an animation |
 | `Drawn`, `Arrow`, `Tick`, `Cross`, `Tally` | Lines that a pen draws |
 | `Pointer` | The cursor of somebody, with a name |
-| `Stamp` | "Solved". Once, for something you earned |
+| `Stamp` | "Solved", or "Called it" for a right guess. Once, for something you earned. It covers no text |
 | `.marker` | A text marker behind one or two key words |
 | `btn`, `btn-primary`, `field`, `slider` | Buttons and fields. One primary button in each place |
 

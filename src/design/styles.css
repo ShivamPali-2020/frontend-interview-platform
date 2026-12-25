@@ -83,6 +83,8 @@
   &:hover { @apply pb-4; }
   &:focus-visible { outline-offset: -5px; }
   &[aria-current='page'] { @apply pb-4 font-extrabold; }
+  /* Not ready yet. */
+  &[data-soon]:not([aria-current='page']) { @apply border-dashed bg-canvas text-muted hover:text-ink; }
 }
 @keyframes hang { from { transform: translateY(-110%); } }
 /* The part of a bar that you hold. */

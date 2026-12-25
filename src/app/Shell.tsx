@@ -96,16 +96,24 @@ function Switches({ className }: { className: string }) {
   )
 }
 
-/** The topics of your roles hang from the bar. One of another role hangs there, too, as long as it is open. */
+/** The topics of your roles hang from the bar. One of another role hangs there, too, as long as it is open. Behind them, everybody sees what is coming. */
 function Stack({ roles }: { roles?: Role[] }) {
   const open = useOpenTopic()
   const mine = roles && stackOf(roles)
+  const all = mine ? Object.entries(tracks) : []
+  const ready = all.filter(([slug, { soon }]) => !soon && (slug === open || mine!.includes(slug)))
+  const coming = all.filter(([, { soon }]) => soon)
+  const hang = ([slug, { title, colour, soon }]: (typeof all)[number], i: number) => (
+    <li key={slug} className="shrink-0">
+      <NavLink to={`/${slug}`} data-note={colour} data-soon={soon && ''} className="hang" style={{ '--i': i } as CSSProperties}>{title}{soon && <span className="sr-only"> (coming soon)</span>}</NavLink>
+    </li>
+  )
   return (
     <div className="-mt-4 full:hidden">
       <Strip label="Your tech stack" open={open} className="min-h-13 gap-1.5 px-7 sm:px-10">
-        {Object.entries(tracks).filter(([slug]) => mine && (slug === open || mine.includes(slug))).map(([slug, { title, colour }], i) => (
-          <li key={slug} className="shrink-0"><NavLink to={`/${slug}`} data-note={colour} className="hang" style={{ '--i': i } as CSSProperties}>{title}</NavLink></li>
-        ))}
+        {ready.map(hang)}
+        {coming.length > 0 && <li aria-hidden className="hand shrink-0 pt-2 pr-0.5 pl-4 text-xl leading-tight text-muted">soon:</li>}
+        {coming.map((topic, i) => hang(topic, ready.length + i))}
       </Strip>
     </div>
   )

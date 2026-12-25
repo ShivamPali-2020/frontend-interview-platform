@@ -18,8 +18,8 @@ export const isReady = (role: Role) => !ROLES[role].soon || import.meta.env.DEV
 /** The names of the plates on the bar. Frontend and backend together are "Full stack". */
 export const nameOf = (roles: Role[]) => roleNames.filter((role) => roles.includes(role)).map((role) => ROLES[role].title).join(' + ').replace('Frontend + Backend', 'Full stack')
 
-/** The topics of these roles, in order. One that they share is there once. */
-export const stackOf = (roles: Role[]) => Object.keys(tracks).filter((slug) => tracks[slug]!.roles.some((role) => roles.includes(role)))
+/** The topics of these roles, in order. One that they share is there once, and what is still to come is not among them. */
+export const stackOf = (roles: Role[]) => Object.keys(tracks).filter((slug) => !tracks[slug]!.soon && tracks[slug]!.roles.some((role) => roles.includes(role)))
 
 /** Whether an exercise is for these roles. If you open a topic that none of them has, you see all of it. */
 export const isFor = ({ track, roles: own }: Card, roles: Role[]) => !own || own.some((role) => roles.includes(role)) || !tracks[track]!.roles.some((role) => roles.includes(role))

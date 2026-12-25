@@ -12,12 +12,15 @@ export type ToFrame =
   | { type: 'render'; id: number; files: Files; options: Options }
   | { type: 'check'; files: Files; tests: string; stage: 1 | 2; options: Options }
   | { type: 'run'; input: RunInput }
+  | { type: 'play'; files: Files; steps: string[]; css: string }
 export type FromFrame =
   | { type: 'ready' }
   | { type: 'rendered'; id: number; error?: string }
   | { type: 'error'; error: string }
   | { type: 'log'; text: string }
   | { type: 'check'; check: Check }
+  /** A check wants the window this wide. */
+  | { type: 'width'; width: number }
   | { type: 'done'; error?: string }
 
 /** The address of this page still names the website. Only the website may send code, and only a frame without rights runs it. */
@@ -64,11 +67,33 @@ function run(input: RunInput) {
   worker.postMessage(input)
 }
 
-/** Apps and lessons, on this page. */
+/** The code of a question, once. Its console speaks as the one of Chrome does, and errors that nobody catches are lines of it, too. */
+async function play({ files, steps, css }: Extract<ToFrame, { type: 'play' }>) {
+  const log = (text: string) => send({ type: 'log', text: text.startsWith('Uncaught') ? text.split('. ')[0]! : text })
+  console.log = (...values) => log(values.map((value) => (typeof value === 'string' ? value : format(value))).join(' '))
+  window.addEventListener('error', ({ message }) => log(message.replace(/^(?!Uncaught)/, 'Uncaught ')))
+  window.addEventListener('unhandledrejection', ({ reason }) => log(`Uncaught (in promise) ${reason}`))
+  // A script as on any page, and no module: `var`, `this` and names that nobody declared behave as they do there.
+  if ('script.js' in files) return document.head.append(Object.assign(document.createElement('script'), { textContent: files['script.js'] }))
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css }))
+  // @ts-expect-error A script without types.
+  const [app] = await Promise.all([import('./play'), import('@tailwindcss/browser')])
+  await app.play(files, steps, log)
+}
+
+/** Resolves as soon as the window has this width. */
+const width = (pixels: number) =>
+  new Promise<void>((resolve) => {
+    if (innerWidth === pixels) return resolve()
+    window.addEventListener('resize', () => resolve(), { once: true })
+    send({ type: 'width', width: pixels })
+  })
+
+/** Apps and lessons, on this page. With `#page` it is for exercises about CSS. */
 async function openPage() {
   for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { value: new MemoryStorage(), configurable: true })
   // @ts-expect-error A script without types: Tailwind, as it watches a page.
-  const [{ check, compile, show }] = await Promise.all([import('./sandbox'), import('@tailwindcss/browser')])
+  const { check, compile, show } = location.hash === '#page' ? await import('./pages') : (await Promise.all([import('./sandbox'), import('@tailwindcss/browser')]))[0]
   const sheet = document.head.appendChild(document.createElement('style'))
   let logs = 0
   let used = false
@@ -89,9 +114,9 @@ async function openPage() {
   window.addEventListener('error', (event) => send({ type: 'error', error: event.message }))
   window.addEventListener('unhandledrejection', (event) => send({ type: 'error', error: `Unhandled rejection: ${describe(event.reason)}` }))
 
-  return async (message: Exclude<ToFrame, { type: 'run' }>) => {
+  return async (message: Extract<ToFrame, { type: 'render' | 'check' }>) => {
     // Plain JavaScript leaves timers and listeners behind. Only a new page gets rid of them.
-    if (used && message.type === 'render' && !('App.tsx' in message.files)) return location.reload()
+    if (used && message.type === 'render' && ('index.js' in message.files || 'script.js' in message.files)) return location.reload()
     used = true
     let error: string | undefined
     sheet.textContent = message.options.css ?? ''
@@ -105,7 +130,7 @@ async function openPage() {
       return send({ type: 'rendered', id: message.id, error })
     }
     try {
-      await check(message.files, message.tests, message.stage, (result) => send({ type: 'check', check: result }))
+      await check(message.files, message.tests, message.stage, (result) => send({ type: 'check', check: result }), width)
     } catch (reason) {
       error = describe(reason)
     }
@@ -114,11 +139,12 @@ async function openPage() {
 }
 
 if (locked) {
-  // The runner for single files does without React and starts at once.
+  // Single files and questions do without React, and start at once.
   const page = location.hash === '#js' ? undefined : await openPage()
   window.addEventListener('message', ({ data, origin }: MessageEvent<ToFrame>) => {
     if (origin !== site) return
     if (data.type === 'run') run(data.input)
+    else if (data.type === 'play') void play(data)
     else void page?.(data)
   })
   send({ type: 'ready' })

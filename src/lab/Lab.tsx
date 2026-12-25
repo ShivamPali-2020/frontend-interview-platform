@@ -11,7 +11,10 @@ type LabProps = { files: Files; compare?: Files; check?: string; version?: 'befo
 
 /** Editable code with a live preview. Change `key` to load other code. Experiments are not saved. */
 export function Lab({ files: initial, compare, check: tests, version, onVersion }: LabProps) {
-  const sandbox = useSandbox({ css, strict: false })
+  const page = 'page.html' in initial
+  // A script has nothing to show but its console.
+  const script = 'script.js' in initial
+  const sandbox = useSandbox(page ? { page } : { css, strict: false })
   const files = useRef<Files>(initial)
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [reset, setReset] = useState(0)
@@ -46,14 +49,14 @@ export function Lab({ files: initial, compare, check: tests, version, onVersion 
 
   const logs = result?.logs ?? sandbox.logs
   return (
-    <section aria-label="Lab" className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[28rem_30rem] gap-4 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+    <section aria-label="Lab" className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_30rem] gap-4 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
       <FileEditor key={reset} initial={initial} locked={[]} compare={compare} onChange={change} onRun={check} />
       <Folder
         label="Preview"
         tabs={onVersion ? (['before', 'after'] as const) : (['before'] as const)}
         value={version ?? 'before'}
         onChange={onVersion}
-        show={(name) => (onVersion ? (name === 'before' ? 'Before' : 'After') : 'It follows your edits')}
+        show={(name) => (onVersion ? (name === 'before' ? 'Before' : 'After') : script ? 'Its console follows your edits' : 'It follows your edits')}
         actions={
           <>
             <button className="btn" onClick={() => { setResult(undefined); setReset(reset + 1) }}>Reset</button>
@@ -61,8 +64,8 @@ export function Lab({ files: initial, compare, check: tests, version, onVersion 
           </>
         }
       >
-        <LivePreview sandbox={sandbox} busy={running} />
-        <div className="max-h-40 shrink-0 overflow-auto border-t-[1.5px] border-line px-4 py-2.5 text-sm" aria-live="polite">
+        <div className={script ? 'sr-only' : 'contents'}><LivePreview sandbox={sandbox} busy={running} sizes={page} /></div>
+        {!page && <div className={`overflow-auto border-line px-4 py-2.5 text-sm ${script ? 'flex-1' : 'max-h-40 shrink-0 border-t-[1.5px]'}`} aria-live="polite">
           {result && (
             <ul className="mb-2 space-y-1">
               {result.checks.map((c) => (
@@ -76,7 +79,8 @@ export function Lab({ files: initial, compare, check: tests, version, onVersion 
           )}
           <p className="font-mono text-xs text-faint">{logs.length ? 'console' : 'The console is empty.'}</p>
           {logs.slice(-60).map((line, i) => <p key={i} className="font-mono text-xs whitespace-pre-wrap">{line}</p>)}
-        </div>
+          {script && sandbox.error && <p role="alert" className="font-mono text-xs whitespace-pre-wrap text-fail">{sandbox.error}</p>}
+        </div>}
       </Folder>
     </section>
   )

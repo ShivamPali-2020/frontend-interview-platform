@@ -19,9 +19,10 @@ export function Stations({ path: { stations, steps, next, at }, title }: { path:
       <ol className="mt-20">
         {stations.map((station, i) => <Stop key={station.title} {...station} number={i + 1} here={i === at} next={next} />)}
       </ol>
+      {/* Not every topic has a round of its own. Then this leads to all of them. */}
       <Note to={`/interview?${new URLSearchParams({ round: title })}`} colour="green" tilt={-1.2} className="mt-9 max-w-sm sm:ml-7.5">
         <span className="hand text-2xl leading-tight text-accent">At the end of the path</span>
-        <span className="title mt-1 text-xl leading-tight">A mock interview about {title}</span>
+        <span className="title mt-1 text-xl leading-tight">A mock interview, and somebody who asks why</span>
       </Note>
     </>
   )

@@ -1,21 +1,22 @@
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Drawn, Frame, Note, Selected, Tally } from '@/design/board'
+import { Frame, Selected, Tally } from '@/design/board'
 import { CardNote } from '@/design/CardNote'
 import { firstName } from '@/features/partners/friend'
 import { Trail } from '@/features/path/Trail'
 import { useAccount } from '@/lib/account'
 import { streak } from '@/lib/db'
-import { tracks } from '@/lib/registry'
+import { kinds, tracks } from '@/lib/registry'
 import { addRoles, useRoles } from '@/lib/roles'
 import { timesOf } from '@/lib/summary'
 import { today } from '@/lib/today'
 import { useProgress, type Row } from '@/lib/useProgress'
 import { Hero } from './Hero'
+import { WarmUp, WARM_UP } from './WarmUp'
 import { Welcome } from './Welcome'
 
-const WARM_UP = 5
-const SPEECH = ['M30 20h82a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H70L50 88V68H30a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z', 'M136 44h40a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-6v16l-16-16h-18a6 6 0 0 1-6-6V50a6 6 0 0 1 6-6z']
+/** Nobody does a whole system design in one day. */
+const LONGEST = 45
 
 /** Today: what to do now. The first visit gets a page of its own. */
 export function Home() {
@@ -37,17 +38,17 @@ export function Home() {
     const [from, row] = [partners.find((p) => p.id === sender), rows.find((row) => row.slug === slug && !row.open)]
     return from && row ? [[`From ${firstName(from)}`, row] as const] : []
   }).slice(0, 2)
-  if (![attempts, lessons, episodes, wishes].some((list) => list.length)) return <Welcome roles={roles} way={main} />
+  if (![attempts, lessons, episodes, wishes].some((list) => list.length)) return <Welcome roles={roles} ways={ways} />
 
-  const next = main?.next
-  const plan: (readonly [string, Row])[] = [...wishes, ...(next ? [['Next on your path', next] as const] : []), ...due.map((row) => ['Revise', row] as const), ...(other ? [['A change of scene', other.next!] as const] : [])]
+  const { task, next } = main ?? {}
+  const scene = other && (other.task ?? other.next)
+  const plan: (readonly [string, Row])[] = [...wishes, ...(task ? [[kinds[task.kind]!.verb, task] as const] : []), ...(next ? [['Next on your path', next] as const] : []), ...due.map((row) => ['Revise', row] as const), ...(scene ? [['A change of scene', scene] as const] : [])]
   // A partner can wish for what is planned anyway.
   const notes = plan.filter(([, row], i) => plan.findIndex(([, other]) => other.slug === row.slug) === i)
-  const minutes = WARM_UP + [...(next ? [next] : []), ...due].reduce((sum, row) => sum + (row.minutes ?? 0), 0)
-  const parts = ['a warm-up', next && 'the next step on your path', due.length > 0 && `${due.length > 1 ? 'two' : 'one'} to revise before you forget ${due.length > 1 ? 'them' : 'it'}`, other && 'a change of scene if you like']
+  const minutes = WARM_UP + [...new Set([task, next, ...due])].reduce((sum, row) => sum + Math.min(row?.minutes ?? 0, LONGEST), 0)
+  const parts = ['a warm-up', task && 'something to solve', next && next !== task && 'the next step on your path', due.length > 0 && `${due.length > 1 ? 'two' : 'one'} to revise before you forget ${due.length > 1 ? 'them' : 'it'}`, scene && 'a change of scene if you like']
   const sentence = new Intl.ListFormat('en').format(parts.filter((part) => typeof part === 'string'))
-  const first = next ?? due[0] ?? other?.next
-  const begun = first?.started || main?.steps.some((step) => step.done)
+  const first = task ?? next ?? due[0] ?? scene
   const days = streak(timesOf(attempts, lessons))
 
   return (
@@ -57,19 +58,14 @@ export function Home() {
           <h1 className="title text-[clamp(2.6rem,5vw,3.9rem)] leading-[1.02]">Pick up the pen.<br />{minutes} minutes today.</h1>
         </Selected>
         <p className="mt-9 max-w-md text-lg text-pretty text-muted first-letter:uppercase">{sentence}.</p>
-        {first && <Link to={first.path} className="btn-primary mt-7 max-w-full px-6 py-3 text-base whitespace-normal!">{first.due ? 'Revise' : begun ? 'Go on with' : 'Start with'} “{first.title}”</Link>}
+        {first && <Link to={first.path} className="btn-primary mt-7 max-w-full px-6 py-3 text-base whitespace-normal!">{first.due ? 'Revise' : first.started ? 'Go on with' : kinds[first.kind]!.verb} “{first.title}”</Link>}
       </Hero>
 
       <Frame name="Today" className="mt-2">
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14.5rem),1fr))] gap-6">
           <li className="grid grid-rows-[auto_1fr] gap-2">
             <Label>Warm up</Label>
-            <Note to="/interview/quick" colour="green" tilt={-1.2} className="min-w-0">
-              <Drawn viewBox="0 0 206 118" paths={SPEECH} className="mx-auto mb-3 h-28 max-w-full" />
-              <span className="title text-xl leading-tight">Answer before you look</span>
-              <span className="mt-1.5 text-sm text-muted">Two interview questions, out loud</span>
-              <span className="hand mt-auto pt-4 text-right text-lg leading-none">{WARM_UP} min</span>
-            </Note>
+            <WarmUp track={main?.track} />
           </li>
           {notes.map(([label, row], i) => (
             <li key={row.slug} className="grid grid-rows-[auto_1fr] gap-2"><Label>{label}</Label><CardNote row={row} index={i + 1} doodle={tracks[row.track]!.doodle} /></li>

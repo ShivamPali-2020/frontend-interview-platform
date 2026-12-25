@@ -20,6 +20,8 @@ export type Track = {
   parts?: { title: string; stage: string }[]
   /** Good pages elsewhere, for one of the tabs. */
   resources?: Resource[]
+  /** What will be there. Such a topic is not ready: everybody sees it in the row, in grey, and its page says what is coming. */
+  soon?: string[]
 }
 /** `to` is a page of this app, or a whole address. */
 export type Resource = { tab: Tab; title: string; about: string; to: string }

@@ -7,6 +7,11 @@ export default {
   colour: 'violet',
   promise: 'Types that find the mistake before your users do.',
   doodle: ['M58 26L26 55L58 84', 'M142 26L174 55L142 84', 'M80 32H120', 'M100 32V82'],
+  soon: [
+    'Puzzles: make a type say exactly what you mean',
+    'Types for real code: the answer of a server, the props of a component, a store',
+    'Rapid fire about generics, narrowing, conditional and mapped types',
+  ],
   resources: [
     { tab: 'learn', title: 'The TypeScript handbook', about: 'The official way through the language. Begin here if you know JavaScript.', to: 'https://www.typescriptlang.org/docs/handbook/intro.html' },
     { tab: 'learn', title: 'Narrowing', about: 'How a check in your code makes a type smaller, and what “never” is for.', to: 'https://www.typescriptlang.org/docs/handbook/2/narrowing.html' },

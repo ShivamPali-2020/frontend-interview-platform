@@ -6,7 +6,7 @@ import { byLevel } from '@/lib/tabs'
 
 /** `starter/`, `solution/` and `tests.js` are next to it. */
 export type AppBrief = CaseBrief & {
-  /** Roles, labels and texts the checks look for. Everything they rely on must be listed. */
+  /** What the checks look for: roles, labels and texts, or for a page the classes and what they measure. Everything they rely on must be listed. */
   screen: string[]
   /** Starter files that cannot be edited. The checks may replace what they export. */
   locked: string[]

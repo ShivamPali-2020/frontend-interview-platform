@@ -1,7 +1,7 @@
 import { useRef, useState, type SubmitEvent } from 'react'
 import { Folder } from '@/design/Folder'
 import type { Files } from '@/lib/content'
-import { Editor } from './Editor'
+import { Editor, languageOf } from './Editor'
 
 const FILE_NAME = /^[\w-]+(\/[\w-]+)*\.tsx?$/
 
@@ -11,7 +11,9 @@ type FileEditorProps = { initial: Files; locked: string[]; /** The one that is o
 export function FileEditor({ initial, locked, first, compare, onChange, onRun }: FileEditorProps) {
   const files = useRef(initial)
   const [names, setNames] = useState(Object.keys(initial))
-  const main = 'App.tsx' in initial ? 'App.tsx' : 'index.js'
+  const main = ['App.tsx', 'index.js', 'styles.css', 'script.js'].find((name) => name in initial)!
+  // Only an app or a lesson can have more files.
+  const grows = main === 'App.tsx' || main === 'index.js'
   const [active, setActive] = useState(first ?? main)
   // Opened editors stay mounted, so each file keeps its undo history and scroll position.
   const [opened, setOpened] = useState([active])
@@ -59,7 +61,7 @@ export function FileEditor({ initial, locked, first, compare, onChange, onRun }:
       show={(name) => <span className="font-mono text-xs">{name}{locked.includes(name) && ' (read only)'}</span>}
       className="min-h-[60vh] lg:min-h-0"
       actions={
-        <>
+        grows && <>
           <button className={action} onClick={() => setNaming('new')}>New file</button>
           {!fixed && <button className={action} onClick={() => setNaming('rename')}>Rename</button>}
           {!fixed && <button className={`${action} hover:text-fail`} onClick={remove}>Delete</button>}
@@ -81,7 +83,7 @@ export function FileEditor({ initial, locked, first, compare, onChange, onRun }:
           <div key={name} className={`absolute inset-0 ${name === active ? '' : 'invisible'}`}>
             <Editor
               value={files.current[name] ?? ''}
-              language="typescript"
+              language={languageOf(name)}
               readOnly={locked.includes(name)}
               compare={compare && (compare[name] ?? '')}
               onChange={(code) => update({ ...files.current, [name]: code })}

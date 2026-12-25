@@ -21,6 +21,9 @@ export function stepsOf(name: string, rows: Row[]): Row[] {
 /** What you would do now. A solution that you have seen is not a task any more. It comes back for revision. */
 const isOpen = (step: Step) => !step.done && !step.open && !step.skipped
 
+/** What you have started comes first, even if it is further on. */
+const nextIn = (steps: Step[]) => steps.find((step) => step.started && isOpen(step)) ?? steps.find(isOpen)
+
 /** The way through a topic, with your progress. */
 export function pathOf(track: string, rows: Row[], skipped: string[]) {
   const stations = (paths[track] ?? []).flatMap(({ title, steps: names }) => {
@@ -28,9 +31,14 @@ export function pathOf(track: string, rows: Row[], skipped: string[]) {
     return steps.length ? { title, steps, minutes: steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0), behind: !steps.some(isOpen) } : []
   })
   const steps = stations.flatMap((station) => station.steps)
-  // What you have started comes first, even if it is further on.
-  const next = steps.find((step) => step.started && isOpen(step)) ?? steps.find(isOpen)
-  return { stations, steps, next, /** The station where you are. */ at: stations.findIndex((station) => station.steps.includes(next!)) }
+  const next = nextIn(steps)
+  return {
+    stations, steps, next,
+    /** The next thing to do yourself, for a day that begins with practice. */
+    task: nextIn(steps.filter((step) => !kinds[step.kind]!.teaches)),
+    /** The station where you are. */
+    at: stations.findIndex((station) => station.steps.includes(next!)),
+  }
 }
 export type Path = ReturnType<typeof pathOf>
 

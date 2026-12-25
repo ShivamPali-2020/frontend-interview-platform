@@ -16,7 +16,7 @@ Read "A chapter" in `docs/content.md`, and one finished chapter from start to en
 5. **Continue the story.** Look at `stage` in `track.ts` and at the chapters before and after, so that people, numbers and events fit.
 6. **Build the lab:** `before/` has a problem that one can *see*, `after/` is one good answer, and `check.js` tells them apart.
 7. **Choose the picture.** `steps` for something that moves, `tree` for what renders, `timeline` for time, `folders` for structure, `life` for what runs at the start, in between and at the end.
-8. **Write three to five questions**, from "Core" to "Senior". Say the answers out loud. If one takes more than 40 seconds, shorten it. A really hard one belongs into `questions.md` of the track, as an advanced question. `docs/content.md` has the format.
+8. **Write three to five questions**, from "Core" to "Senior". Say the answers out loud. If one takes more than 40 seconds, shorten it. A really hard one belongs into `questions.md` of the track, as an advanced question, and "What does this print?" into `output.md`. `docs/content.md` has both formats.
 
 ## Check
 

@@ -4,7 +4,7 @@ import type { Card } from './registry'
 export type Files = Record<string, string>
 
 const briefs = import.meta.glob('/src/tracks/*/*/*/brief.ts', { import: 'default' })
-const texts = import.meta.glob<string>(['/src/tracks/*/*/*/*.{js,md}', '/src/tracks/*/*/*/{starter,solution,before,after}/**/*.{ts,tsx,js}'], { query: '?raw', import: 'default' })
+const texts = import.meta.glob<string>(['/src/tracks/*/*/*/*.{js,md}', '/src/tracks/*/*/*/{starter,solution,before,after}/**/*.{ts,tsx,js,css,html}'], { query: '?raw', import: 'default' })
 
 /** Everything in the folder of an exercise. Each part loads when it is asked for. */
 export function folderOf({ track, kind, slug }: Pick<Card, 'track' | 'kind' | 'slug'>) {

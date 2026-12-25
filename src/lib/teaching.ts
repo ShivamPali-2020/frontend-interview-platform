@@ -1,6 +1,7 @@
 export type Block =
   | string
-  | { code: string }
+  /** A piece of code to read. It is TypeScript, if nothing else is said. */
+  | { code: string; language?: string }
   /** What some code prints. Lines in brackets are what somebody does. */
   | { console: string }
   /** A complete example that opens in the lab: a React app, or plain JavaScript that fills `#root`. */
@@ -10,6 +11,8 @@ export type Block =
   /** Where the animated picture of the chapter belongs. */
   | { picture: true }
 export type Example = Extract<Block, { run: string }>
+/** In a console, a line in brackets is what somebody does: `(click "Add")`. */
+export const isStep = (line: string) => line.startsWith('(')
 export type Teaching = { topic: string; intro: string; steps: { title: string; blocks: Block[] }[] }
 
 /**
@@ -49,7 +52,7 @@ function parseBlocks(text: string) {
       const kind = part.slice(0, end)
       const code = part.slice(end + 1).trimEnd()
       if (kind === 'console') return [{ console: code }]
-      return [kind.endsWith(' run') ? { run: code, file: kind.startsWith('js') ? 'index.js' : 'App.tsx' } : { code }]
+      return [kind.endsWith(' run') ? { run: code, file: kind.startsWith('js') ? 'index.js' : 'App.tsx' } : { code, language: /^(css|html)$/.exec(kind)?.[0] }]
     }
     return part.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p): Block => {
       if (p === '[picture]') return { picture: true }

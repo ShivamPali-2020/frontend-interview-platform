@@ -12,14 +12,22 @@ test('the bar has a name for every combination of plates', () => {
 })
 
 test('the row of topics has everything that the roles need, in order, and shared topics once', () => {
-  const frontend = ['javascript', 'typescript', 'css', 'react', 'system-design']
-  expect(stackOf(['frontend'])).toEqual(frontend)
-  expect(stackOf(['backend'])).toEqual(['javascript', 'typescript', 'system-design'])
-  expect(stackOf(['testing'])).toEqual(['javascript', 'typescript'])
+  expect(stackOf(['frontend'])).toEqual(['javascript', 'css', 'react', 'system-design'])
+  expect(stackOf(['backend'])).toEqual(['javascript', 'system-design'])
+  expect(stackOf(['testing'])).toEqual(['javascript'])
   for (const bar of bars) {
     const stack = stackOf(bar)
     expect(stack).toEqual(Object.keys(tracks).filter((slug) => bar.some((role) => stackOf([role]).includes(slug))))
     expect(new Set(stack).size).toBe(stack.length)
+  }
+})
+
+test('a topic that comes later has no exercises yet, and belongs to nobody’s stack', () => {
+  const later = Object.keys(tracks).filter((slug) => tracks[slug]!.soon)
+  expect(later).toEqual(['typescript', 'nodejs', 'databases', 'testing', 'playwright', 'java'])
+  for (const slug of later) {
+    expect(cards.filter((card) => card.track === slug), slug).toEqual([])
+    expect(stackOf(roleNames), slug).not.toContain(slug)
   }
 })
 

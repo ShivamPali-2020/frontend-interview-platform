@@ -5,7 +5,7 @@ import type { Row } from './useProgress'
 
 const DAY = 86_400_000
 
-/** The board of today, for the topics of your roles: what is due, the next step on your path, and a change of scene. */
+/** The board of today, for the topics of your roles: something to solve, the next step on your path, what is due, and a change of scene. */
 export function today(rows: Row[], skipped: string[], roles: Role[], now = Date.now()) {
   const topics = stackOf(roles)
   const mine = rows.filter((row) => isFor(row, roles))

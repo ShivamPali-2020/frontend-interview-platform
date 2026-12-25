@@ -6,33 +6,35 @@ Every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. As soon as it i
 | --- | --- | --- |
 | `problems` | One file of JavaScript with checks | `starter.js`, `solution.js`, `tests.js`, `scene.tsx` |
 | `apps` | A small React app with several files | `starter/`, `solution/`, `tests.js`, `scene.tsx` |
+| `pages` | A page with a complaint. You repair its CSS | `starter/page.html`, `starter/styles.css`, `solution/styles.css`, `tests.js`, `scene.tsx` |
 | `chapters` | A lesson, a lab and interview questions | `learn.md`, `before/`, `after/`, `check.js` |
 | `designs` | A big frontend, in five steps | `learn.md`, `simulate.ts` and `simulate.test.ts`, `Stage.tsx`, `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `playgrounds` | An idea that you can touch | `Page.tsx` and whatever it needs |
 | `videos` | A series on YouTube | nothing |
 
-The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` means.
+The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` means. The questions of "Output-based magic" and "Rapid fire" need no folder. They stand in `output.md` and `questions.md` of the topic.
 
 **For every kind:**
 
-- The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`.
+- The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`, and those of pages with `css-`.
 - **`order`** counts from 1 inside one kind of one track, without gaps. In a course it counts inside its `part`. To put something in the middle, move the others up.
 - **The path.** Put the slug into `src/tracks/<track>/path.ts`, at the station where it fits. A station is one idea: first what teaches it, then what to do with it. A test fails until every exercise stands there exactly once.
 - **`roles`** are only for an exercise that not everybody needs who learns the topic. A design always has them, because "System design" belongs to frontends and to backends.
 - **`[[slug]]`** in a text becomes a link to another exercise. For a chapter it shows the number, so "see chapter [[forms]]" is right even after the chapters have moved. Never write such a number yourself.
 - Run `pnpm test` at the end. It runs your solution, your starter and your examples.
 
-**Where it appears.** Every topic has the same tabs, and the kind decides which one is right:
+**Where it appears.** Every topic has the same tabs, and the kind decides which one is right. What you do comes first, because that is what this site is for. What teaches it comes after:
 
 | Tab | What is in it |
 | --- | --- |
+| Practice | `problems`, `apps` and `pages` up to "Intermediate", the simulators and apps of `designs` |
+| Output-based magic | the questions in `output.md`: what does this code print, or draw? |
+| Advanced practice | the same kinds with the level "Advanced", the whiteboard and the interview of `designs` |
+| Rapid fire | the `questions` of all chapters and designs, and `questions.md` |
 | Path | everything, in the order in which one learns it (`path.ts`) |
 | Watch | `videos`, as folders |
 | Learn | `chapters`, `playgrounds`, the lessons of `designs` |
 | Solved examples | the finished board and the finished app of `designs`, each below a cover |
-| Practice | `problems` and `apps` up to "Intermediate", the simulators and apps of `designs` |
-| Advanced practice | `problems` and `apps` with the level "Advanced", the whiteboard and the interview of `designs` |
-| Rapid fire | the `questions` of all chapters and designs, and `questions.md` |
 
 A link to a good page elsewhere needs no folder. It is one line in `resources` in `track.ts`, with the tab where it belongs.
 
@@ -115,9 +117,36 @@ The brief is the same, without `api`, `example` and `exports`, but with two othe
 
 Apps can use React, React Router, Redux Toolkit, Zustand and Tailwind classes.
 
+## A broken page
+
+Somebody complains about a page, and only its CSS can be changed. The brief is the one of an app, with `locked: ['page.html']` and the type `PageBrief` from `@/kinds/pages`. `page.html` has only what stands in the `body`. There is no Tailwind and no JavaScript.
+
+- **The complaint must be visible at once**, in the window that people see first, which is about 400 pixels wide. If it needs another width, the story says so, and they find it with the slider.
+- `screen` appears as "What the checks measure". It names the classes that they look for, and what they measure.
+- One cause is a lesson. Several causes that look the same are an exercise. A repair that only hides the symptom must fail.
+
+`tests.js` measures what the browser has really drawn:
+
+```js
+test('the price is inside its card, on every screen', async () => {
+  for (const pixels of [280, 1000]) {
+    await width(pixels)
+    mount()
+    expect(Math.round(box('.item').right - box('.price').right), 'pixels to the edge').toBe(12)
+  }
+})
+```
+
+- `mount()` starts the page again, at its top. `mount({ 'styles.css': … })` does it with another version of a file, and `files` has what somebody has written.
+- `await width(pixels)` makes the window as wide as a phone or a computer, from 280 to 1000. Set it in every check that measures something, because everybody has another preview.
+- `box(selector)` is where something is and how large, `look(selector, 'color')` is what the browser has worked out, and `onTop(selector)` says whether a click would reach it.
+- `sleep`, `rejection` and `expect` work as in a problem. A check has five seconds.
+- **Several good repairs must pass.** Measure the result, and never look for a certain property, unless the brief asks for it. Allow one pixel of difference, for windows from 250 to 1200 pixels high and for wider fonts, such as Verdana.
+- `pnpm exec vitest run --project 'pages-*'` runs them in the Chrome of your computer, because the pretend browser of the other tests knows no layout. Without Chrome they are skipped, so don't take a skipped test for a good one.
+
 ## The picture of an exercise
 
-Problems and apps have a small moving picture, `scene.tsx`. It is drawn on 240 by 120, in one colour, and shows the problem.
+Problems, apps and pages have a small moving picture, `scene.tsx`. It is drawn on 240 by 120, in one colour, and shows the problem.
 
 ```tsx
 import { delay, range } from '@/design/timing'
@@ -246,26 +275,79 @@ export type Props = StageProps<typeof it>
 
 **Solved examples.** The page behind `?step=solution` shows the finished board, the running solution and the explanations of `build`. It takes everything from the brief, so there is nothing to write for it. It is the only place where a solution is open before somebody has solved the exercise, and it has a cover that says so.
 
+## Output-based magic
+
+"What does this print?" is a question that every interviewer has ready. Here, nobody only reads the answer. You tap the lines in the order in which the console will print them, and then the code really runs. For CSS you choose the picture that the browser will draw, and then it draws it.
+
+The questions stand in `src/tracks/<track>/output.md`, below the idea that they are about:
+
+`````md
+# Closures
+
+## Three doors that close too late
+
+[[closures-and-loops]]
+
+What does each door say?
+
+```js run
+for (var door = 1; door <= 3; door++) {
+  setTimeout(() => console.log(door))
+}
+```
+
+```console
+4
+4
+4
+```
+
+```traps
+1
+2
+3
+```
+
+Why it is like this, in a few sentences, and what you would write instead.
+
+### And then they ask: the next question?
+
+Its answer.
+`````
+
+- `[[slug]]` leads to a chapter, `[Title](https://…)` to a page of the official docs. After that you can put a question. It stands above the code until it has run. You need one if the title gives the answer away.
+- `` ```js run `` is a script, as on an ordinary page, so `var` and `this` behave as they do in old code. If it imports something, it is a module. `` ```tsx run `` is a complete `App.tsx`.
+- **`console` says exactly what the code prints.** Lines in brackets are what somebody does: `(click "Order")`, `(type "abc")`, `(1 second later)`, `(0.5 seconds later)`. An error is one line, such as `Uncaught TypeError: …`, up to its first full stop. `…` as the last line means that it goes on like this.
+- **`traps` are lines that never appear**, one for each common mistake. If the number of places gives something away, `(nothing)` in `console` is a place that stays empty, and in `traps` it is only an offer.
+- Lines of code have at most 62 characters, or they do not fit next to the console.
+
+**For CSS**, the code is one block `html` and one block `css`. Then come the pictures:
+
+`````md
+```right The button is red
+look('#pay', 'background-color') === 'rgb(255, 99, 71)'
+```
+
+```wrong The button is yellow
+#pay { background: gold }
+```
+`````
+
+- The first line of `right` names the picture, and the code below it is true only there. It can use `box`, `look` and `onTop`, as in a broken page.
+- Each `wrong` has some more CSS, which makes the page look like a common mistake. All pictures must look different, on 320 by 200 pixels.
+
+Tests run everything and compare: the scripts, the apps with all their clicks, and the pictures in Chrome. So run the code first, and write down what it did, not what you expect. **Try the repair as well.** It is the part that people take home, and no test looks at it.
+
 ## An advanced question
 
-The questions of a chapter check whether somebody has understood it. The hard ones, for people who have worked with it for years, stand together in `src/tracks/<track>/questions.md`. They appear in "Quick questions" of the interview and in the tab "Rapid fire", on the level "Advanced". Questions with code are not part of a round, because half a minute is too short for them.
+The questions of a chapter check whether somebody has understood it. The hard ones, for people who have worked with it for years, stand together in `src/tracks/<track>/questions.md`. They appear in "Quick questions" of the interview and in the tab "Rapid fire", on the level "Advanced".
 
 `````md
 ## The question, as an interviewer asks it?
 
 [[slug-of-the-chapter]]
 
-```tsx run
-// a complete App.tsx, if there is something to see. Otherwise leave it out.
-```
-
 ### Answer
-
-```console
-render 0
-(click "Order")
-render 20
-```
 
 A strong answer, in the first person: what happens, why, and what you would do instead.
 
@@ -274,11 +356,8 @@ A strong answer, in the first person: what happens, why, and what you would do i
 Its answer.
 `````
 
-- The code stands next to the question. After somebody has turned the note over, it runs in the lab.
-- **A `console` block says exactly what the code prints.** Lines in brackets are what somebody does: `(click "Order")`, `(type "abc")`, `(1 second later)`, `(0.5 seconds later)`. An error is one line, such as `Uncaught TypeError: …`, up to its first full stop. `…` as the last line means that it goes on like this.
-- `src/features/questions/questions.test.ts` does all that and compares. So run the code first, and write down what it did, not what you expect.
-- **Try the repair as well.** It is the part that people take home, and no test looks at it.
-- The text of a question is the key under which its answer is saved. Do not change it later.
+- A block of code between the chapter and the answer stands next to the question. Such a question is not part of a round, because half a minute is too short for it. If the code prints something, it belongs in `output.md`.
+- The text of a question is the key under which its answer is saved, here and in `output.md`. No text may appear twice in the app, and none may change later.
 
 ## A series of videos
 
@@ -286,7 +365,7 @@ Its answer.
 
 - Copy titles, lengths and the order from the original page, and never from memory. Check that the videos may play on other websites.
 - A video without `ep` is an extra and does not count. The name of a season can be yours. If so, say it in a comment.
-- `language: 'Hindi'` puts a small label on a video that is not in English. Use it only if the title says so.
+- `language: 'Hindi'` puts a small label on a video that is not in English. Use it only if the title says so, or the captions that YouTube has made for it.
 - `roles` decide for whom the folder is.
 - The path takes the videos that fit to a station, not all of them: `steps: ['namaste-javascript/1-6', 'translator']`. The numbers count through all seasons, without the extras.
 
@@ -323,6 +402,8 @@ export default [
 - Three to eight steps make a good station. Its title says what one understands afterwards, and not the name of a chapter.
 - The first station must work for somebody who has never seen the topic. What everybody needs comes early, the hard things come late.
 
-The topic appears in the row at the top, on the start page, in the library, on the map and in the profile, for everybody who trains for one of its roles. It gets a tab for everything that it has. With only `resources`, it says that the exercises are on their way.
+The topic appears in the row at the top, on the start page, in the library, on the map and in the profile, for everybody who trains for one of its roles. It gets a tab for everything that it has.
+
+**A topic that comes later** has `soon` instead of exercises: `soon: ['Puzzles: make a type say exactly what you mean']`, two to four things that will be there. Everybody sees it at the end of the row, in grey, whatever they train for. Its page says what is coming and shows the `resources`. As soon as you delete `soon`, it is a topic like the others, and then it needs exercises and a path.
 
 **A role** is one line in `src/lib/roles.ts`. As long as it has `soon`, its plate is grey for visitors, and `soon` says what is coming.

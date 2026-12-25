@@ -13,6 +13,7 @@ Read `DESIGN.md`. It has the colours, the building blocks and the rules for moti
 | a page with one big idea at the top | `src/app/Welcome.tsx`, `src/app/Home.tsx` |
 | a way with stations | `src/features/path/Stations.tsx` |
 | a tool that fills the window | `src/kinds/problems/Problem.tsx`, with `workspace` and `Folder` |
+| a guess, and then what really happens | `src/features/output/Output.tsx` |
 | a form with choices | `src/features/interview/Lobby.tsx` |
 | numbers about a person | `src/features/profile/Profile.tsx` |
 | something to drag | `src/features/map/`, `src/design/Diagram.tsx` |

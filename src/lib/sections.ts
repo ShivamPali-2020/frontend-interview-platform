@@ -1,3 +1,4 @@
+import { outputOf } from './output'
 import { paths, stepsOf } from './path'
 import { kinds, tracks, type Resource } from './registry'
 import { TABS, type Place, type Tab } from './tabs'
@@ -55,6 +56,6 @@ export const tabsOf = (track: string, rows: Row[]) =>
       return { ...section, title, about, groups: solved ? section.groups.map((group) => ({ ...group, about: '' })) : section.groups }
     })
     const resources: Resource[] = tracks[track]!.resources?.filter((resource) => resource.tab === tab) ?? []
-    const more = tab === 'path' ? paths[track]?.some(({ steps }) => steps.some((step) => stepsOf(step, rows).length)) : tab === 'rapid' && own.some((row) => row.questionCount)
+    const more = tab === 'path' ? paths[track]?.some(({ steps }) => steps.some((step) => stepsOf(step, rows).length)) : tab === 'output' ? outputOf(track) : tab === 'rapid' && own.some((row) => row.questionCount)
     return sections.length || resources.length || more ? [{ tab, rows: here, sections, resources }] : []
   })

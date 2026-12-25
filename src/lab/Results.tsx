@@ -12,6 +12,8 @@ export function Results({ result, running, solved }: { result?: RunResult & { ru
         {!result && <p className="text-muted">Run the checks to see how your code behaves. Your code saves as you type.</p>}
         {result && (
           <>
+            {/* The place of the stamp, so that it covers nothing. */}
+            {allPassed && <span className="float-right h-14 w-44" />}
             <p className="mb-3 text-base font-bold">
               {result.checks.length ? `${passed} of ${result.checks.length} checks passed. ` : 'The checks could not run.'}
               {allPassed && (solved ? 'The explanation is open.' : 'The twist is waiting next to your code.')}
@@ -41,7 +43,7 @@ export function Results({ result, running, solved }: { result?: RunResult & { ru
           </>
         )}
       </div>
-      {allPassed && !running && <Stamp key={result.runId} className="absolute top-3 right-6 text-pass">{solved ? 'Solved' : 'It works'}</Stamp>}
+      {allPassed && !running && <Stamp key={result.runId} className="absolute top-3 right-6 origin-top-right scale-80 text-pass">{solved ? 'Solved' : 'It works'}</Stamp>}
     </section>
   )
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import type { Block, Example } from '@/lib/teaching'
+import { isStep, type Block, type Example } from '@/lib/teaching'
 import { List, Rich } from './Text'
 
 // The editor package is large. Pages without code should not load it.
@@ -22,7 +22,7 @@ export function Blocks({ items, picture, open, onRun }: BlocksProps) {
         return (
           <div key={i} className={`max-w-prose overflow-hidden rounded-2xl border-[1.5px] bg-panel [color-scheme:var(--scheme)] transition-colors ${isOpen ? 'border-accent' : 'border-line'}`}>
             <Suspense fallback={<pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed">{runs ? block.run : block.code}</pre>}>
-              <CodeBlock code={runs ? block.run : block.code} />
+              <CodeBlock {...(runs ? { code: block.run } : block)} />
             </Suspense>
             {runs && onRun && (
               <a href="#side" onClick={(e) => { if (innerWidth >= 1024) e.preventDefault(); onRun(block) }} className={`flex justify-between gap-4 border-t-[1.5px] px-4 py-2 text-sm font-semibold ${isOpen ? 'border-accent text-accent' : 'border-line bg-note text-pen hover:bg-ink hover:text-canvas'}`}>
@@ -40,7 +40,7 @@ export function Blocks({ items, picture, open, onRun }: BlocksProps) {
 const Console = ({ lines }: { lines: string[] }) => (
   <div className="max-w-prose rounded-2xl border-[1.5px] border-line bg-panel px-4 py-3 font-mono text-[13px] leading-relaxed">
     <p className="text-xs text-faint">console</p>
-    {lines.map((line, i) => (line.startsWith('(') ? <p key={i} className="hand text-lg leading-snug text-accent">{line.slice(1, -1)}</p> : <p key={i} className="whitespace-pre-wrap">{line}</p>))}
+    {lines.map((line, i) => (isStep(line) ? <p key={i} className="hand text-lg leading-snug text-accent">{line.slice(1, -1)}</p> : <p key={i} className="whitespace-pre-wrap">{line}</p>))}
   </div>
 )
 

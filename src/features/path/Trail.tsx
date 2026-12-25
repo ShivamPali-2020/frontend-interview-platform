@@ -6,7 +6,7 @@ import type { Way } from '@/lib/today'
 export function Trail({ way: { track, stations, at } }: { way: Way }) {
   const { title, colour } = tracks[track]!
   return (
-    <Link to={`/${track}`} data-note={colour} className="sheet block px-5 pt-4 pb-3 transition-colors hover:bg-raised sm:px-6">
+    <Link to={`/${track}/path`} data-note={colour} className="sheet block px-5 pt-4 pb-3 transition-colors hover:bg-raised sm:px-6">
       <span className="flex flex-wrap items-baseline justify-between gap-x-4">
         <span className="title text-2xl">{title}</span>
         <span className="hand text-2xl leading-tight text-muted">{at < 0 ? 'You are at the end' : `station ${at + 1} of ${stations.length}: ${stations[at]!.title}`}</span>

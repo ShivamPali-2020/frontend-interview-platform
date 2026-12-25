@@ -15,12 +15,14 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 
 | Place | What is in it |
 | --- | --- |
-| Today `/` | What to do now, your paths, and a button to "The whole board" (`/map`). The first visit gets a page of its own (`Welcome.tsx`) |
-| A topic `/<track>` | Path, Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire |
+| Today `/` | Something to solve now, your paths, and a button to "The whole board" (`/map`). The first visit gets a page of its own (`Welcome.tsx`), with exercises to try at once |
+| A topic `/<track>` | Practice, Output-based magic, Advanced practice, Rapid fire, Path, Watch, Learn, Solved examples |
 | Interview `/interview` | Mock interview, Quick questions, Interview day, With a friend. The last two only say what is coming |
 | Library `/library` | All playlists, the official docs, your own links, and the people we thank |
 
-Three places stand in the bar at the top. **The topics hang below it, so that everybody sees at once what there is to learn.** A page with `data-full` fills the window and hides that row. The bar then shows the way back to the topic. In CSS, `full:` is the variant for it.
+**Practice comes first, everywhere.** It is what this site has and others do not. Who would rather learn first finds the way to the path next to it.
+
+Three places stand in the bar at the top. **The topics hang below it, so that everybody sees at once what there is to learn.** Topics that come later hang at the end, in grey. A page with `data-full` fills the window and hides that row. The bar then shows the way back to the topic. In CSS, `full:` is the variant for it.
 
 ## Folders
 
@@ -29,7 +31,7 @@ Three places stand in the bar at the top. **The topics hang below it, so that ev
 | `src/app/` | Start, routes, the frame around each page, Today and the first visit, the page of a topic |
 | `src/tracks/` | The content |
 | `src/kinds/` | One folder for each type of exercise |
-| `src/features/` | Parts that belong to no single exercise: `path`, `interview`, `questions`, `library`, `ai`, `map`, `profile`, `account`, `partners`, `docs`, `support` |
+| `src/features/` | Parts that belong to no single exercise: `path`, `output`, `questions`, `interview`, `library`, `ai`, `map`, `profile`, `account`, `partners`, `docs`, `support` |
 | `src/lab/` | The editors, the live preview and the results. `Lab.tsx` puts them together for lessons and questions. `lab/frame/` runs inside the locked frame |
 | `src/design/` | Colours, sticky notes, drawings, motion |
 | `src/lib/` | The local database, the way to the server, the registry, roles, paths, progress, today's plan, reading `learn.md` |
@@ -46,7 +48,7 @@ Three places stand in the bar at the top. **The topics hang below it, so that ev
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
 4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them: after you have solved the exercise or given up, or when you lift the cover of a solved example.
 
-The start page needs about 235 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview and every single exercise load when they are opened.
+The start page needs about 240 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview and every single exercise load when they are opened.
 
 A kind (`src/kinds/<kind>/index.ts`) says:
 
@@ -69,6 +71,7 @@ export default {
 A **role** is what somebody trains for: frontend, backend or testing. People put one or several on a bar, as plates (`src/design/Barbell.tsx`). Frontend and backend together are "Full stack". The rules are in `src/lib/roles.ts`.
 
 - `roles` in `track.ts` says who needs a topic. A topic that several roles share appears once, and its progress counts for all of them.
+- A topic with `soon` is not there yet. Everybody sees it, whatever is on the bar, but it belongs to no plan, no path and no count. Its page says what is coming.
 - An exercise names `roles` only if it is not for everybody who learns the topic, such as a design for frontends.
 - **A plate filters, it never locks.** Every address opens, whatever is on the bar. A topic of another role then hangs in the row for as long as it is open, and shows everything that it has.
 - A role with `soon` is not complete. Online, its plate is grey and says what is coming. With `pnpm dev` you can load all plates. To open a role to everybody, delete its `soon`.
@@ -80,15 +83,16 @@ A **role** is what somebody trains for: frontend, backend or testing. People put
 
 - What `teaches` comes first in a station, and stands in a list. The rest are notes. With `step`, a kind turns one exercise into many steps, as the series do with their videos.
 - "I know this" skips a step. That is saved as a setting, and never counts as done.
-- Today's plan takes its next step from the path (`src/lib/today.ts`). After an exercise or a video, `GoOn` offers the step behind it.
+- Today's plan begins with something to solve: the next step that does not teach (`task`). The next step of the path stands behind it (`src/lib/today.ts`). After an exercise or a video, `GoOn` offers what follows on the path.
 - A test makes sure that every exercise of a topic stands in its path exactly once. From a series, take the videos that fit.
 
 ## The tabs of a topic
 
-Every topic has the same tabs in the same order: Path, Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one. `/<track>` opens the first.
+Every topic has the same tabs in the same order: first what you do, then what teaches it. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one. `/<track>` opens the first, which is Practice.
 
-- **A kind says where its exercises belong**, in `places`. Chapters go to Learn. Problems and apps go to Practice, or to Advanced practice if their level is "Advanced" (`byLevel`).
+- **A kind says where its exercises belong**, in `places`. Chapters go to Learn. Problems, apps and broken pages go to Practice, or to Advanced practice if their level is "Advanced" (`byLevel`).
 - **An exercise can be in several tabs.** A design has its lesson in Learn, the simulator and the app in Practice, and the whiteboard and the interview in Advanced practice. `steps` names them, and the note opens at the first one that is not done.
+- **Output-based magic** plays the questions of `output.md` (`src/features/output/`). First you say what the code does, then it runs in the locked frame, and each line lands next to your guess. `?q=3` is the address of one. The answer is saved like the one to an interview question.
 - **Solved examples** is for finished designs (`solved`). Its notes lead to `?step=solution`, where a cover lies on the solution (`src/kinds/designs/Solved.tsx`). Nothing counts there, and lifting the cover does not open the solution in "Build".
 - **Watch** shows every series as a folder (`src/kinds/videos/Playlist.tsx`). Two series can have the same video, and you tick it once.
 - **Rapid fire** shows the interview questions of all exercises in the topic (`src/features/questions/Rapid.tsx`): ten on the clock, one by one, or as a list. `round.ts` picks the ten: at most four that you missed before, then new ones, then the ones you know. "Quick questions" in the interview is the same page, for all topics of your roles.
@@ -120,7 +124,7 @@ Everything that you make is saved in your browser, in IndexedDB. `src/lib/db.ts`
 - The database is called `casework`, after the first name of this app. Renaming it would lose everybody's progress.
 - A change of the tables needs a new `db.version(n)`. Never edit an old one. A new table with something that people make also goes into `YOURS`, or no backup and no other device would get it.
 - **Rows need the same key on every device**: a slug, an address or a time, never a number that the browser counts up.
-- Progress is never stored, only calculated: `progressOf` for problems and apps, a rule in `index.ts` for the other kinds.
+- Progress is never stored, only calculated: `progressOf` for problems, apps and broken pages, a rule in `index.ts` for the other kinds.
 - After a solved problem you rate yourself. "Shaky" brings it back after one day, "okay" after three, "solid" after seven, then after twice as long each time. When it is due, its solution is locked again.
 
 ## The code that you write runs in a locked frame
@@ -131,6 +135,8 @@ Practice code can be anything: an endless loop, a page that reloads itself, code
 
 - **Problems** run in a worker inside the frame. `run.ts` ends both after 5 seconds without progress.
 - **Apps and chapters** run in the frame itself. `sandbox.ts` removes the types with [Sucrase](https://github.com/alangpierce/sucrase), loads the files with a tiny module system and renders them. `useSandbox.ts` drives it from outside.
+- **Broken pages** open `/frame#page` (`pages.ts`): only their HTML and CSS, without React and Tailwind. Their checks measure what the browser has drawn, and may ask for another width. The frame then says so, and the preview around it changes its size.
+- **Questions about output** are played once (`src/lab/Play.tsx`, `play.ts`). Plain JavaScript is a real `<script>` in `/frame#js`, because `var` and `this` are something else in a module.
 
 Some of it looks strange until you know the reason:
 
@@ -153,7 +159,8 @@ Some of it looks strange until you know the reason:
 - Every solution passes all of its checks, and every starter fails at least one.
 - Every example of every lesson runs. In a chapter, `before/` fails its check, and `after/` passes.
 - Every simulator runs with each knob at both ends, and draws no `NaN`. Its goals need the help of the reader, and each of them can be reached.
-- The code of every advanced question prints what its answer says, line by line.
+- The code of every question in `output.md` prints what its `console` says, line by line. For CSS, only the right picture is the one that Chrome draws.
+- Broken pages, and the pictures of CSS questions, are measured in the Chrome of your computer (`build/chrome.ts`), because the pretend browser of the other tests knows no layout. Without Chrome these tests are skipped.
 - Slugs, orders, paths, links to the docs and links between exercises fit together.
 - The row of topics is right for every combination of plates.
 - Rules with numbers have their own tests: progress, revision, today's plan, the support reminder, the loop guard, contrast, everything around the interview.
@@ -161,7 +168,7 @@ Some of it looks strange until you know the reason:
 
 Exercises mostly wait for timers. So `build/parts.ts` splits them into parts that run at the same time. If you add many exercises of one kind, give it more parts in `vite.config.ts`.
 
-Things that only a browser shows, such as focus, dragging and layout, are checked by hand or with a script in Chrome.
+What only a browser shows about the app itself, such as focus, dragging and its layout, is checked by hand or with a script in Chrome.
 
 ## Adding a type of exercise
 
