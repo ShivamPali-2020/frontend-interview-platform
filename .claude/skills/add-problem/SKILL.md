@@ -17,7 +17,7 @@ Read `docs/content.md` first: "What makes a good exercise", and the part about p
 4. **Break it on purpose.** Write down the three mistakes that a good developer makes here. Each becomes a check. State the behaviour in `requirements`, and hide the check if the requirement is easy to overlook.
 5. **Write `starter`, `tests.js` and `brief.ts`.** Then compare: every check needs a sentence in the brief, and every requirement needs a check.
 6. **Draw `scene.tsx`.** It shows the problem, not the solution.
-7. **Set `order`** to the next free number.
+7. **Set `order`** to the next free number, and put the slug into `src/tracks/<track>/path.ts`: at which station does it help most?
 
 ## Check
 

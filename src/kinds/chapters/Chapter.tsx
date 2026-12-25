@@ -11,10 +11,11 @@ import { List, Rich, Section } from '@/design/Text'
 import { Tutor } from '@/features/ai/Tutor'
 import { docTitle } from '@/features/docs/docs'
 import { DocsFrame } from '@/features/docs/DocsFrame'
+import { GoOn } from '@/features/path/GoOn'
 import { QuestionCard } from '@/features/questions/Question'
 import { Lab } from '@/lab/Lab'
 import { getAnswers, getLessons, saveLesson, type LessonProgress } from '@/lib/db'
-import { cardOf, cardsOf, tracks, type Card } from '@/lib/registry'
+import { cardOf, tracks, type Card } from '@/lib/registry'
 import type { Example } from '@/lib/teaching'
 import { loadChapter, type Chapter as Loaded } from './load'
 import { Picture } from './visuals'
@@ -36,8 +37,6 @@ export default function Chapter({ card }: { card: Card }) {
   const [side, setSide] = useState('lab')
 
   const save = (changes: Parameters<typeof saveLesson>[1]) => void saveLesson(lesson.slug, changes)
-  const chapters = cardsOf(lesson.kind, lesson.track)
-  const next = chapters[chapters.findIndex((c) => c.slug === lesson.slug) + 1]
   const part = tracks[lesson.track]!.parts?.[lesson.part! - 1]
   const open = tried ?? (tab === 'Learn' ? example : undefined)
   // No help while you solve.
@@ -93,12 +92,12 @@ export default function Chapter({ card }: { card: Card }) {
               <div className="space-y-4">
                 {lesson.questions.map((q) => <QuestionCard key={q.q} question={q} saved={answers.find((a) => a.question === q.q)} />)}
               </div>
-              {part && <p className="max-w-prose">Too easy? <Link to={`/questions?${new URLSearchParams({ level: 'Advanced', part: part.title })}`} className="font-semibold text-accent underline decoration-2 underline-offset-3 hover:text-ink">Take the advanced questions about “{part.title}”</Link>, with code that you can run.</p>}
+              {part && <p className="max-w-prose">Too easy? <Link to={`/interview/quick?${new URLSearchParams({ level: 'Advanced', part: part.title })}`} className="font-semibold text-accent underline decoration-2 underline-offset-3 hover:text-ink">Take the advanced questions about “{part.title}”</Link>, with code that you can run.</p>}
               <Footer>
                 <button className="btn mr-auto" onClick={() => save({ doneAt: progress.doneAt ? undefined : Date.now() })}>
                   {progress.doneAt ? 'Finished. Mark as unfinished' : 'Mark as finished'}
                 </button>
-                {next && <Link to={next.path} className="btn-primary" onClick={() => progress.doneAt || save({ doneAt: Date.now() })}>Next: {next.title}</Link>}
+                <GoOn slug={lesson.slug} onClick={() => progress.doneAt || save({ doneAt: Date.now() })} />
               </Footer>
             </>
           )}

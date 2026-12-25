@@ -47,6 +47,8 @@ They come from a small model at Cloudflare (`FREE_MODEL` in `server/ai.ts`) and 
 
 ## The interview
 
+`/interview` shows the rounds as notes (`Hub.tsx`), and `?round=React` opens the page where you prepare one of them (`Lobby.tsx`).
+
 `rounds.ts` describes the five rounds. Each has a list of situations, and every call draws some of them by chance, so no two calls are the same. The instructions contain the round, the level, your last reports and, if you want, your résumé and the job description.
 
 **From a design, you come with its problem.** `/interview?design=<slug>` takes `call` from its brief, the words of a product manager. With `&board=mine`, the board that you drew before is there from the start. The interviewer gets neither the plan nor the checklist nor the solution, so they judge only what you show.

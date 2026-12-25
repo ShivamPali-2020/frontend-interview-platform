@@ -23,10 +23,11 @@ export type Zone = {
   path: { x: number; y: number }[]
 }
 
-/** Puts every exercise on the board: one zone for each track, side by side. Chapters run to and fro, like the fields of a board game. */
+/** Puts these exercises on the board: one zone for each track, side by side. Chapters run to and fro, like the fields of a board game. */
 export function layOut(rows: Row[]) {
   let x = 0
-  const zones = Object.entries(tracks).map(([slug, { title, colour }]): Zone => {
+  // A topic without exercises has no place yet.
+  const zones = Object.entries(tracks).filter(([slug]) => rows.some((row) => row.track === slug)).map(([slug, { title, colour }]): Zone => {
     const sections = sectionsOf(slug, rows)
     const count = rows.filter((row) => row.track === slug).length
     const columns = Math.max(4, Math.min(8, Math.ceil(Math.sqrt(count * 1.4))))

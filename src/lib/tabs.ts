@@ -1,7 +1,7 @@
 import type { Card } from './registry'
 
 /** The tabs of every topic, in this order, with their names. A tab without content does not show. */
-export const TABS = { watch: 'Watch', learn: 'Learn', examples: 'Solved examples', practice: 'Practice', advanced: 'Advanced practice', rapid: 'Rapid fire' }
+export const TABS = { path: 'Path', watch: 'Watch', learn: 'Learn', examples: 'Solved examples', practice: 'Practice', advanced: 'Advanced practice', rapid: 'Rapid fire' }
 export type Tab = keyof typeof TABS
 
 /** On a phone there is less room. */

@@ -1,16 +1,20 @@
 import type { ComponentType, LazyExoticComponent } from 'react'
 import type { Progress, Saved } from './progress'
+import type { Role } from './roles'
 import type { Place, Tab } from './tabs'
+import type { Row } from './useProgress'
 
 /** A topic, such as React. `src/tracks/<track>/track.ts` */
 export type Track = {
   title: string
   order: number
+  /** Who needs it. */
+  roles: Role[]
   /** The colour of its sticky notes. */
   colour: Colour
   /** What you can do after it, in one sentence. */
   promise: string
-  /** A drawing in ink for its note on the start page: the `d` of each line, on 200 by 110. */
+  /** A drawing in ink: the `d` of each line, on 200 by 110. */
   doodle: string[]
   /** The chapters of a long course come in parts. `stage` says where the story is. */
   parts?: { title: string; stage: string }[]
@@ -36,6 +40,10 @@ export type Kind = {
   places: (card: Card) => Place[]
   /** How far you are. */
   progress: (card: Card, saved: Saved) => Progress
+  /** It teaches. In a path, it is a line of a list, and stands before what you do. */
+  teaches?: boolean
+  /** For a kind that is many steps of a path: video `n` of a series. */
+  step?: (row: Row, n: number) => Row
   Page: LazyExoticComponent<ComponentType<{ card: Card }>>
 }
 
@@ -49,6 +57,8 @@ export type Card = {
   title: string
   /** The number in its list. */
   order: number
+  /** Only if it is not for everybody who learns the topic. */
+  roles?: Role[]
   setting?: string
   difficulty?: 'Refresher' | 'Intermediate' | 'Advanced'
   minutes?: number
@@ -67,8 +77,8 @@ export type Card = {
   author?: string
   seasons?: Season[]
 }
-/** `ep` is missing for extras, which do not count. */
-export type Video = { id: string; title: string; length: string; ep?: number }
+/** `ep` is missing for extras, which do not count. `language` is there if it is not English. */
+export type Video = { id: string; title: string; length: string; ep?: number; language?: string }
 export type Season = { title: string; playlist: string; videos: Video[] }
 
 /** The files of a glob, by the name of their folder, in order. */

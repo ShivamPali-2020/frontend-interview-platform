@@ -1,6 +1,6 @@
 # Writing exercises
 
-Every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. As soon as it is there, the app shows it. You change no list and no menu.
+Every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. As soon as it is there, the app shows it. Only the path of the topic needs a word from you: at which station does it help most?
 
 | Kind | What it is | Files next to `brief.ts` |
 | --- | --- | --- |
@@ -17,6 +17,8 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 
 - The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`.
 - **`order`** counts from 1 inside one kind of one track, without gaps. In a course it counts inside its `part`. To put something in the middle, move the others up.
+- **The path.** Put the slug into `src/tracks/<track>/path.ts`, at the station where it fits. A station is one idea: first what teaches it, then what to do with it. A test fails until every exercise stands there exactly once.
+- **`roles`** are only for an exercise that not everybody needs who learns the topic. A design always has them, because "System design" belongs to frontends and to backends.
 - **`[[slug]]`** in a text becomes a link to another exercise. For a chapter it shows the number, so "see chapter [[forms]]" is right even after the chapters have moved. Never write such a number yourself.
 - Run `pnpm test` at the end. It runs your solution, your starter and your examples.
 
@@ -24,7 +26,8 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 
 | Tab | What is in it |
 | --- | --- |
-| Watch | `videos` |
+| Path | everything, in the order in which one learns it (`path.ts`) |
+| Watch | `videos`, as folders |
 | Learn | `chapters`, `playgrounds`, the lessons of `designs` |
 | Solved examples | the finished board and the finished app of `designs`, each below a cover |
 | Practice | `problems` and `apps` up to "Intermediate", the simulators and apps of `designs` |
@@ -183,7 +186,7 @@ A design is one big frontend. Somebody calls with a problem, and the reader find
 | Draw | `drawing` in the brief, and `plan` once more, as "A strong board" |
 | Interview | `questions` and `call` in the brief |
 
-Without `build` there are four steps. Only the introduction does that (`design-interview`).
+Without `build` there are four steps. Only the introduction does that (`design-interview`). `roles: ['frontend']` in the brief says who it is for.
 
 **`learn.md` follows an interview.** The introduction explains the seven stops, and all other designs have the same headings. A test compares them:
 
@@ -245,7 +248,7 @@ export type Props = StageProps<typeof it>
 
 ## An advanced question
 
-The questions of a chapter check whether somebody has understood it. The hard ones, for people who have worked with it for years, stand together in `src/tracks/<track>/questions.md`. They appear under "Answer before you look" and in the tab "Rapid fire", on the level "Advanced". Questions with code are not part of a round, because half a minute is too short for them.
+The questions of a chapter check whether somebody has understood it. The hard ones, for people who have worked with it for years, stand together in `src/tracks/<track>/questions.md`. They appear in "Quick questions" of the interview and in the tab "Rapid fire", on the level "Advanced". Questions with code are not part of a round, because half a minute is too short for them.
 
 `````md
 ## The question, as an interviewer asks it?
@@ -279,7 +282,13 @@ Its answer.
 
 ## A series of videos
 
-`brief.ts` holds the title, the author and the seasons. Copy titles, lengths and the order from the original page, and never from memory. A video without `ep` is an extra and does not count. The name of a season can be yours. If so, say it in a comment.
+`brief.ts` holds the title, the author and the seasons. It appears as a folder, in "Watch" and in the library.
+
+- Copy titles, lengths and the order from the original page, and never from memory. Check that the videos may play on other websites.
+- A video without `ep` is an extra and does not count. The name of a season can be yours. If so, say it in a comment.
+- `language: 'Hindi'` puts a small label on a video that is not in English. Use it only if the title says so.
+- `roles` decide for whom the folder is.
+- The path takes the videos that fit to a station, not all of them: `steps: ['namaste-javascript/1-6', 'translator']`. The numbers count through all seasons, without the extras.
 
 ## A new topic
 
@@ -290,7 +299,8 @@ import type { Track } from '@/lib/registry'
 
 export default {
   title: 'AI learning',
-  order: 4,
+  order: 8,                               // its place in the row, between the others
+  roles: ['frontend', 'backend'],         // who needs it
   colour: 'teal',                         // yellow, blue, pink, green, violet, orange, teal
   promise: 'What you can do after it, in one sentence.',
   doodle: ['M20 20h60v40h-60z'],          // the lines of a drawing in ink, on 200 by 110
@@ -300,6 +310,19 @@ export default {
 } satisfies Track
 ```
 
-Then put exercises next to it, in the folder of their kind. The topic appears in the menu, on the start page, on the map and in the profile, with a tab for everything that it has.
+Then put exercises next to it, in the folder of their kind, and write the path, `src/tracks/<track>/path.ts`:
 
-Topics that are only planned stand in `src/app/soon.ts`. Home and the menu show them in grey. Take the topic out of that list when its folder is there.
+```ts
+import type { Station } from '@/lib/path'
+
+export default [
+  { title: 'What a model does', steps: ['good-series/1-3', 'ai-tokens'] },
+] satisfies Station[]
+```
+
+- Three to eight steps make a good station. Its title says what one understands afterwards, and not the name of a chapter.
+- The first station must work for somebody who has never seen the topic. What everybody needs comes early, the hard things come late.
+
+The topic appears in the row at the top, on the start page, in the library, on the map and in the profile, for everybody who trains for one of its roles. It gets a tab for everything that it has. With only `resources`, it says that the exercises are on their way.
+
+**A role** is one line in `src/lib/roles.ts`. As long as it has `soon`, its plate is grey for visitors, and `soon` says what is coming.

@@ -1,17 +1,15 @@
 import { Link } from 'react-router'
 import { Note, Stamp } from '@/design/board'
 import { Footer, Title } from '@/design/Lesson'
+import { GoOn } from '@/features/path/GoOn'
 import { QuestionCard } from '@/features/questions/Question'
 import type { Answer } from '@/lib/db'
-import { cardsOf } from '@/lib/registry'
 import type { Design } from './load'
 
 type DefendProps = { design: Design; answers: Answer[]; /** All stops are done. */ finished: boolean; marked: boolean; onMark: (marked: boolean) => void }
 
 /** The questions that follow the drawing, and the way to a real call about it. */
 export function Defend({ design, answers, finished, marked, onMark }: DefendProps) {
-  const designs = cardsOf(design.kind, design.track)
-  const next = designs[designs.findIndex((card) => card.slug === design.slug) + 1]
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-8 px-5 pt-4 pb-16 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section>
@@ -21,7 +19,7 @@ export function Defend({ design, answers, finished, marked, onMark }: DefendProp
         <div className="mt-8">
           <Footer>
             <button className={marked ? 'btn' : 'btn-primary'} onClick={() => onMark(!marked)}>{marked ? 'Finished. Mark as unfinished' : 'I can defend it'}</button>
-            {next && <Link to={next.path} className={marked ? 'btn-primary' : 'btn'}>Next: {next.title}</Link>}
+            <GoOn slug={design.slug} className={marked ? 'btn-primary' : 'btn'} />
           </Footer>
         </div>
       </section>

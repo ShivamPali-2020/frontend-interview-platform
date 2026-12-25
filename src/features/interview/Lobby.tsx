@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { check, type Connection } from '@/features/ai/ask'
 import { nameOf, providers, type Provider } from '@/features/ai/config'
 import { Connect } from '@/features/ai/Connect'
@@ -11,7 +11,6 @@ import { boardKey } from '@/kinds/designs/board'
 import { loadDesign } from '@/kinds/designs/load'
 import { addInterview, getDraft, getInterviews, saveDraft, type Interview } from '@/lib/db'
 import { cardOf } from '@/lib/registry'
-import { Note, tiltOf } from '@/design/board'
 import { Glance } from './Glance'
 import { LOOKS, opening } from './interview'
 import { Presence } from './Presence'
@@ -54,11 +53,11 @@ export default function Interviews() {
 function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
   const navigate = useNavigate()
   const last = past.at(-1)
-  // From a design you come with its problem, and maybe with your own drawing.
+  // The address names the round. From a design you come with its problem, and maybe with your own drawing.
   const [params, setParams] = useSearchParams()
   const design = cardOf(params.get('design') ?? undefined)
   const [chosen, setChosen] = useState<Setup>(() => ({
-    topic: design ? 'System design' : (last?.topic ?? 'React'),
+    topic: keys(ROUNDS).find((topic) => topic === params.get('round')) ?? 'System design',
     level: last?.level ?? 'Senior',
     minutes: design ? 45 : (last?.minutes ?? 30),
     byVoice: last?.byVoice ?? canListen,
@@ -100,7 +99,8 @@ function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
   }
 
   return (
-    <div data-note={ROUNDS[setup.topic].colour} className="mx-auto max-w-6xl px-5 pt-10 pb-16">
+    <div data-note={ROUNDS[setup.topic].colour} className="mx-auto max-w-6xl px-5 pt-7 pb-16">
+      <p className="mb-7"><Link to="/interview" className="font-bold text-accent underline underline-offset-4 hover:text-ink">Back to all rounds</Link></p>
       <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div>
           <h1 className="title text-5xl leading-[1.04] sm:text-6xl">
@@ -114,7 +114,7 @@ function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
               {design && setup.topic === 'System design' && (
                 <Hint>
                   <span className="font-semibold text-ink">The problem is “{design.title}”{params.get('board') === 'mine' && ', and your drawing is on the board'}.</span>{' '}
-                  <button className="font-semibold text-accent underline decoration-2 underline-offset-3 hover:text-ink" onClick={() => setParams({}, { replace: true })}>Surprise me instead</button>
+                  <button className="font-semibold text-accent underline decoration-2 underline-offset-3 hover:text-ink" onClick={() => setParams({ round: setup.topic }, { replace: true })}>Surprise me instead</button>
                 </Hint>
               )}
             </div>
@@ -175,7 +175,6 @@ function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
           </div>
         )}
       </div>
-      {past.length > 0 && <Past interviews={past.toReversed()} />}
     </div>
   )
 }
@@ -268,20 +267,3 @@ function Sample({ setup }: { setup: Setup }) {
     </figure>
   )
 }
-
-const Past = ({ interviews }: { interviews: Interview[] }) => (
-  <section className="mt-16">
-    <h2 className="title mb-6 text-3xl">Your interviews</h2>
-    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {interviews.map((i, index) => (
-        <li key={i.id} className="grid">
-          <Note to={`/interview/${i.id}`} colour={ROUNDS[i.topic].colour} tilt={tiltOf(String(i.startedAt))} index={index}>
-            <span className="title text-xl leading-tight">{i.report?.verdict ?? (i.endedAt ? 'Report is missing' : 'Not finished')}</span>
-            <span className="mt-1 text-sm">{i.topic}, {i.level.toLowerCase()} level</span>
-            <span className="hand mt-4 text-lg">{new Date(i.startedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
-          </Note>
-        </li>
-      ))}
-    </ul>
-  </section>
-)

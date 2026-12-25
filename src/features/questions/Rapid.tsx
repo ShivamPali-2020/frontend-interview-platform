@@ -7,34 +7,53 @@ import { Pills } from '@/design/Pills'
 import { Rich } from '@/design/Text'
 import { getAnswers, type Answer } from '@/lib/db'
 import { tracks } from '@/lib/registry'
+import { isFor, stackOf, useRoles } from '@/lib/roles'
 import { parseAnswer } from '@/lib/teaching'
+import { Drill } from './Drill'
 import { allQuestions, type Asked } from './load'
 import { Pile } from './Pile'
 import { Verdict } from './Question'
 import { EACH, quick, ROUND, roundOf } from './round'
 import { partOf, useFilters } from './useFilters'
 
-const VIEWS = { round: 'Against the clock', list: 'The whole list' }
+const VIEWS = { one: 'One by one', round: 'On the clock', list: 'The list' }
+const views = Object.keys(VIEWS) as (keyof typeof VIEWS)[]
 const COUNTS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 const Source = ({ card }: Asked) => <Link to={card.path} className="font-semibold underline hover:text-accent">{card.part && `Chapter ${card.order}: `}{card.title}</Link>
 
-/** The interview questions of one track: a round against the clock, or all of them to read. */
-export default function Rapid({ track }: { track: string }) {
+/** The interview questions of one topic, or of all topics that your roles need. The view and the filters are in the address. */
+export default function Rapid({ track }: { track?: string }) {
   const answers = useLiveQuery(getAnswers)
-  const { pool, filters, params, change, chosen } = useFilters(use(allQuestions()).filter(({ card }) => card.track === track))
+  const roles = useRoles() ?? []
+  const topics = track ? [track] : stackOf(roles)
+  const { pool, filters, params, change, reset, chosen } = useFilters(use(allQuestions()).filter(({ card }) => topics.includes(card.track) && isFor(card, roles)))
   const [round, setRound] = useState<Asked[]>()
-  if (!answers) return null
+  if (!answers || !roles.length) return null
   if (round) return <Round key={round[0]!.question.q} asked={round} answers={answers} onAgain={() => setRound(roundOf(pool, answers))} onEnd={() => setRound(undefined)} />
 
-  const view = params.get('view') === 'list' ? 'list' : 'round'
+  const usual = track ? 'round' : 'one'
+  const view = views.find((name) => name === params.get('view')) ?? usual
   const known = pool.filter(({ question }) => answers.find((a) => a.question === question.q)?.known).length
   const size = Math.min(ROUND, quick(pool).length)
   return (
     <div>
-      <Pills label="How to practise" options={Object.keys(VIEWS) as (keyof typeof VIEWS)[]} value={view} onChange={(to) => change({ view: to === 'list' ? to : null })} show={(option) => VIEWS[option]} className="w-fit rounded-full border-[1.5px] border-edge bg-panel p-1" />
+      <Pills label="How to practise" options={views} value={view} onChange={(to) => change({ view: to === usual ? null : to })} show={(option) => VIEWS[option]} className="w-fit max-w-full overflow-x-auto rounded-full border-[1.5px] border-edge bg-panel p-1 [scrollbar-width:none]" />
       <div className="mt-6 mb-10 space-y-3">{filters}</div>
-      {view === 'list' ? <List key={chosen} pool={pool} answers={answers} /> : (
+      {!pool.length && (
+        <Note tilt={-1} className="max-w-sm">
+          <p className="title text-2xl">No question fits both filters.</p>
+          <button className="btn mt-5 self-start" onClick={reset}>Show all questions</button>
+        </Note>
+      )}
+      {pool.length > 0 && view === 'one' && (
+        <>
+          <p className="hand -mt-3 mb-7 text-2xl text-accent">{known} of {pool.length} answered well. Missed ones come back first.</p>
+          <Drill key={chosen} pool={pool} answers={answers} />
+        </>
+      )}
+      {pool.length > 0 && view === 'list' && <List key={chosen} pool={pool} answers={answers} mixed={!track} />}
+      {pool.length > 0 && view === 'round' && (
         <Note tilt={-0.8} className="max-w-2xl p-8! sm:p-10!">
           {size > 0 ? (
             <>
@@ -145,11 +164,9 @@ function Result({ asked, verdicts, seconds, onAgain, onEnd }: { asked: Asked[]; 
 }
 
 /** All questions below each other. The answers open one by one. */
-function List({ pool, answers }: { pool: Asked[]; answers: Answer[] }) {
-  if (!pool.length) return <p className="hand text-2xl text-accent">No question fits both filters.</p>
-  const parts = tracks[pool[0]!.card.track]!.parts
+function List({ pool, answers, mixed }: { pool: Asked[]; answers: Answer[]; /** From several topics. */ mixed: boolean }) {
   // A course comes in its parts, and everything else by the exercise that explains it.
-  const groups = Map.groupBy(pool, (asked) => (parts ? partOf(asked) : asked.card.title))
+  const groups = Map.groupBy(pool, (asked) => (mixed || tracks[asked.card.track]!.parts ? partOf(asked) : asked.card.title))
   const verdictOf = new Map(answers.map((answer) => [answer.question, answer.known]))
   return (
     <div className="max-w-4xl space-y-12">

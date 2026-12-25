@@ -1,10 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Folder } from '@/design/Folder'
+import { useAfter } from '@/features/path/GoOn'
 import { getEpisodes, saveEpisode, type Episode } from '@/lib/db'
 import type { Card, Video } from '@/lib/registry'
+import { isFor, useRoles } from '@/lib/roles'
+import { courseOf } from '.'
 import { Player } from './Player'
 import { thumbnail, videoUrl } from './youtube'
 
@@ -13,19 +16,22 @@ const CONFIDENCE = ['Not rated', 'Shaky', 'Okay', 'Solid']
 /** The player, your notes, and all videos of one series. */
 export default function Series({ card }: { card: Card }) {
   const saved = useLiveQuery(getEpisodes)
+  const roles = useRoles()
   const [params, setParams] = useSearchParams()
   const [playing, setPlaying] = useState(false)
   const [show, setShow] = useState<'All' | 'To revise'>('All')
-  if (!saved) return null
 
   const seasons = card.seasons!
   const all = seasons.flatMap((s) => s.videos)
-  const course = all.filter((v) => v.ep)
-  const recordOf = (id: string) => saved.find((e) => e.url === videoUrl(id))
+  const course = courseOf(card)
+  const recordOf = (id: string) => saved?.find((e) => e.url === videoUrl(id))
   const isDone = (v: Video) => !!recordOf(v.id)?.done
   const done = course.filter(isDone).length
   const current = all.find((v) => v.id === params.get('v')) ?? course.find((v) => !isDone(v)) ?? all[0]!
   const following = course[course.findIndex((v) => v.id === current.id) + 1]
+  // The path often goes on with an exercise, and not with the next video.
+  const after = useAfter(current.id)
+  if (!saved || !roles) return null
 
   function open(id: string) {
     setParams({ v: id }, { replace: true })
@@ -38,13 +44,16 @@ export default function Series({ card }: { card: Card }) {
   }
 
   return (
-    <div className="mx-auto grid max-w-7xl items-start gap-8 px-5 pt-4 pb-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="mx-auto grid max-w-7xl items-start gap-x-8 gap-y-3 px-5 pt-4 pb-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <p className="lg:col-span-2"><Link to={isFor(card, roles) ? `/${card.track}/watch` : '/library'} className="font-bold text-accent underline underline-offset-4 hover:text-ink">Back to all folders</Link></p>
       <section>
         <Player video={current} playing={playing} onPlay={() => open(current.id)} />
-        <Details key={current.id} video={current} record={recordOf(current.id)} hasNext={!!current.ep && !!following} onFinish={finish} />
+        <Details key={current.id} video={current} record={recordOf(current.id)} hasNext={!!current.ep && !!following} onFinish={finish}>
+          {after && after.slug !== following?.id && <p className="hand mt-4 text-2xl leading-tight text-muted">On your path, <Link to={after.path} className="text-accent underline decoration-2 underline-offset-4 hover:text-ink">“{after.title}”</Link> comes next.</p>}
+        </Details>
       </section>
 
-      <aside className="lg:sticky lg:top-(--header) lg:flex lg:h-[calc(100dvh-var(--header)-1rem)] lg:flex-col">
+      <aside className="max-lg:mt-5 lg:sticky lg:top-(--header) lg:flex lg:h-[calc(100dvh-var(--header)-1rem)] lg:flex-col">
         <div className="note mb-3">
           <h1 className="title text-2xl leading-tight">{card.title}</h1>
           <p className="text-sm">by {card.author}</p>
@@ -75,7 +84,7 @@ export default function Series({ card }: { card: Card }) {
                             </span>
                             <span className="relative min-w-0 text-sm">
                               <span className="line-clamp-2 leading-snug font-semibold">{v.ep && `${v.ep}. `}{v.title}</span>
-                              <span className="mt-0.5 block text-xs text-muted">{v.length}</span>
+                              <span className="mt-1 flex items-center gap-2 text-xs text-muted">{v.length}{v.language && <span className="rounded-md border border-line px-1.5 font-semibold">{v.language}</span>}</span>
                             </span>
                           </button>
                         </li>
@@ -93,9 +102,9 @@ export default function Series({ card }: { card: Card }) {
   )
 }
 
-type DetailsProps = { video: Video; record?: Episode; hasNext: boolean; onFinish: () => void }
+type DetailsProps = { video: Video; record?: Episode; hasNext: boolean; onFinish: () => void; children: ReactNode }
 
-function Details({ video, record, hasNext, onFinish }: DetailsProps) {
+function Details({ video, record, hasNext, onFinish, children }: DetailsProps) {
   const [notes, setNotes] = useState(record?.notes ?? '')
   const save = (changes: Partial<Episode>) => saveEpisode({ title: video.title, url: videoUrl(video.id) }, changes)
   return (
@@ -115,6 +124,7 @@ function Details({ video, record, hasNext, onFinish }: DetailsProps) {
           Revise later
         </label>
       </div>
+      {children}
       <label htmlFor="notes" className="hand mt-6 block text-xl text-accent">Notes, saved as you type</label>
       <textarea
         id="notes"

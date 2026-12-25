@@ -1,43 +1,18 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { lazy, Suspense, use, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { Blocks } from '@/design/Blocks'
-import { Note } from '@/design/board'
-import { getAnswers, type Answer } from '@/lib/db'
+import type { Answer } from '@/lib/db'
 import { tracks } from '@/lib/registry'
 import { parseAnswer, type Example } from '@/lib/teaching'
-import { allQuestions, type Asked } from './load'
+import type { Asked } from './load'
 import { Pile } from './Pile'
 import { YourAnswer } from './Question'
-import { useFilters } from './useFilters'
 
 // The editor package is large, and most questions have no code.
 const Lab = lazy(() => import('@/lab/Lab').then((m) => ({ default: m.Lab })))
 
-/** One question at a time: missed ones first, then new ones, then the ones you know. The filters are in the address. */
-export default function Questions() {
-  const answers = useLiveQuery(getAnswers)
-  const { pool, filters, reset, chosen } = useFilters(use(allQuestions()))
-  if (!answers) return null
-  const known = pool.filter(({ question }) => answers.find((a) => a.question === question.q)?.known).length
-
-  return (
-    <div className="mx-auto max-w-6xl px-5 pt-8 pb-20">
-      <h1 className="title text-5xl sm:text-6xl">Answer before you look</h1>
-      <p className="hand mt-3 text-2xl text-accent">{known} of {pool.length} answered well. Missed ones come back first.</p>
-      <div className="mt-6 mb-10 space-y-3">{filters}</div>
-      {pool.length > 0 ? <Drill key={chosen} pool={pool} answers={answers} /> : (
-        <Note tilt={-1} className="max-w-sm">
-          <p className="title text-2xl">No question fits both filters.</p>
-          <button className="btn mt-5 self-start" onClick={reset}>Show all questions</button>
-        </Note>
-      )}
-    </div>
-  )
-}
-
-/** One question after the other, with room for your answer next to it. */
-function Drill({ pool, answers }: { pool: Asked[]; answers: Answer[] }) {
+/** One question after the other, with room for your answer next to it: missed ones first, then new ones, then the ones you know. */
+export function Drill({ pool, answers }: { pool: Asked[]; answers: Answer[] }) {
   const saved = (q: string) => answers.find((a) => a.question === q)
   // Sorted once, so that the list does not move while you answer.
   const [queue] = useState(() => {

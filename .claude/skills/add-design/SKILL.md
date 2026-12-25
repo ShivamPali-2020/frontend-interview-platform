@@ -22,7 +22,7 @@ Read "A design" in `docs/content.md`, and one finished design from start to end,
 6. **Write `learn.md`** along the stops of an interview. The reader decides, and the text shows what each decision costs.
 7. **Draw `plan`** and write the checklist. The questions lead to the boxes, and `why` says what a missing box would cost.
 8. **Write the questions** from "Core" to "Advanced", and `call`, the problem in the words of somebody who does not know what is hard about it.
-9. **Draw `scene.tsx`**, set `order`, and choose videos of the series that fit.
+9. **Draw `scene.tsx`**, set `order` and `roles`, and choose videos of the series that fit. Put the slug into `src/tracks/system-design/path.ts`, with the videos that prepare for it.
 
 ## Check
 

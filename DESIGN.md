@@ -24,6 +24,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `note`, `pen` | the colour of the note, dark ink | the same | sticky notes keep their colour at night |
 
 - **A track owns a colour.** `track.ts` names it, `data-note="blue"` on an element sets it, and then `bg-note`, `.marker` and the tabs inside follow. There are seven: yellow, blue, pink, green, violet, orange, teal. Interviews are green.
+- **A role has the colour of its plate**, through `data-plate="backend"`: strong yellow, blue and green. It is only for the bar and the rack, never for a note.
 - On a note, all pens are dark, in both themes. The class `note` takes care of it.
 - `src/design/styles.test.ts` measures the contrast of every pen on every ground, in both themes. Text needs at least 4.5 to 1.
 
@@ -41,11 +42,15 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `CardNote` | An exercise as a note, with its picture and your progress. It grows into its page |
 | `Frame` | An area of the board with a name on its edge |
 | `Selected` | The one most important thing on a page, in the frame of a drawing tool |
+| `Barbell`, `Rack`, `MiniBar` | What somebody trains for, as plates on a bar. The rack has the plates to choose from, and each one is a checkbox. The small bar is for the menu |
 | `sheet` | A white sheet with a dark edge, for text, forms and tools |
 | `Folder` | A sheet with index tabs |
-| `tab` | An index tab in the colour of the track, for a `Folder` and for the page of a topic. The open one stands higher and belongs to the board |
+| `Tabs` | Index tabs across a page. Each one has an address |
+| `tab` | One index tab in the colour of the track, for a `Folder` and for `Tabs`. The open one stands higher and belongs to the board |
+| `hang` | A topic that hangs from the bar at the top. The open one hangs lower |
+| `Strip` | A row of links that may be wider than a phone. It scrolls to the one that is open |
 | `Pills` | One choice out of a few. The dark part glides to it |
-| `workspace` | A page that fills the window with one or more sheets. Put `data-full` on it, and the footer hides |
+| `workspace` | A page that fills the window with one or more sheets. Put `data-full` on it: the footer and the row of topics hide, and the bar shows the way back |
 | `Diagram` | Boxes and arrows that you can drag. Requests travel along the lines |
 | `Phone`, `Place`, `Road`, `Packet`, `Gauge`, `Words` | The parts of a simulator, on a stage of 600 by 400 (`stage.tsx`). They are drawn anew at every moment, so they take a time and not an animation |
 | `Drawn`, `Arrow`, `Tick`, `Cross`, `Tally` | Lines that a pen draws |
@@ -56,7 +61,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 
 ## Motion
 
-- Notes stick on one after the other, ticks are drawn one by one, dropped notes bounce, and the new theme spreads from its switch.
+- Plates slide onto the bar from outside, topics drop from it, notes stick on one after the other, ticks are drawn one by one, dropped notes bounce, and the new theme spreads from its switch.
 - Springs for things that you move or trigger. Loops only in the small pictures of the exercises (`scene.tsx`), which rest while you do not see them, and at the top of the start page.
 - **Everything can stand still.** The "Calm" switch and the setting of your system turn all motion off. In CSS that happens by itself. In a component, ask `useCalm()` and pass `initial={calm ? false : …}`. A page must make sense without motion.
 
@@ -70,6 +75,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 ## Before you finish
 
 - Look at the page by day and at night, on 1440, 820 and 390 pixels, and once with "Calm".
-- Nothing scrolls sideways, except the map and long lines of code.
+- Nothing scrolls sideways, except the map, long lines of code, and rows of tabs on a phone.
+- The bar at the top has room for three plates and for the button "Sign in", from 320 pixels on.
 - Everything works with the keyboard, and the focus is visible.
 - Colour is never the only sign.

@@ -17,7 +17,7 @@ const own = [
   card('designs', 'design-short', 2, { difficulty: 'Refresher', stops: ['Learn', 'Draw', 'Interview'] }),
 ]
 beforeAll(() => {
-  tracks.test = { title: 'Test', order: 9, colour: 'teal', promise: '', doodle: [] }
+  tracks.test = { title: 'Test', order: 9, roles: ['frontend'], colour: 'teal', promise: '', doodle: [] }
   cards.push(...own)
 })
 afterAll(() => {

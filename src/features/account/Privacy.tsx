@@ -16,7 +16,7 @@ export default function Privacy() {
         <Part title="After you sign in">
           {logins.length === 0 && <p>This site has no login yet. When it has one, this is how it works.</p>}
           <p>Google or GitHub tells the site your <b>name, email address and picture</b>. The site cannot do anything in your account there. A cookie keeps you signed in for about two months after your last visit, and the site uses cookies for nothing else.</p>
-          <p>Your <b>progress</b> is saved in a database, so that it is on all your devices: code, runs, reviews, notes, answers and the reports of your interviews.</p>
+          <p>Your <b>progress</b> is saved in a database, so that it is on all your devices: code, runs, reviews, notes, answers, the reports of your interviews, what you train for, and the steps that you skipped.</p>
           <p>Your <b>résumé</b>, the job description, and the conversation, code and whiteboard of an interview stay in the browser where you had it.</p>
           <p>As on any site, the person who runs it could look into the database.</p>
         </Part>
@@ -32,7 +32,7 @@ export default function Privacy() {
         <Part title="Other companies">
           <p>The site runs at <b>Cloudflare</b>, which sees your internet address, as every host does. When something fails, a note about that request stays there for up to 7 days.</p>
           <p>If you answer an interviewer by <b>voice</b>, your browser turns it into text. Chrome sends the sound to Google for that.</p>
-          <p><b>Videos</b> come from YouTube, and pages of the <b>documentation</b> from their own sites. Those sites see your visit when you open one.</p>
+          <p><b>Videos</b> and their small pictures come from YouTube, and pages of the <b>documentation</b> from their own sites. Such a site sees your visit when a page here shows something of it.</p>
         </Part>
         <Part title="Take it with you, or delete it">
           <p>On your <Link to="/profile" className="font-semibold underline hover:text-accent">profile</Link>, “Export” gives you a file with everything in this browser. “Delete my account” removes everything about you from the database at once. Cloudflare’s safety copies are gone after 7 days.</p>

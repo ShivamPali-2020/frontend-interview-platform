@@ -52,7 +52,7 @@ function Way({ card, saved }: { card: Card; saved: Saved & { answers: Answer[] }
 
   return (
     // On a wide screen, the pages below fill what is left of the window.
-    <div className="lg:[--header:9.5rem]">
+    <div data-full className="lg:[--header:9.5rem]">
       <nav aria-label="Steps" className="relative z-20 mx-auto flex h-17 max-w-4xl items-start px-3 pt-1.5 sm:px-5">
         <ol className="relative flex w-full justify-between">
           <li aria-hidden className="absolute inset-x-8 top-4.5 border-t-2 border-dashed border-edge/50" />

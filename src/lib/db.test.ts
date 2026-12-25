@@ -2,8 +2,8 @@ import 'fake-indexeddb/auto'
 import { expect, test } from 'vitest'
 import {
   addAttempt, addEpisodes, addInterview, deleteInterview, exportData, getAnswers, getAttempts, getEpisodes, getInterview, getInterviews, getLessons,
-  getReadDocs, getRevisions, importData, markDoc, nextInterval, progressOf, rate, reveal, saveAnswer, saveDraft, saveEpisode, saveInterview,
-  saveLesson, saveReview, startOfDay, streak, type Attempt,
+  getReadDocs, getRevisions, getSetting, getSkipped, importData, markDoc, nextInterval, progressOf, rate, reveal, saveAnswer, saveDraft, saveEpisode, saveInterview,
+  saveLesson, saveReview, saveSetting, skip, startOfDay, streak, type Attempt,
 } from './db'
 
 const attempt = (over: Partial<Attempt> = {}): Attempt => ({
@@ -53,6 +53,26 @@ test('episodes, then export and import', async () => {
   expect(await getEpisodes()).toHaveLength(1)
   expect(await getAttempts('m')).toHaveLength(1)
   expect((await getRevisions())[0]?.intervalDays).toBe(1)
+})
+
+test('a link without a title gets its address as the title', async () => {
+  expect(await addEpisodes('https://www.a.test/three?x=1')).toEqual([])
+  expect((await getEpisodes()).at(-1)).toMatchObject({ title: 'a.test/three?x=1', url: 'https://www.a.test/three?x=1', done: false })
+})
+
+test('a backup has your plates and the steps that you skipped, but skipping is no progress', async () => {
+  await saveSetting('roles', ['frontend', 'testing'])
+  await skip('closures', true)
+  await skip('pN6jk0uUrD8', true)
+  await skip('closures', false)
+  const backup = await exportData()
+  await skip('pN6jk0uUrD8', false)
+  await saveSetting('roles', ['frontend'])
+  expect(await getSkipped()).toEqual([])
+  const before = [await getLessons(), await getEpisodes()]
+  await importData(backup)
+  expect([await getSkipped(), await getSetting('roles')]).toEqual([['pN6jk0uUrD8'], ['frontend', 'testing']])
+  expect([await getLessons(), await getEpisodes()]).toEqual(before)
 })
 
 test('saving a course video updates one row and keeps earlier notes', async () => {

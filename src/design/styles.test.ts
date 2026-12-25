@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { roleNames } from '@/lib/roles'
 import { CURSORS } from './board'
 
 const css = readFileSync(`${import.meta.dirname}/styles.css`, 'utf8')
@@ -11,6 +12,7 @@ const themes = [0, 1].map((night) =>
   Object.fromEntries([...css.matchAll(new RegExp(`^  --color-([a-z]+): (?:light-dark\\((${HEX}), (${HEX})\\)|(${HEX}));`, 'gm'))].map(([, name, day, dark, both]) => [name!, both ?? (night ? dark! : day!)])),
 )
 const notes = Object.fromEntries([...css.matchAll(new RegExp(`\\[data-note='([a-z]+)'\\] \\{ --color-note: (${HEX})`, 'g'))].map(([, name, colour]) => [name!, colour!]))
+const plates = Object.fromEntries([...css.matchAll(new RegExp(`\\[data-plate='([a-z]+)'\\] \\{ --color-note: (${HEX})`, 'g'))].map(([, name, colour]) => [name!, colour!]))
 /** What the pens are on a sticky note. */
 const pens = Object.fromEntries([...css.slice(css.indexOf('@utility note {')).split('}')[0]!.matchAll(new RegExp(`--color-([a-z]+): (${HEX});`, 'g'))].map(([, name, colour]) => [name!, colour!]))
 
@@ -38,6 +40,11 @@ test('dark ink is easy to read on every note, in both themes', () => {
   expect(Object.keys(notes)).toHaveLength(7)
   expect(Object.keys(pens)).toEqual(expect.arrayContaining(['muted', 'faint', 'accent', 'pass', 'fail']))
   expect(hard(Object.entries(notes).flatMap(([note, ground]) => Object.entries({ pen: themes[0]!.pen!, ...pens }).map(([pen, colour]): [string, string, string] => [`${pen} on ${note}`, colour, ground])))).toEqual([])
+})
+
+test('dark ink is easy to read on every plate', () => {
+  expect(Object.keys(plates)).toEqual(roleNames)
+  expect(hard(Object.entries(plates).map(([name, ground]) => [name, themes[0]!.pen!, ground]))).toEqual([])
 })
 
 test('names on cursors are easy to read', () => {

@@ -1,10 +1,14 @@
 # Engineering Gym
 
-Practise for frontend interviews the way engineers work: understand the idea, solve a real problem, run the checks, and defend your choice out loud.
+Train for your next interview the way engineers work: understand the idea, solve what really goes wrong at work, and defend your choice out loud. Free, and without an account.
 
 ![The start page, half by day and half at night](docs/board.jpg)
 
+**What do you train for? Put it on the bar.** The plates decide which topics you see. Frontend is there. Backend and testing are being built, and their plates say what is coming.
+
 ## What is inside
+
+- **A path through every topic.** Stations in the order in which one learns it: first a video or a lesson, then a problem. It knows where you are, and you can skip what you know.
 
 - **Problems.** One file of JavaScript and a real situation. A shopper types one word, and the search service receives eleven requests. When your first version works, the requirements change.
 - **Apps.** Small React apps with several files, as in a machine coding round. The app runs while you type.
@@ -12,12 +16,13 @@ Practise for frontend interviews the way engineers work: understand the idea, so
 - **Designs.** Ten big frontends, from a search box to a live match: learn the ideas, break a model of it, build the hard part, draw it, and defend it. Finished ones lie next to them, below a cover.
 - **Questions.** Answer first, then turn the note over. The hardest ones come with code, and you can run it to see who was right. **Rapid fire** is ten of them in five minutes.
 - **Mock interviews.** An interviewer who talks with you, shares an editor and a whiteboard, asks what your last answer left open, and writes a report.
-- **A map** of everything, with your own sticky notes, and two video series and the official React docs next to it.
+- **A library.** Playlists as folders, the official docs, and your own links.
+- **A map** of everything, with your own sticky notes.
 - **Partners.** Invite a friend. You see each other's days and solved problems, send challenges, and compare your code after both of you have solved it.
 
 It works without an account. Then your progress stays in your browser, and the profile has a button to export it. If you sign in, it is on all your devices. [What the site knows about you](src/features/account/Privacy.tsx) is a page of its own.
 
-Every topic has the same tabs: Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire. A topic shows those that it has something for. JavaScript, React and system design are there. More will follow.
+Every topic has the same tabs: Path, Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire. A topic shows those that it has something for. JavaScript, React and system design have exercises. TypeScript and CSS only have links to good pages so far.
 
 ## Start
 
@@ -59,7 +64,7 @@ Interviews, code reviews, feedback and the tutor need one. Everything else works
 
 ## Add something of your own
 
-Every exercise is a folder. Put it in the right place, and the menu, the start page, the map and the profile show it.
+Every exercise is a folder. Put it in the right place and into the path of its topic, and the whole site shows it.
 
 - [Writing exercises](docs/content.md): problems, apps, chapters, designs, and whole new topics
 - [How it is built](docs/architecture.md): folders, saved data, and the locked frame that runs your code

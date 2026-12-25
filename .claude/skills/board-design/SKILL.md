@@ -9,8 +9,9 @@ Read `DESIGN.md`. It has the colours, the building blocks and the rules for moti
 
 | You need | Look at |
 | --- | --- |
-| a page of notes | `src/app/TrackPage.tsx` |
-| a page with one big idea at the top | `src/app/Home.tsx`, `src/app/Hero.tsx` |
+| a page of notes, with index tabs | `src/features/interview/Hub.tsx`, `src/app/TrackPage.tsx` |
+| a page with one big idea at the top | `src/app/Welcome.tsx`, `src/app/Home.tsx` |
+| a way with stations | `src/features/path/Stations.tsx` |
 | a tool that fills the window | `src/kinds/problems/Problem.tsx`, with `workspace` and `Folder` |
 | a form with choices | `src/features/interview/Lobby.tsx` |
 | numbers about a person | `src/features/profile/Profile.tsx` |

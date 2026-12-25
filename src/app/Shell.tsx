@@ -1,47 +1,46 @@
 import { motion } from 'motion/react'
-import { Component, useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Component, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router'
+import { MiniBar, Rack } from '@/design/Barbell'
 import { Logo } from '@/design/board'
 import { turnCalm, turnTheme, useCalm, useTheme } from '@/design/look'
+import { Strip } from '@/design/Tabs'
 import { Avatar } from '@/features/account/Avatar'
 import { Reminder, SupportButton } from '@/features/support/SupportNote'
 import { useAccount } from '@/lib/account'
 import { tracks } from '@/lib/registry'
-import { SOON } from './soon'
+import { nameOf, stackOf, useRoles, type Role } from '@/lib/roles'
 
-const PLACES = [
-  ...Object.entries(tracks).map(([slug, { title }]) => ({ to: `/${slug}`, title })),
-  { to: '/interview', title: 'Interview' },
-  { to: '/map', title: 'Map' },
-  { to: '/watch', title: 'Watch' },
-  { to: '/docs', title: 'Docs' },
-]
-/** With more topics, the row needs a wider window. Below that, everything is behind a button. */
-const MENU = PLACES.length > 7 ? { row: 'max-xl:hidden', button: 'xl:hidden' } : { row: 'max-lg:hidden', button: 'lg:hidden' }
+const PLACES = [{ to: '/', title: 'Today' }, { to: '/interview', title: 'Interview' }, { to: '/library', title: 'Library' }]
 
-/** The frame of every page. Pages with `data-full` fill the window and hide the footer. */
-export const Shell = ({ children }: { children: ReactNode }) => (
-  <>
-    <Header />
-    <Failure />
-    <main className="min-h-[calc(100dvh-11rem)] overflow-x-clip has-data-full:[&+footer]:hidden">{children}</main>
-    <Footer />
-    <Reminder />
-  </>
-)
+/** The frame of every page. Pages with `data-full` fill the window. They hide the footer and the row of topics. */
+export function Shell({ children }: { children: ReactNode }) {
+  const roles = useRoles()
+  return (
+    <>
+      <Header roles={roles} />
+      <Stack roles={roles} />
+      <Failure />
+      <main className="min-h-[calc(100dvh-13.25rem)] overflow-x-clip has-data-full:[&+footer]:hidden">{children}</main>
+      <Footer />
+      <Reminder />
+    </>
+  )
+}
 
-function Header() {
-  const theme = useTheme()
-  const calm = useCalm()
+const useOpenTopic = () => useLocation().pathname.split('/')[1]!
+
+function Header({ roles }: { roles?: Role[] }) {
+  const open = useOpenTopic()
+  const topic = tracks[open]
   const { person, logins } = useAccount()
-  const round = 'grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-raised aria-pressed:bg-raised aria-pressed:text-accent'
   return (
     <header className="bar sticky top-0 z-30 h-(--header) px-3 pt-3 sm:px-5">
       <div className="sheet flex h-14 items-center gap-1 rounded-full! pr-2.5 pl-3">
-        <Link to="/" className="group title mr-auto flex items-center gap-2.5 pr-3 text-lg whitespace-nowrap"><Logo className="size-8" /> Engineering Gym</Link>
-        <nav aria-label="Main" className={`flex ${MENU.row}`}>
+        <Link to="/" className="group title flex items-center gap-2.5 text-lg whitespace-nowrap"><Logo className="size-8 shrink-0" /><span className={`${roles && roles.length > 1 ? 'max-[24rem]:sr-only' : 'max-[22.4rem]:sr-only'} ${topic ? 'max-lg:full:sr-only' : ''}`}>Engineering Gym</span></Link>
+        <nav aria-label="Main" className="ml-5 flex gap-1 max-md:hidden">
           {PLACES.map(({ to, title }) => (
-            <NavLink key={to} to={to} className="group relative px-2 py-1.5 xl:px-3 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink">
+            <NavLink key={to} to={to} end={to === '/'} className="group relative px-3.5 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink">
               {({ isActive }) => (
                 <>
                   {isActive && <motion.span layoutId="place" className="absolute inset-0 border-2 border-you" transition={{ type: 'spring', stiffness: 380, damping: 32 }}><Handles /></motion.span>}
@@ -50,37 +49,69 @@ function Header() {
               )}
             </NavLink>
           ))}
-          <button popoverTarget="soon" className="px-2 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink xl:px-3">Soon</button>
         </nav>
-        <span aria-hidden className={`mx-2 h-6 w-[1.5px] bg-line ${MENU.row}`} />
-        <button className={round} aria-pressed={calm} onClick={turnCalm} title="Calm: nothing moves" aria-label="Calm: nothing moves">
-          <Icon d={calm ? 'M4 12h16' : 'M3 14c2.5-6 5-6 6 0s3.5 6 6 0 3.5-6 6-3'} />
-        </button>
-        <button className={round} onClick={turnTheme} title={theme === 'day' ? 'Night' : 'Day'} aria-label={theme === 'day' ? 'Switch to night' : 'Switch to day'}>
-          <Icon d={theme === 'day' ? 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z' : 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'} />
-        </button>
-        <Link to="/profile" className={round} title="Your progress" aria-label="Your progress">{person ? <Avatar person={person} className="size-7 text-sm" /> : <Icon d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />}</Link>
-        {!person && logins.length > 0 && <Link to="/profile" className="btn max-sm:hidden">Sign in</Link>}
-        <button popoverTarget="menu" className={`${round} ${MENU.button}`} aria-label="Menu"><Icon d="M4 7h16M4 12h16M4 17h16" /></button>
+        <span className="flex-1" />
+        {/* Where the row of topics is hidden, this leads back. */}
+        {topic && <Link to={`/${open}`} data-note={topic.colour} className="mr-1 hidden items-center gap-1.5 rounded-full border-[1.5px] border-edge bg-note py-1.5 pr-4 pl-2.5 text-[0.94rem] font-semibold whitespace-nowrap text-pen transition-transform hover:-translate-x-1 full:flex"><Icon d="M19 12H5M11 6l-6 6 6 6" /> {topic.title}</Link>}
+        {roles && (
+          <button popoverTarget="rack" aria-label={`You train for ${nameOf(roles)}. Change it`} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-full border-[1.5px] border-edge bg-raised px-3 text-[0.94rem] font-bold whitespace-nowrap transition-colors hover:bg-panel sm:px-3.5 ${topic ? 'max-lg:full:hidden' : ''}`}>
+            <MiniBar roles={roles} /><span className="max-lg:hidden max-xl:full:hidden">{nameOf(roles)}</span>
+          </button>
+        )}
+        <Switches className="ml-1.5 max-md:hidden" />
+        {!person && logins.length > 0 && <Link to="/profile" className="btn max-lg:hidden">Sign in</Link>}
+        <button popoverTarget="menu" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-raised md:hidden" aria-label="Menu"><Icon d="M4 7h16M4 12h16M4 17h16" /></button>
       </div>
-      <nav id="menu" popover="auto" aria-label="All pages" className="sheet inset-auto top-20 right-3 m-0 w-60 p-2 text-ink shadow-2xl sm:right-5" onClick={(e) => e.currentTarget.hidePopover()}>
-        {PLACES.map(({ to, title }) => <NavLink key={to} to={to} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-raised aria-[current=page]:bg-raised">{title}</NavLink>)}
-        <Soon />
+      <nav id="menu" popover="auto" aria-label="All pages" className="sheet inset-auto top-20 right-3 m-0 w-60 p-2 text-ink shadow-2xl" onClick={(e) => e.currentTarget.hidePopover()}>
+        {[...PLACES, { to: '/map', title: 'The whole board' }].map(({ to, title }) => <NavLink key={to} to={to} end={to === '/'} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-raised aria-[current=page]:bg-raised">{title}</NavLink>)}
+        <Switches className="mt-1 justify-between border-t-[1.5px] border-line px-3 pt-2" />
       </nav>
-      <div id="soon" popover="auto" className="sheet inset-auto top-20 right-5 m-0 w-52 p-2 text-ink shadow-2xl supports-[position-area:bottom]:top-4 supports-[position-area:bottom]:right-auto supports-[position-area:bottom]:[position-area:bottom]"><Soon /></div>
+      {roles && (
+        <section id="rack" popover="auto" aria-label="What do you train for?" className="sheet inset-auto top-20 right-3 m-0 w-[min(27rem,calc(100vw-1.5rem))] px-4 pt-4 pb-5 text-ink shadow-2xl sm:right-5 sm:px-5">
+          <h2 className="hand mb-3.5 text-[1.65rem] leading-tight text-accent">What do you train for?</h2>
+          <Rack roles={roles} small />
+          <p className="mt-4 text-sm text-muted">Take one or several. One plate always stays on. Your progress is the same on every plate.</p>
+        </section>
+      )}
     </header>
   )
 }
 
-/** Topics that nobody can open yet. */
-const Soon = () => (
-  <>
-    <p className="hand px-4 pt-2 text-xl text-accent">Coming soon</p>
-    <ul>{SOON.map(({ title }) => <li key={title} className="px-4 py-2 font-semibold text-faint">{title}</li>)}</ul>
-  </>
-)
+/** Calm, night, and your own page. */
+function Switches({ className }: { className: string }) {
+  const theme = useTheme()
+  const calm = useCalm()
+  const { person } = useAccount()
+  const round = 'grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-raised aria-pressed:bg-raised aria-pressed:text-accent'
+  return (
+    <div className={`flex items-center gap-1 ${className}`}>
+      <button className={round} aria-pressed={calm} onClick={turnCalm} title="Calm: nothing moves" aria-label="Calm: nothing moves">
+        <Icon d={calm ? 'M4 12h16' : 'M3 14c2.5-6 5-6 6 0s3.5 6 6 0 3.5-6 6-3'} />
+      </button>
+      <button className={round} onClick={turnTheme} title={theme === 'day' ? 'Night' : 'Day'} aria-label={theme === 'day' ? 'Switch to night' : 'Switch to day'}>
+        <Icon d={theme === 'day' ? 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z' : 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'} />
+      </button>
+      <Link to="/profile" className={round} title="Your progress" aria-label="Your progress">{person ? <Avatar person={person} className="size-7 text-sm" /> : <Icon d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />}</Link>
+    </div>
+  )
+}
 
-const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+/** The topics of your roles hang from the bar. One of another role hangs there, too, as long as it is open. */
+function Stack({ roles }: { roles?: Role[] }) {
+  const open = useOpenTopic()
+  const mine = roles && stackOf(roles)
+  return (
+    <div className="-mt-4 full:hidden">
+      <Strip label="Your tech stack" open={open} className="min-h-13 gap-1.5 px-7 sm:px-10">
+        {Object.entries(tracks).filter(([slug]) => mine && (slug === open || mine.includes(slug))).map(([slug, { title, colour }], i) => (
+          <li key={slug} className="shrink-0"><NavLink to={`/${slug}`} data-note={colour} className="hang" style={{ '--i': i } as CSSProperties}>{title}</NavLink></li>
+        ))}
+      </Strip>
+    </div>
+  )
+}
+
+const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 
 /** The page that is open is "selected", as in a drawing tool. */
 const Handles = () => ['-top-1 -left-1', '-top-1 -right-1', '-bottom-1 -left-1', '-right-1 -bottom-1'].map((place) => <i key={place} className={`absolute size-1.5 border-[1.5px] border-you bg-panel ${place}`} />)

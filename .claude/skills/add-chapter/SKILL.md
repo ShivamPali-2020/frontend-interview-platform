@@ -11,7 +11,7 @@ Read "A chapter" in `docs/content.md`, and one finished chapter from start to en
 
 1. **Learn the idea from the official docs**, not from memory. For React: react.dev. Note what changed in recent versions. Collect the pages for `docs`, and add missing ones to `src/features/docs/docs.ts`.
 2. **Find the one sentence** that somebody should remember a week later. Everything in the chapter serves it.
-3. **Place it.** Which chapters must come before, and which use it later? Set `part` and `order`, and move the ones behind it in this part.
+3. **Place it.** Which chapters must come before, and which use it later? Set `part` and `order`, and move the ones behind it in this part. Put the slug into `path.ts` of the track, before the exercises that need it.
 4. **Write `learn.md`.** The concept in simple words → what you will learn → in plain JavaScript → how the library solves it → steps with examples that run → when it goes wrong → words to know → try it yourself → recap.
 5. **Continue the story.** Look at `stage` in `track.ts` and at the chapters before and after, so that people, numbers and events fit.
 6. **Build the lab:** `before/` has a problem that one can *see*, `after/` is one good answer, and `check.js` tells them apart.

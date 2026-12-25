@@ -3,24 +3,36 @@
 One idea explains most of the code: **a track is a topic, and a kind is a type of exercise.** JavaScript and React are tracks. Problems, apps and chapters are kinds. Every exercise is a folder at the place where the two meet, and the app finds it by itself.
 
 ```
-src/tracks/<track>/track.ts          name, colour, order, one sentence, a drawing
+src/tracks/<track>/track.ts          name, roles, colour, order, one sentence, a drawing
+src/tracks/<track>/path.ts           in which order one learns it
 src/tracks/<track>/<kind>/<slug>/    one exercise: brief.ts and its files
 src/kinds/<kind>/                    how all exercises of this type look, run and count as done
 ```
 
 So a new topic needs no change in the app, and neither does a new exercise. Only a new *type* of exercise is code.
 
+## What a visitor sees
+
+| Place | What is in it |
+| --- | --- |
+| Today `/` | What to do now, your paths, and a button to "The whole board" (`/map`). The first visit gets a page of its own (`Welcome.tsx`) |
+| A topic `/<track>` | Path, Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire |
+| Interview `/interview` | Mock interview, Quick questions, Interview day, With a friend. The last two only say what is coming |
+| Library `/library` | All playlists, the official docs, your own links, and the people we thank |
+
+Three places stand in the bar at the top. **The topics hang below it, so that everybody sees at once what there is to learn.** A page with `data-full` fills the window and hides that row. The bar then shows the way back to the topic. In CSS, `full:` is the variant for it.
+
 ## Folders
 
 | Folder | What is in it |
 | --- | --- |
-| `src/app/` | Start, routes, the frame around each page, home, the page of a track, the topics that come later (`soon.ts`) |
+| `src/app/` | Start, routes, the frame around each page, Today and the first visit, the page of a topic |
 | `src/tracks/` | The content |
 | `src/kinds/` | One folder for each type of exercise |
-| `src/features/` | Parts that belong to no single exercise: `interview`, `ai`, `map`, `profile`, `account`, `partners`, `questions`, `watch`, `docs`, `support` |
+| `src/features/` | Parts that belong to no single exercise: `path`, `interview`, `questions`, `library`, `ai`, `map`, `profile`, `account`, `partners`, `docs`, `support` |
 | `src/lab/` | The editors, the live preview and the results. `Lab.tsx` puts them together for lessons and questions. `lab/frame/` runs inside the locked frame |
 | `src/design/` | Colours, sticky notes, drawings, motion |
-| `src/lib/` | The local database, the way to the server, the registry, progress, today's plan, reading `learn.md` |
+| `src/lib/` | The local database, the way to the server, the registry, roles, paths, progress, today's plan, reading `learn.md` |
 | `server/` | Signing in, progress on every device, partners, the way to an AI ([backend.md](backend.md)) |
 | `build/` | What runs during the build, in the dev server and in the tests |
 | `public/` | Files that go online as they are, and the rules for browsers ([deploy.md](deploy.md)) |
@@ -30,11 +42,11 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 ## From a folder to a page
 
 1. `build/cards.ts` is a small Vite plugin. For every `brief.ts` it makes a **card**: title, level, minutes, and little else. `card.ts` of the kind decides what goes on it. All cards together are part of the start page, so they have to stay small. A test checks that.
-2. `src/lib/registry.ts` collects all tracks, kinds and cards. The menu, home, the map, the profile and the page of a track are built from these lists. `src/app/newTrack.test.tsx` proves that a new track appears in all of them.
+2. `src/lib/registry.ts` collects all tracks, kinds and cards. The row of topics, the start page, the library, the map, the profile and the page of a topic are built from these lists. `src/app/newTrack.test.tsx` proves that a new track appears in all of them.
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
 4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them: after you have solved the exercise or given up, or when you lift the cover of a solved example.
 
-The start page needs about 200 kB (zipped, without fonts). The editor, the whiteboard, the interview and every single exercise load when they are opened.
+The start page needs about 235 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview and every single exercise load when they are opened.
 
 A kind (`src/kinds/<kind>/index.ts`) says:
 
@@ -45,20 +57,41 @@ export default {
   about: 'One file of …',     // one sentence below the heading
   unit: 'problem',            // what one of them is called: "31 problems"
   verb: 'Solve',
+  teaches: false,             // whether it stands in a path before what you do
   places: byLevel,            // the tabs where it appears
   progress: solving,          // from saved data to { label, started, open, done, due }
   Page: lazy(() => import('./Problem')),
 } satisfies Kind
 ```
 
+## Roles
+
+A **role** is what somebody trains for: frontend, backend or testing. People put one or several on a bar, as plates (`src/design/Barbell.tsx`). Frontend and backend together are "Full stack". The rules are in `src/lib/roles.ts`.
+
+- `roles` in `track.ts` says who needs a topic. A topic that several roles share appears once, and its progress counts for all of them.
+- An exercise names `roles` only if it is not for everybody who learns the topic, such as a design for frontends.
+- **A plate filters, it never locks.** Every address opens, whatever is on the bar. A topic of another role then hangs in the row for as long as it is open, and shows everything that it has.
+- A role with `soon` is not complete. Online, its plate is grey and says what is coming. With `pnpm dev` you can load all plates. To open a role to everybody, delete its `soon`.
+- `/?train=backend` puts a plate on the bar, for example for a link in a group.
+
+## The path of a topic
+
+`path.ts` is a list of stations, and a station is a list of steps. A step is the slug of an exercise, or videos of a series: `namaste-javascript/7`, `namaste-javascript/1-6`. `src/lib/path.ts` adds your progress and finds the next step: what you have started, or else the first one that is open.
+
+- What `teaches` comes first in a station, and stands in a list. The rest are notes. With `step`, a kind turns one exercise into many steps, as the series do with their videos.
+- "I know this" skips a step. That is saved as a setting, and never counts as done.
+- Today's plan takes its next step from the path (`src/lib/today.ts`). After an exercise or a video, `GoOn` offers the step behind it.
+- A test makes sure that every exercise of a topic stands in its path exactly once. From a series, take the videos that fit.
+
 ## The tabs of a topic
 
-Every topic has the same tabs in the same order: Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one.
+Every topic has the same tabs in the same order: Path, Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one. `/<track>` opens the first.
 
 - **A kind says where its exercises belong**, in `places`. Chapters go to Learn. Problems and apps go to Practice, or to Advanced practice if their level is "Advanced" (`byLevel`).
 - **An exercise can be in several tabs.** A design has its lesson in Learn, the simulator and the app in Practice, and the whiteboard and the interview in Advanced practice. `steps` names them, and the note opens at the first one that is not done.
 - **Solved examples** is for finished designs (`solved`). Its notes lead to `?step=solution`, where a cover lies on the solution (`src/kinds/designs/Solved.tsx`). Nothing counts there, and lifting the cover does not open the solution in "Build".
-- **Rapid fire** shows the interview questions of all exercises in the topic (`src/features/questions/Rapid.tsx`). `round.ts` picks ten: at most four that you missed before, then new ones, then the ones you know.
+- **Watch** shows every series as a folder (`src/kinds/videos/Playlist.tsx`). Two series can have the same video, and you tick it once.
+- **Rapid fire** shows the interview questions of all exercises in the topic (`src/features/questions/Rapid.tsx`): ten on the clock, one by one, or as a list. `round.ts` picks the ten: at most four that you missed before, then new ones, then the ones you know. "Quick questions" in the interview is the same page, for all topics of your roles.
 - `resources` in `track.ts` are links to good pages elsewhere, for any tab.
 - **An empty tab does not show.** `tabsOf` in `src/lib/sections.ts` puts all of this together.
 
@@ -80,7 +113,7 @@ Everything that you make is saved in your browser, in IndexedDB. `src/lib/db.ts`
 | `lessons`, `answers` | chapters, and your answers to interview questions |
 | `episodes`, `docs` | videos and pages of the React docs that you marked |
 | `interviews` | whole conversations with their reports |
-| `notes`, `settings` | your sticky notes on the map, and what the app remembers about you |
+| `notes`, `settings` | your sticky notes on the map, and what the app remembers about you, such as your plates and the steps that you skip |
 | `changes`, `sync` | what the server does not know yet, and how far this browser is with it |
 
 - **Rows are found by the slug of an exercise.** So a slug must stay what it is, while titles, addresses and folders above it may change. Old addresses lead to the new ones by the slug.
@@ -121,7 +154,8 @@ Some of it looks strange until you know the reason:
 - Every example of every lesson runs. In a chapter, `before/` fails its check, and `after/` passes.
 - Every simulator runs with each knob at both ends, and draws no `NaN`. Its goals need the help of the reader, and each of them can be reached.
 - The code of every advanced question prints what its answer says, line by line.
-- Slugs, orders, links to the docs and links between exercises fit together.
+- Slugs, orders, paths, links to the docs and links between exercises fit together.
+- The row of topics is right for every combination of plates.
 - Rules with numbers have their own tests: progress, revision, today's plan, the support reminder, the loop guard, contrast, everything around the interview.
 - Two browsers and the real server exchange changes, and two people must not see what is private.
 

@@ -5,6 +5,7 @@ import type { Question } from '@/kinds/chapters'
 import type { LessonProgress } from '@/lib/db'
 import { solving, type Saved } from '@/lib/progress'
 import type { Card, Kind } from '@/lib/registry'
+import type { Role } from '@/lib/roles'
 
 /** What you do in a design, one after the other. The first one of all has nothing to build. */
 export const STOPS = ['Learn', 'Simulate', 'Build', 'Draw', 'Interview'] as const
@@ -16,6 +17,8 @@ export type Stop = (typeof STOPS)[number]
  */
 export type DesignBrief = {
   order: number
+  /** Frontend and backend look at the same product from two sides. */
+  roles: Role[]
   setting: string
   difficulty: NonNullable<Card['difficulty']>
   concepts: string[]

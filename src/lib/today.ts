@@ -1,18 +1,26 @@
 import { startOfDay } from './db'
+import { pathOf } from './path'
+import { isFor, stackOf, type Role } from './roles'
 import type { Row } from './useProgress'
 
 const DAY = 86_400_000
 
-/** The board of today: one main problem, what is due, and the next chapter. */
-export function today(rows: Row[], now = Date.now()) {
-  const problems = rows.filter((row) => row.difficulty && !row.open && !row.due)
-  // The kinds take turns from day to day, but what you have started comes first.
-  const next = [...new Set(problems.map((row) => row.kind))].map((kind) => problems.find((row) => row.kind === kind)!)
-  const chapters = rows.filter((row) => row.part && !row.done)
+/** The board of today, for the topics of your roles: what is due, the next step on your path, and a change of scene. */
+export function today(rows: Row[], skipped: string[], roles: Role[], now = Date.now()) {
+  const topics = stackOf(roles)
+  const mine = rows.filter((row) => isFor(row, roles))
+  const ways = topics.map((track) => ({ track, ...pathOf(track, mine, skipped) })).filter((way) => way.steps.length)
+  const open = ways.filter((way) => way.next)
+  // You stay in the topic that you have begun.
+  const main = open.find((way) => way.steps.some((step) => step.done || step.started)) ?? open[0]
+  // The other topics take turns from day to day.
+  const others = open.filter((way) => way !== main)
   return {
-    main: problems.find((row) => row.started) ?? next[Math.round(startOfDay(now) / DAY) % (next.length || 1)],
+    ways,
+    main,
+    other: others[Math.round(startOfDay(now) / DAY) % (others.length || 1)],
     // More than two would not leave time for anything new.
-    due: rows.filter((row) => row.due).slice(0, 2),
-    chapter: chapters.find((row) => row.started) ?? chapters[0],
+    due: mine.filter((row) => row.due && topics.includes(row.track)).slice(0, 2),
   }
 }
+export type Way = ReturnType<typeof today>['ways'][number]

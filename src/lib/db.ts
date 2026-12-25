@@ -6,6 +6,7 @@ import type { Setup } from '@/features/interview/rounds'
 import type { Change } from './api'
 import { isPrivate, notBefore, now, track, type Unsent } from './changes'
 import type { Colour } from './registry'
+import type { Role } from './roles'
 
 export type Draft = { missionId: string; code: string }
 /** The id is the time, so that two devices never give the same one. `review` is what the AI wrote about it. */
@@ -53,7 +54,7 @@ export type Interview = Setup & {
 /** A sticky note of your own on the map. */
 export type Sticky = { id: string; text: string; x: number; y: number; colour: Colour }
 /** What the app remembers about you, apart from progress. */
-export type Settings = { support: { solved: number; distance: number; at: number; ended?: boolean } }
+export type Settings = { support: { solved: number; distance: number; at: number; ended?: boolean }; roles: Role[] }
 export type Rating = 'shaky' | 'okay' | 'solid'
 /** How far this browser is with the server (`sync.ts`), and whose progress it has. `summary` is the last one it sent. */
 export type SyncState = { user: string; cursor: number; version: number; latest: number; summary?: string }
@@ -72,6 +73,8 @@ const db = new Dexie('casework') as Dexie & {
   changes: EntityTable<Unsent, 'id'>
   sync: EntityTable<SyncState & { id: 'state' }, 'id'>
 }
+/** Each skipped step is a setting of its own, so that two devices can skip at the same time. */
+const SKIP = 'skip/'
 /** Everything that you made. It goes into a backup, and to your other devices. */
 const YOURS = ['drafts', 'attempts', 'revisions', 'episodes', 'lessons', 'answers', 'docs', 'interviews', 'notes', 'settings']
 db.use(track(YOURS))
@@ -170,6 +173,8 @@ export const getReadDocs = () => db.docs.toArray()
 export const getInterviews = () => db.interviews.toArray()
 export const getInterview = (id: number) => db.interviews.get(id)
 export const getNotes = () => db.notes.toArray()
+/** What you skipped on a path: slugs of exercises, and ids of videos. */
+export const getSkipped = async () => (await db.settings.where('key').startsWith(SKIP).primaryKeys()).map((key) => key.slice(SKIP.length))
 export const getSetting = async <K extends keyof Settings>(key: K) => (await db.settings.get(key))?.value as Settings[K] | undefined
 
 // Writes
@@ -195,9 +200,10 @@ export async function addEpisodes(text: string) {
   const rejected: string[] = []
   for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
     const split = line.lastIndexOf('|')
-    const title = line.slice(0, split).trim()
     const url = line.slice(split + 1).trim()
-    if (split < 1 || !title || !/^https?:\/\/\S+$/.test(url) || known.has(url)) {
+    // Without a title, the address has to do.
+    const title = split < 0 ? url.replace(/^https?:\/\/(www\.)?/, '') : line.slice(0, split).trim()
+    if (!title || !/^https?:\/\/\S+$/.test(url) || known.has(url)) {
       rejected.push(line)
       continue
     }
@@ -228,6 +234,7 @@ export const deleteInterview = (id: number) => db.interviews.delete(id)
 export const saveNote = (note: Sticky) => db.notes.put(note)
 export const deleteNote = (id: string) => db.notes.delete(id)
 export const saveSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => db.settings.put({ key, value })
+export const skip = (step: string, on: boolean) => (on ? db.settings.put({ key: SKIP + step, value: true }) : db.settings.delete(SKIP + step))
 
 // Your other devices
 

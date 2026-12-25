@@ -6,6 +6,7 @@ import { List, Rich, Section } from '@/design/Text'
 import { reviewQuestion } from '@/features/ai/prompts'
 import { Ask } from '@/features/ai/ui'
 import { Together } from '@/features/partners/Together'
+import { GoOn } from '@/features/path/GoOn'
 import { isStagePass, rate, reveal, saveReview, type Attempt, type Rating } from '@/lib/db'
 import type { Card } from '@/lib/registry'
 import type { CaseBrief, CaseState } from './useCase'
@@ -150,6 +151,8 @@ function ExplanationPanel({ item: m, reference, show, nextReview }: { item: Case
           </div>
         )}
       </Section>
+      {/* The app of a design is not its last step. */}
+      {!m.stops && <GoOn slug={m.slug} />}
     </article>
   )
 }

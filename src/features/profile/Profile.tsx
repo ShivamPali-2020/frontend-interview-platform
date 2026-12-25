@@ -9,6 +9,7 @@ import { Partners } from '@/features/partners/Partners'
 import { atHome, refresh, useAccount } from '@/lib/account'
 import { exportData, getInterviews, importData, startOfDay, streak } from '@/lib/db'
 import { kinds, tracks } from '@/lib/registry'
+import { isFor, stackOf, useRoles } from '@/lib/roles'
 import { counts } from '@/lib/sections'
 import { timesOf } from '@/lib/summary'
 import { useProgress, type Row } from '@/lib/useProgress'
@@ -16,15 +17,18 @@ import { useProgress, type Row } from '@/lib/useProgress'
 /** What you have done. Everything here comes from your own runs and chapters. */
 export default function Profile() {
   const progress = useProgress()
+  const roles = useRoles()
   const { hash, search } = useLocation()
-  const ready = !!progress
+  const ready = !!(progress && roles)
   // What your partners did since the page was loaded.
   useEffect(() => void refresh(), [])
   useEffect(() => {
     if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView()
   }, [ready, hash])
-  if (!progress) return null
-  const { rows, attempts, lessons } = progress
+  if (!progress || !roles) return null
+  const { attempts, lessons } = progress
+  // What your roles need, and whatever you have done anyway.
+  const rows = progress.rows.filter((row) => row.started || row.open || (stackOf(roles).includes(row.track) && isFor(row, roles)))
   const times = timesOf(attempts, lessons)
   const days = streak(times)
   const due = rows.filter((row) => row.due)
@@ -155,12 +159,12 @@ function Weeks({ times }: { times: number[] }) {
   const active = counts.filter(({ count }) => count).length
   return (
     <>
-      <div role="img" aria-label={`Active on ${active} days`} className="grid w-fit grid-flow-col grid-rows-7 gap-1.5">
+      <div role="img" aria-label={`Active on ${active} days`} className="grid w-fit grid-flow-col grid-rows-7 gap-1 sm:gap-1.5">
         {counts.map(({ day, count }) => (
           <span
             key={day}
             title={`${new Date(day).toLocaleDateString(undefined, { dateStyle: 'medium' })}: ${count} ${count === 1 ? 'thing' : 'things'} done`}
-            className={`size-5 rounded-[5px] border-[1.5px] ${day > now ? 'invisible' : count ? 'border-edge bg-accent' : 'border-line'}`}
+            className={`size-4 rounded-[5px] border-[1.5px] sm:size-5 ${day > now ? 'invisible' : count ? 'border-edge bg-accent' : 'border-line'}`}
             style={count ? { backgroundColor: `color-mix(in oklab, var(--color-accent) ${Math.min(100, 35 + count * 13)}%, var(--color-canvas))` } : undefined}
           />
         ))}

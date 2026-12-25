@@ -9,9 +9,9 @@ export function CardNote({ row, index, doodle }: { row: Row; index?: number; doo
   const { slug, path, track, title, part, order, picture, minutes, concepts, setting, practiceTitle, label, started, done, due } = row
   return (
     <ViewTransition name={`note-${slug}`} default="none" share="auto">
-      <Note to={path} colour={tracks[track]!.colour} tilt={tiltOf(slug)} index={index} className="h-full">
-        <Scene card={row} className="mx-auto -mt-1 mb-3 h-28" />
-        {doodle && part && <Drawn viewBox="-4 -4 208 118" paths={doodle} delay={0.4} className="mx-auto mb-3 h-28" />}
+      <Note to={path} colour={tracks[track]!.colour} tilt={tiltOf(slug)} index={index} className="h-full min-w-0">
+        <Scene card={row} className="mx-auto -mt-1 mb-3 h-28 max-w-full" />
+        {doodle && part && <Drawn viewBox="-4 -4 208 118" paths={doodle} delay={0.4} className="mx-auto mb-3 h-28 max-w-full" />}
         {picture && <img src={picture} alt="" loading="lazy" className="mb-4 aspect-video w-full object-cover" />}
         {part && <span className="hand text-4xl leading-none">{order}</span>}
         <span className="title text-xl leading-tight">{title}</span>

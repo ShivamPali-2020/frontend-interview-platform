@@ -51,7 +51,14 @@
   [data-note='violet'] { --color-note: #d9ccff; }
   [data-note='orange'] { --color-note: #ffd2a8; }
   [data-note='teal'] { --color-note: #b3ebe2; }
+  /* The plates of the roles are stronger than the notes of the topics. */
+  [data-plate='frontend'] { --color-note: #ffd84d; }
+  [data-plate='backend'] { --color-note: #8fc6ff; }
+  [data-plate='testing'] { --color-note: #a7e58f; }
 }
+
+/* Pages that fill the window have no room for the row of topics. */
+@custom-variant full (:root:has([data-full]) &);
 
 /* The board. */
 @utility dots { background: var(--color-canvas) radial-gradient(var(--color-dot) 1.3px, transparent 1.6px) 0 0 / 26px 26px; }
@@ -68,6 +75,18 @@
   &:hover:not(:disabled) { @apply mt-0.5 pb-2; }
   &:is([aria-selected='true'], [aria-current='page']) { @apply mt-0 border-b-panel bg-panel pb-2.5 text-ink; }
 }
+
+/* A topic that hangs from the bar at the top. The open one is longer. */
+@utility hang {
+  @apply block rounded-b-xl border-[1.5px] border-t-0 border-edge bg-note px-3.5 pt-1.5 pb-2 text-[0.94rem] font-semibold whitespace-nowrap text-pen transition-[padding] duration-300 ease-spring sm:px-4.5;
+  animation: hang 0.55s calc(var(--i, 0) * 45ms) var(--ease-spring) backwards;
+  &:hover { @apply pb-4; }
+  &:focus-visible { outline-offset: -5px; }
+  &[aria-current='page'] { @apply pb-4 font-extrabold; }
+}
+@keyframes hang { from { transform: translateY(-110%); } }
+/* The part of a bar that you hold. */
+@utility grip { background: repeating-linear-gradient(115deg, light-dark(#c4c3cd, #5a5768) 0 2px, var(--color-raised) 2px 6px); }
 
 /* A page that fills the window, with one or more sheets. */
 @utility workspace { @apply grid grid-cols-[minmax(0,1fr)] gap-4 px-3 pb-4 sm:px-5 lg:h-[calc(100dvh-var(--header))] lg:min-h-[34rem]; }

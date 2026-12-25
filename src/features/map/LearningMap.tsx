@@ -5,25 +5,28 @@ import { Link } from 'react-router'
 import { CURSORS, Pointer, Tick } from '@/design/board'
 import { useCalm } from '@/design/look'
 import { getNotes, saveNote, type Sticky } from '@/lib/db'
+import { isFor, stackOf, useRoles, type Role } from '@/lib/roles'
 import { today } from '@/lib/today'
 import { useProgress, type Row } from '@/lib/useProgress'
 import { layOut, NOTE, type Spot, type Zone } from './layout'
 import { OwnNote } from './OwnNote'
 import { useView, type Area } from './useView'
 
-/** All exercises on one board that you can drag and zoom, with sticky notes of your own. */
+/** All exercises of your roles on one board that you can drag and zoom, with sticky notes of your own. */
 export default function LearningMap() {
   const progress = useProgress()
+  const roles = useRoles()
   const notes = useLiveQuery(getNotes)
-  return progress && notes && <Board rows={progress.rows} notes={notes} />
+  return progress && roles && notes && <Board key={roles.join()} roles={roles} rows={progress.rows} skipped={progress.skipped} notes={notes} />
 }
 
 const around = ({ x, y }: Spot): Area => ({ x: x - 220, y: y - 220, width: NOTE.width + 440, height: NOTE.height + 440 })
 
-function Board({ rows, notes }: { rows: Row[]; notes: Sticky[] }) {
-  const { zones, width, height } = useMemo(() => layOut(rows), [rows])
-  const { main, chapter } = today(rows)
-  const next = zones.flatMap((zone) => zone.spots).find(({ row }) => row.slug === (main ?? chapter)?.slug)
+function Board({ rows, skipped, roles, notes }: { rows: Row[]; skipped: string[]; roles: Role[]; notes: Sticky[] }) {
+  const { zones, width, height } = useMemo(() => layOut(rows.filter((row) => stackOf(roles).includes(row.track) && isFor(row, roles))), [rows])
+  // A video is a step of its own, but on the board it is a part of its series.
+  const [here] = today(rows, skipped, roles).main?.next?.path.split('?') ?? []
+  const next = zones.flatMap((zone) => zone.spots).find(({ row }) => row.path === here)
   const everything = { x: 0, y: 0, width, height }
   // On a phone, everything at once would be too small to read.
   const { board, world, view, events, zoom, middle, glideTo } = useView((window) => (window < 700 && next ? around(next) : everything))

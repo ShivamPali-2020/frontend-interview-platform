@@ -1,6 +1,6 @@
 # Engineering Gym
 
-Practice for frontend interviews: problems, apps, a React course, system designs and mock interviews. The owner prepares for senior roles with it and shares it with friends. Practice matters more than platform features, so keep code minimal. It runs for free on Cloudflare, and works without an account.
+Practice for engineering interviews: problems, apps, a React course, system designs and mock interviews. Frontend is there, backend and testing are being built. The owner prepares for senior roles with it and shares it with friends. Practice matters more than platform features, so keep code minimal. It runs for free on Cloudflare, and works without an account.
 
 ## Commands
 
@@ -12,11 +12,11 @@ Practice for frontend interviews: problems, apps, a React course, system designs
 
 ## Where things are
 
-A **track** is a topic, a **kind** is a type of exercise, and every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. The app finds it by itself.
+A **track** is a topic, a **kind** is a type of exercise, and every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. The app finds it by itself. `path.ts` of the track says in which order one learns, and needs the slug of every exercise. A **role** (frontend, backend, testing) is what somebody trains for. It decides which topics they see, and never locks anything.
 
 | Before you work on | Read |
 | --- | --- |
-| folders, saved data, the locked frame, tests | `docs/architecture.md` |
+| folders, pages, roles, paths, saved data, the locked frame, tests | `docs/architecture.md` |
 | exercises, chapters, designs, a new topic | `docs/content.md`, and the skills `add-problem`, `add-chapter`, `add-design`, `add-track` |
 | anything you can see | `DESIGN.md`, and the skill `board-design` |
 | interviews, reviews, the tutor | `docs/ai.md` |
