@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { Folder } from '@/design/Folder'
 import { getEpisodes, saveEpisode, type Episode } from '@/lib/db'
 import type { Card, Video } from '@/lib/registry'
+import { Player } from './Player'
 import { thumbnail, videoUrl } from './youtube'
 
 const CONFIDENCE = ['Not rated', 'Shaky', 'Okay', 'Solid']
@@ -39,26 +40,7 @@ export default function Series({ card }: { card: Card }) {
   return (
     <div className="mx-auto grid max-w-7xl items-start gap-8 px-5 pt-4 pb-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <section>
-        <div className="sheet relative aspect-video overflow-hidden">
-          {playing ? (
-            <iframe
-              key={current.id}
-              className="size-full"
-              src={`https://www.youtube-nocookie.com/embed/${current.id}?autoplay=1&rel=0`}
-              title={current.title}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          ) : (
-            <button className="group size-full" onClick={() => open(current.id)} aria-label={`Play ${current.title}`}>
-              <img key={current.id} src={`https://i.ytimg.com/vi/${current.id}/hqdefault.jpg`} alt="" className="size-full object-cover" />
-              <span className="absolute inset-0 m-auto grid size-24 place-items-center rounded-full border-[1.5px] border-pen bg-note text-pen transition-transform duration-500 ease-spring group-hover:scale-115 group-hover:-rotate-6">
-                <svg viewBox="0 0 24 24" className="ml-1 size-10" fill="currentColor" aria-hidden><path d="M7 4.5v15l12-7.5z" /></svg>
-              </span>
-            </button>
-          )}
-        </div>
+        <Player video={current} playing={playing} onPlay={() => open(current.id)} />
         <Details key={current.id} video={current} record={recordOf(current.id)} hasNext={!!current.ep && !!following} onFinish={finish} />
       </section>
 

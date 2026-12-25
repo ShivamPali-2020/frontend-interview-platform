@@ -21,7 +21,8 @@ export type Episode = {
   confidence: 0 | 1 | 2 | 3
   notes: string
 }
-export type LessonProgress = { slug: string; learned?: boolean; prediction?: number; fixOpen?: boolean; doneAt?: number }
+/** A chapter or a design. `goals` are those that you reached in a simulator, and `simulated` means all of them. */
+export type LessonProgress = { slug: string; learned?: boolean; prediction?: number; fixOpen?: boolean; goals?: string[]; simulated?: boolean; drawn?: boolean; doneAt?: number }
 /** One interview question from the React story. `known` is your own verdict, `feedback` is what the AI wrote about your answer. */
 export type Answer = { question: string; text?: string; known?: boolean; feedback?: string }
 /** A page of the official documentation that you marked as read. */

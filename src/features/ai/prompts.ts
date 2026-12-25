@@ -1,6 +1,5 @@
 import type { Question as ChapterQuestion } from '@/kinds/chapters'
-import type { Chapter } from '@/kinds/chapters/load'
-import { cardOf } from '@/lib/registry'
+import { cardOf, tracks, type Card } from '@/lib/registry'
 import type { Message, Question } from './config'
 
 const FORMAT = 'Write short paragraphs, simple "- " lists, **bold** and `code`. No headings, tables, links or lists inside lists.'
@@ -31,23 +30,26 @@ At most six points, the most important first. Each starts with a **bold** summar
 /** Readers see `[[slug]]` as a link. */
 const named = (markdown: string) => markdown.replace(/\[\[([\w-]+)\]\]/g, (_, slug: string) => `${cardOf(slug)?.order} (${cardOf(slug)?.title})`)
 
+/** What the tutor has read: the `learn.md` of an exercise. */
+export type Taught = Pick<Card, 'track' | 'title'> & { markdown: string }
+
 /** `history` holds the questions so far, and the answers in between. */
-export const tutorQuestion = (chapter: Chapter, history: Message[]): Question => ({
+export const tutorQuestion = (lesson: Taught, history: Message[]): Question => ({
   task: 'tutor',
-  system: `You are the tutor of one chapter in a React course. The reader is an experienced JavaScript developer who prepares for senior frontend interviews.
+  system: `You are the tutor of one lesson in a course on ${tracks[lesson.track]!.title}. The reader is an experienced JavaScript developer who prepares for senior frontend interviews.
 
 - Begin with the answer, in one or two simple sentences. Then explain how it works. Introduce a term only after the idea behind it.
 - Use one small example if it makes the idea easier to see.
 - If the question rests on a misunderstanding, name it kindly and clear it up first.
 - If you are not sure, or it depends on the version, say so.
 - If they ask for a quiz, ask one question, wait for the answer, and then respond to it.
-- The chapter ends with a practice problem. If they want you to solve it, help them with the idea and leave the solution to them.
+- After the lesson comes a practice problem. If they want you to solve it, help them with the idea and leave the solution to them.
 - Stay under 200 words, unless they ask for more.
 
-${FORMAT} Code goes in fenced blocks. A block that starts with \`\`\`tsx run opens in the lab next to the chapter, so it must be a complete App.tsx, with its imports and one default export. It can import react, react-router, zustand, react-redux and @reduxjs/toolkit. Leave out class names and styles: the lab styles plain elements.
+${FORMAT} Code goes in fenced blocks. A block that starts with \`\`\`tsx run opens in the lab next to the lesson, so it must be a complete App.tsx, with its imports and one default export. It can import react, react-router, zustand, react-redux and @reduxjs/toolkit. Leave out class names and styles: the lab styles plain elements.
 
-<chapter title="${chapter.title}">
-${named(chapter.markdown)}
-</chapter>`,
+<lesson title="${lesson.title}">
+${named(lesson.markdown)}
+</lesson>`,
   messages: history,
 })

@@ -47,10 +47,13 @@ export type Card = {
   minutes?: number
   concepts?: string[]
   part?: number
-  /** Chapters: the title of the practice, the official pages, and the number of questions. */
+  /** Chapters: the title of the practice, and the official pages. */
   practiceTitle?: string
   docs?: string[]
+  /** Questions for the drill. */
   questionCount?: number
+  /** Designs: the stops on the way through one, from "Learn" to "Interview". */
+  stops?: string[]
   /** A photo for its note, if it has no `scene.tsx`. */
   picture?: string
   /** Series of videos. */

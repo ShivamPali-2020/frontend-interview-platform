@@ -1,8 +1,8 @@
 import type { Question } from '@/kinds/chapters'
-import { loadBrief } from '@/kinds/chapters/load'
+import { folderOf } from '@/lib/content'
 import { cardOf, cards, type Card } from '@/lib/registry'
 
-/** A question, and the chapter that explains it. */
+/** A question, and the chapter or the design that explains it. */
 export type Asked = { card: Card; question: Question }
 
 const files = import.meta.glob<string>('/src/tracks/*/questions.md', { query: '?raw', import: 'default' })
@@ -15,9 +15,9 @@ export const parseQuestions = (markdown: string) =>
     return { card: cardOf(chapter)!, question: { level: 'Advanced', q, a: a.trim(), more: more.trim() } }
   })
 
-/** The questions of all chapters, and the advanced ones of all tracks. */
+/** The questions of all exercises that have some, and the advanced ones of all tracks. */
 export async function loadQuestions() {
-  const chapters = cards.filter((card) => card.questionCount).map(async (card) => (await loadBrief(card)).questions.map((question): Asked => ({ card, question })))
+  const own = cards.filter((card) => card.questionCount).map(async (card) => (await folderOf(card).brief<{ questions: Question[] }>()).questions.map((question): Asked => ({ card, question })))
   const advanced = Object.values(files).map(async (load) => parseQuestions(await load()))
-  return (await Promise.all([...chapters, ...advanced])).flat()
+  return (await Promise.all([...own, ...advanced])).flat()
 }

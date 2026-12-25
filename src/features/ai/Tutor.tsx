@@ -1,17 +1,16 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { spoken } from '@/features/interview/interview'
-import type { Chapter } from '@/kinds/chapters/load'
 import type { Example } from '@/lib/teaching'
 import { useAsk } from './ask'
 import type { Message } from './config'
-import { tutorQuestion } from './prompts'
+import { tutorQuestion, type Taught } from './prompts'
 import { Problem, Thinking, useWho, Written } from './ui'
 
-const STARTERS = ['Explain the main idea in simpler words', 'Where would I need this at work?', 'Quiz me on this chapter']
+const STARTERS = ['Explain the main idea in simpler words', 'Where would I need this at work?', 'Quiz me on this lesson']
 
-/** Questions about a chapter. The conversation lasts as long as the page is open. */
-export function Tutor({ lesson, open, onRun }: { lesson: Chapter; open?: Example; onRun: (example: Example) => void }) {
+/** Questions about a lesson. The conversation lasts as long as the page is open. */
+export function Tutor({ lesson, open, onRun }: { lesson: Taught; open?: Example; onRun: (example: Example) => void }) {
   const ai = useAsk()
   const who = useWho()
   const [history, setHistory] = useState<Message[]>([])
@@ -39,7 +38,7 @@ export function Tutor({ lesson, open, onRun }: { lesson: Chapter; open?: Example
         {history.length === 0 && (
           <div className="flex h-full flex-col items-start justify-end gap-2">
             <p className="title text-2xl">What is still unclear?</p>
-            <p className="mb-3 max-w-prose text-muted">The tutor has read this chapter.{who && ` ${who}.`}</p>
+            <p className="mb-3 max-w-prose text-muted">The tutor has read this lesson.{who && ` ${who}.`}</p>
             {STARTERS.map((text) => <button key={text} className="btn" onClick={() => send(text)}>{text}</button>)}
           </div>
         )}
@@ -64,7 +63,7 @@ export function Tutor({ lesson, open, onRun }: { lesson: Chapter; open?: Example
         <textarea
           aria-label="Your question"
           rows={2}
-          placeholder="Ask about this chapter"
+          placeholder="Ask about this lesson"
           className="field min-w-0 flex-1 resize-none"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

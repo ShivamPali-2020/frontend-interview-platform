@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { motion, useScroll } from 'motion/react'
-import { use, useRef, useState, ViewTransition, type ReactNode } from 'react'
+import { motion } from 'motion/react'
+import { use, useState, ViewTransition } from 'react'
 import { Link } from 'react-router'
 import { Blocks } from '@/design/Blocks'
 import { Note, tiltOf } from '@/design/board'
 import { Folder } from '@/design/Folder'
+import { Footer, Heading, Lesson, Page, Title } from '@/design/Lesson'
+import { Pills } from '@/design/Pills'
 import { List, Rich, Section } from '@/design/Text'
 import { Tutor } from '@/features/ai/Tutor'
 import { docTitle } from '@/features/docs/docs'
@@ -14,15 +16,11 @@ import { Lab } from '@/lab/Lab'
 import { getAnswers, getLessons, saveLesson, type LessonProgress } from '@/lib/db'
 import { cardOf, cardsOf, tracks, type Card } from '@/lib/registry'
 import type { Example } from '@/lib/teaching'
-import { loadChapter, type Chapter as Lesson } from './load'
+import { loadChapter, type Chapter as Loaded } from './load'
 import { Picture } from './visuals'
 
 const TABS = ['Learn', 'Practise', 'Interview'] as const
 type Tab = (typeof TABS)[number]
-
-const Title = ({ children }: { children: ReactNode }) => <h1 className="title text-4xl leading-[1.05] sm:text-5xl">{children}</h1>
-const Heading = ({ children }: { children: ReactNode }) => <h2 className="title mb-4 text-2xl">{children}</h2>
-const Footer = ({ children }: { children: ReactNode }) => <footer className="flex flex-wrap items-center gap-3 border-t-[1.5px] border-dashed border-edge pt-6">{children}</footer>
 
 export default function Chapter({ card }: { card: Card }) {
   const lesson = use(loadChapter(card))
@@ -64,32 +62,14 @@ export default function Chapter({ card }: { card: Card }) {
         <Page key={tab}>
           {tab === 'Learn' && (
             <>
-              <header>
+              <Lesson lesson={lesson} picture={<Picture visual={lesson.visual} />} open={open} onRun={run}>
                 <ViewTransition name={`note-${lesson.slug}`} default="none" share="auto">
                   <div className="note mb-6 w-fit max-w-full">
                     {part && <p className="hand text-xl">Part {lesson.part}, {part.title}</p>}
                     <Title>{lesson.title}</Title>
                   </div>
                 </ViewTransition>
-                <p className="max-w-prose text-[1.08rem]"><Rich text={lesson.intro} /></p>
-                <nav aria-label="In this lesson" className="mt-6 max-w-prose rounded-2xl border-[1.5px] border-dashed border-edge px-5 py-4 text-sm">
-                  <ol className="gap-x-8 sm:columns-2">
-                    {lesson.steps.map((step, i) => (
-                      <li key={step.title}>
-                        <a href={`#step-${i + 1}`} className="grid grid-cols-[1.7rem_minmax(0,1fr)] py-1 text-muted hover:text-accent">
-                          <span className="hand text-lg leading-5 text-accent">{i + 1}</span><span><Rich text={step.title} /></span>
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                </nav>
-              </header>
-              {lesson.steps.map((step, i) => (
-                <section key={step.title} id={`step-${i + 1}`} className="scroll-mt-6">
-                  <Heading><Rich text={step.title} /></Heading>
-                  <Blocks items={step.blocks} picture={<Picture visual={lesson.visual} />} open={open} onRun={run} />
-                </section>
-              ))}
+              </Lesson>
               <section className="grid max-w-prose gap-6 sm:grid-cols-2">
                 <Section title="Do this"><List items={lesson.practices.do} /></Section>
                 <Section title="Avoid this"><List items={lesson.practices.avoid} /></Section>
@@ -126,21 +106,15 @@ export default function Chapter({ card }: { card: Card }) {
       </Folder>
 
       <div id="side" className="flex min-h-0 min-w-0 scroll-mt-(--header) flex-col gap-1">
-        <div role="group" aria-label="Lab, tutor or documentation" className="flex min-h-11 shrink-0 items-center gap-1.5 overflow-x-auto text-sm font-semibold [scrollbar-width:none]">
-          {['lab', 'tutor', ...lesson.docs].map((name) => (
-            <button
-              key={name}
-              aria-pressed={name === shown}
-              disabled={name === 'tutor' && solving}
-              title={name === 'tutor' && solving ? 'The tutor comes back after the practice' : undefined}
-              onClick={() => setSide(name)}
-              className="relative rounded-full px-3.5 py-1.5 whitespace-nowrap text-muted transition-colors enabled:hover:text-ink disabled:opacity-40 aria-pressed:text-canvas"
-            >
-              {name === shown && <motion.span layoutId="side" className="absolute inset-0 rounded-full bg-ink" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-              <span className="relative">{name === 'lab' ? 'Lab' : name === 'tutor' ? 'Tutor' : docTitle(name)}</span>
-            </button>
-          ))}
-        </div>
+        <Pills
+          label="Lab, tutor or documentation"
+          options={['lab', 'tutor', ...lesson.docs]}
+          value={shown}
+          onChange={setSide}
+          show={(name) => (name === 'lab' ? 'Lab' : name === 'tutor' ? 'Tutor' : docTitle(name)!)}
+          locked={(name) => (name === 'tutor' && solving ? 'The tutor comes back after the practice' : undefined)}
+          className="min-h-11 shrink-0 overflow-x-auto [scrollbar-width:none]"
+        />
         {/* The lab and the tutor stay alive behind the docs, so nothing is lost. */}
         <div className={shown === 'lab' ? 'contents' : 'hidden'}>
           {open
@@ -154,20 +128,8 @@ export default function Chapter({ card }: { card: Card }) {
   )
 }
 
-/** The scrolling page. The line at its edge shows how far you have read. */
-function Page({ children }: { children: ReactNode }) {
-  const page = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({ container: page })
-  return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <motion.span aria-hidden style={{ scaleY: scrollYProgress }} className="absolute inset-y-0 left-0 z-1 w-1.5 origin-top bg-note max-lg:hidden" />
-      <article ref={page} role="tabpanel" className="space-y-12 overscroll-contain px-5 py-8 leading-relaxed sm:px-10 lg:min-h-0 lg:flex-1 lg:overflow-auto">{children}</article>
-    </div>
-  )
-}
-
 type PracticeProps = {
-  lesson: Lesson
+  lesson: Loaded
   progress: LessonProgress
   save: (changes: Omit<LessonProgress, 'slug'>) => void
   onFix: () => void

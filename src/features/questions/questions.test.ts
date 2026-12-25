@@ -15,12 +15,12 @@ stopTimers()
 const realTimeout = setTimeout
 const fallback = () => new Promise((done) => realTimeout(done, 320))
 
-test('every question is asked once, and belongs to a chapter', () => {
+test('every question is asked once, and belongs to a chapter or a design', () => {
   // Answers are saved by the text of the question.
   const texts = questions.map(({ question }) => question.q)
   expect(texts.filter((q, i) => texts.indexOf(q) !== i)).toEqual([])
   for (const { card, question } of questions) {
-    expect(card?.kind, question.q).toBe('chapters')
+    expect(['chapters', 'designs'], question.q).toContain(card?.kind)
     // Questions are asked without the course around them.
     expect(JSON.stringify(question), question.q).not.toContain('[[')
   }
@@ -28,7 +28,7 @@ test('every question is asked once, and belongs to a chapter', () => {
 })
 
 /** The code of a question, and what its answer says about the console. */
-const example = ({ question }: Asked) => parseAnswer(question.more!).find((block) => typeof block === 'object' && 'run' in block)
+const example = ({ question }: Asked) => parseAnswer(question.more ?? '').find((block) => typeof block === 'object' && 'run' in block)
 const printed = ({ question }: Asked) => /^```console\n([^]*?)\n```$/m.exec(question.a)?.[1]!.split('\n')
 
 describe('the code of a question prints what the answer says', () => {

@@ -2,7 +2,7 @@
 import { beforeAll, expect, test } from 'vitest'
 import { check } from '@/lab/frame/sandbox'
 import { stopTimers } from '@/lab/frame/stop-timers'
-import { cardsOf } from '@/lib/registry'
+import { cards } from '@/lib/registry'
 import { mine } from '../../../build/parts'
 import { loadApp, loadSolution } from './load'
 
@@ -13,7 +13,10 @@ beforeAll(() => {
 })
 stopTimers()
 
-test.each(mine(cardsOf('apps')))('the solution of $slug passes every check', async (card) => {
+/** Also the step "Build" of a design. */
+const apps = cards.filter(({ kind, stops }) => kind === 'apps' || stops?.includes('Build'))
+
+test.each(mine(apps))('the solution of $slug passes every check', async (card) => {
   const { tests, locked, starter } = await loadApp(card)
   for (const file of locked) expect(starter[file]).toBeTruthy()
   const checks = await check(await loadSolution(card), tests, 2)
@@ -23,7 +26,7 @@ test.each(mine(cardsOf('apps')))('the solution of $slug passes every check', asy
   }
 }, 60_000)
 
-test.each(mine(cardsOf('apps'), 1))('the starter of $slug runs but does not pass', async (card) => {
+test.each(mine(apps, 1))('the starter of $slug runs but does not pass', async (card) => {
   const { tests, starter } = await loadApp(card)
   const checks = await check(starter, tests, 1)
   expect(checks.some((c) => !c.pass)).toBe(true)

@@ -6,8 +6,9 @@ export type App = Card & AppBrief & { starter: Files; tests: string }
 
 export const loadApp = perCard(async (card): Promise<App> => {
   const folder = folderOf(card)
-  const [brief, starter, tests] = await Promise.all([folder.brief<AppBrief>(), folder.files('starter'), folder.text('tests.js')])
-  return { ...card, ...brief, starter, tests }
+  // In a design, the app is one of several steps.
+  const [brief, starter, tests] = await Promise.all([folder.brief<AppBrief | { build: AppBrief }>(), folder.files('starter'), folder.text('tests.js')])
+  return { ...card, ...('build' in brief ? brief.build : brief), starter, tests }
 })
 
 /** On its own, so that the browser gets it only when you may see it. */

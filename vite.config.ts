@@ -27,8 +27,9 @@ export default defineConfig({
     projects: [
       { extends: true, test: { name: 'unit', include: ['{src,build,server}/**/*.test.{ts,tsx}'], exclude: ['src/kinds/**'] } },
       ...inParts('problems', 3),
-      ...inParts('apps', 4),
+      ...inParts('apps', 5),
       ...inParts('chapters', 6),
+      ...inParts('designs', 2),
     ],
   },
 })

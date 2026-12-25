@@ -17,7 +17,8 @@ const Lab = lazy(() => import('@/lab/Lab').then((m) => ({ default: m.Lab })))
 /** All questions. They load when you open this page. */
 let all: ReturnType<typeof loadQuestions> | undefined
 
-const partOf = ({ card }: Asked) => tracks[card.track]!.parts?.[card.part! - 1]?.title
+/** A long course is filtered by its parts, everything else by its topic. */
+const partOf = ({ card }: Asked) => tracks[card.track]!.parts?.[card.part! - 1]?.title ?? tracks[card.track]!.title
 
 /** One question at a time: missed ones first, then new ones, then the ones you know. The filters are in the address. */
 export default function Questions() {
@@ -51,7 +52,7 @@ export default function Questions() {
       <p className="hand mt-3 text-2xl text-accent">{known} of {pool.length} answered well. Missed ones come back first.</p>
       <div className="mt-6 mb-10 space-y-3">
         {filter('level', 'All levels', ['Core', 'Senior', 'Advanced'])}
-        {filter('part', 'All parts', Object.values(tracks).flatMap((track) => track.parts?.map((p) => p.title) ?? []))}
+        {filter('part', 'All topics', [...new Set(questions.map(partOf))])}
       </div>
       {pool.length > 0 ? <Drill key={params.toString()} pool={pool} answers={answers} /> : (
         <Note tilt={-1} className="max-w-sm">
@@ -112,7 +113,7 @@ function Drill({ pool, answers }: { pool: Asked[]; answers: Answer[] }) {
         <YourAnswer key={question.q} question={question} saved={saved(question.q)} />
       </div>
       <div className="flex flex-wrap items-center gap-3 self-start text-sm">
-        <Link to={card.path} className="flex-1 basis-48 font-semibold text-muted underline hover:text-ink max-sm:basis-full">Chapter {card.order}: {card.title}</Link>
+        <Link to={card.path} className="flex-1 basis-48 font-semibold text-muted underline hover:text-ink max-sm:basis-full">{card.part && `Chapter ${card.order}: `}{card.title}</Link>
         <span className="text-muted">{at + 1} of {queue.length}</span>
         <button className="btn" onClick={() => go(-1)}>Back</button>
         <button className="btn" onClick={() => go(1)}>Skip</button>

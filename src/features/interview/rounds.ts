@@ -146,6 +146,9 @@ export type Setup = {
   /** What the interviewer has read before the call: your résumé, and the description of the job that you want. */
   resume?: string
   job?: string
+  /** The problem of the call, if you come from a design. `prepared` means that your drawing of it is on the board from the start. */
+  problem?: string
+  prepared?: boolean
 }
 
 /** Where every machine coding round starts. */
@@ -203,11 +206,11 @@ Build …
 </task>`,
 }
 
-function plan(topic: Setup['topic']) {
-  const [first, ...others] = pick(ROUNDS[topic].areas, 4)
+function plan({ topic, problem, prepared }: Setup) {
+  const [first, ...others] = problem ? [problem] : pick(ROUNDS[topic].areas, 4)
   const lead = `Let them lead. If they skip something that matters at this level, ask a question that takes them there:`
   if (topic === 'System design')
-    return `The whole call is about one problem: ${first}. Describe it in two or three sentences, like a product manager would, and leave out what they should ask about. Ask them to draw their design while they explain it. ${lead} requirements and numbers, components, the flow of data, the API, state and caching, rendering, performance, accessibility, failures, monitoring, release. Follow one user action through their drawing, arrow by arrow. After half of the time, change one requirement, and let them change the drawing.`
+    return `The whole call is about one problem: ${first}. Describe it in two or three sentences, like a product manager would, and leave out what they should ask about. ${prepared ? 'They have drawn their design before the call, and it is on the whiteboard. Ask them to walk you through it in two minutes, and then dig where it is weak or silent.' : 'Ask them to draw their design while they explain it.'} ${lead} requirements and numbers, components, the flow of data, the API, state and caching, rendering, performance, accessibility, failures, monitoring, release. Follow one user action through their drawing, arrow by arrow. After half of the time, change one requirement, and let them change the drawing.`
   if (topic === 'Low-level design')
     return `The whole call is about one part, designed down to its details: ${first}. Say who uses it and for what, and leave out what they should ask about. They draw its parts and the flow of events on the whiteboard, and write types, the public API and pseudocode in the editor. Nobody needs finished code. ${lead} what a team that uses it writes, who owns which state, every state it can be in, the order of events, cleaning up, errors, accessibility, extending it without changing it, tests. After half of the time, change one requirement, and see what breaks.`
   if (topic === 'Machine coding')
@@ -285,7 +288,7 @@ ${SCREENS[screenOf(setup.topic)]}
 - <deleted> holds lines that they wrote and took back. That often shows how they think, so ask about it when it matters.
 
 # This interview
-${plan(setup.topic)}
+${plan(setup)}
 ${papers(setup)}${history(setup.topic, past)}
 # Time
 Begin with your name, one sentence of welcome, and the first question. When about three minutes are left, say so, and ask what they want to know from you. Answer in two sentences at most, in your role. When the time is up, thank them, say that the report comes next, and ask nothing more.`

@@ -82,6 +82,16 @@
   @apply rounded-xl border-[1.5px] border-line bg-panel px-3 py-2 text-ink placeholder:text-faint hover:border-faint focus:border-accent focus:outline-none;
 }
 
+/* The slider of a simulator. `--at` is how far it is filled. Each browser has its own names for the parts. */
+@utility slider {
+  @apply h-6 cursor-pointer appearance-none bg-transparent;
+  --track: linear-gradient(var(--color-note) 0 0) 0 / var(--at, 0%) 100% no-repeat var(--color-panel);
+  &::-webkit-slider-runnable-track { height: 9px; border: 1.5px solid var(--color-edge); border-radius: 99px; background: var(--track); }
+  &::-moz-range-track { height: 6px; border: 1.5px solid var(--color-edge); border-radius: 99px; background: var(--track); }
+  &::-webkit-slider-thumb { appearance: none; width: 21px; height: 21px; margin-top: -7.5px; border: 1.5px solid var(--color-edge); border-radius: 99px; background: radial-gradient(var(--color-ink) 3px, var(--color-panel) 3.6px); }
+  &::-moz-range-thumb { width: 18px; height: 18px; border: 1.5px solid var(--color-edge); border-radius: 99px; background: radial-gradient(var(--color-ink) 3px, var(--color-panel) 3.6px); }
+}
+
 /* ---- Sticky notes ---- */
 
 /* The shadow belongs to the wrapper, because the note itself is cut where the corner folds. */

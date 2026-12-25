@@ -5,12 +5,12 @@ import { Diagram, type Box, type Wire } from '@/design/Diagram'
 import { useCalm } from '@/design/look'
 
 const BOXES: Box[] = [
-  { id: 'phone', label: 'Phone', x: 4, y: 40, w: 130, fill: '#cfe6ff' },
-  { id: 'cache', label: 'Edge cache', x: 210, y: 40, w: 132, fill: '#ffd84d' },
+  { id: 'phone', label: 'Phone', x: 4, y: 40, w: 130, colour: 'blue' },
+  { id: 'cache', label: 'Edge cache', x: 210, y: 40, w: 132, colour: 'yellow' },
   { id: 'pages', label: 'Static pages', x: 418, y: 40, w: 148 },
-  { id: 'queue', label: 'Waiting room', x: 206, y: 172, w: 140, fill: '#ffb8d2' },
-  { id: 'seats', label: 'Seat service', x: 418, y: 172, w: 148, fill: '#c9f0b8' },
-  { id: 'pay', label: 'Payment', x: 210, y: 300, w: 132, fill: '#d9ccff' },
+  { id: 'queue', label: 'Waiting room', x: 206, y: 172, w: 140, colour: 'pink' },
+  { id: 'seats', label: 'Seat service', x: 418, y: 172, w: 148, colour: 'green' },
+  { id: 'pay', label: 'Payment', x: 210, y: 300, w: 132, colour: 'violet' },
 ]
 const WIRES: Wire[] = [['phone', 'cache'], ['cache', 'pages'], ['cache', 'queue'], ['queue', 'seats'], ['queue', 'pay']]
 const NOTES = [

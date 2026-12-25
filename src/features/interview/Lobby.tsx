@@ -1,13 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { check, type Connection } from '@/features/ai/ask'
 import { nameOf, providers, type Provider } from '@/features/ai/config'
 import { Connect } from '@/features/ai/Connect'
 import { Problem, Thinking } from '@/features/ai/ui'
 import { canListen, useMic, useSpeaker, useVoices } from '@/features/ai/voice'
+import { boardKey } from '@/kinds/designs/board'
+import { loadDesign } from '@/kinds/designs/load'
 import { addInterview, getDraft, getInterviews, saveDraft, type Interview } from '@/lib/db'
+import { cardOf } from '@/lib/registry'
 import { Note, tiltOf } from '@/design/board'
 import { Glance } from './Glance'
 import { LOOKS, opening } from './interview'
@@ -51,10 +54,13 @@ export default function Interviews() {
 function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
   const navigate = useNavigate()
   const last = past.at(-1)
+  // From a design you come with its problem, and maybe with your own drawing.
+  const [params, setParams] = useSearchParams()
+  const design = cardOf(params.get('design') ?? undefined)
   const [chosen, setChosen] = useState<Setup>(() => ({
-    topic: last?.topic ?? 'React',
+    topic: design ? 'System design' : (last?.topic ?? 'React'),
     level: last?.level ?? 'Senior',
-    minutes: last?.minutes ?? 30,
+    minutes: design ? 45 : (last?.minutes ?? 30),
     byVoice: last?.byVoice ?? canListen,
     voice: last?.voice,
     accent: last?.accent ?? (navigator.language in ACCENTS ? navigator.language : 'en-US'),
@@ -85,8 +91,11 @@ function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
   async function start() {
     const code = screenOf(setup.topic) === 'project' ? JSON.stringify(STARTER) : ''
     const read = (name: keyof Papers) => (used[name] ? withoutContacts(papers[name]) : '')
-    const full = { ...setup, provider, resume: read('resume'), job: read('job') }
-    const id = await addInterview({ ...full, system: interviewer(full, past), messages: [opening({ ...full, code })], startedAt: Date.now(), used: 0, code, cost: 0 })
+    const about = setup.topic === 'System design' ? design : undefined
+    const drawing = about && params.get('board') === 'mine' && (await getDraft(boardKey(about.slug)))?.code
+    const board = drawing ? JSON.parse(drawing) : []
+    const full = { ...setup, provider, resume: read('resume'), job: read('job'), problem: about && (await loadDesign(about)).call, prepared: board.length > 0 }
+    const id = await addInterview({ ...full, system: interviewer(full, past), messages: [opening({ ...full, code, board })], startedAt: Date.now(), used: 0, code, board, cost: 0 })
     navigate(`/interview/${id}`)
   }
 
@@ -102,6 +111,12 @@ function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
             <div className="space-y-2">
               <Choice label="Round" options={keys(ROUNDS)} value={setup.topic} onChange={(topic) => change({ topic })} />
               <Hint>{ROUNDS[setup.topic].about}</Hint>
+              {design && setup.topic === 'System design' && (
+                <Hint>
+                  <span className="font-semibold text-ink">The problem is “{design.title}”{params.get('board') === 'mine' && ', and your drawing is on the board'}.</span>{' '}
+                  <button className="font-semibold text-accent underline decoration-2 underline-offset-3 hover:text-ink" onClick={() => setParams({}, { replace: true })}>Surprise me instead</button>
+                </Hint>
+              )}
             </div>
             <Choice label="Level" options={keys(LEVELS)} value={setup.level} onChange={(level) => change({ level })} />
             <Choice label="Length" options={[15, 30, 45, 60, 90]} show={(n) => `${n} min`} value={setup.minutes} onChange={(minutes) => change({ minutes })} />
