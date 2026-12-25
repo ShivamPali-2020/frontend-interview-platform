@@ -12,7 +12,7 @@ Redux is the cash book.
 - Nobody changes it directly. You write down what happened: an **action**.
 - One function works out the new state from the old one and the action: the **reducer**.
 
-You know the reducer from chapter 11. Redux is the same idea for the whole app, with a book that you can read.
+You know the reducer from chapter [[reducer]]. Redux is the same idea for the whole app, with a book that you can read.
 
 ## What you will learn
 
@@ -130,7 +130,7 @@ export default function App() {
 
 ## Why `push` is allowed here
 
-In chapter 7 you learned never to change state. Here is `state.dishes.push(…)`. How does that fit together?
+In chapter [[immutable]] you learned never to change state. Here is `state.dishes.push(…)`. How does that fit together?
 
 `state` is not the real state. It is a **draft** from a library called Immer. Immer notes what you do to the draft, and builds a new object from it. Everything that you did not touch stays the same object.
 

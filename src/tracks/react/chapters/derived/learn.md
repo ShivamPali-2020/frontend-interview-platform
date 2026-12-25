@@ -138,7 +138,7 @@ There is one honest exception: you really want only the **starting** value. Then
 
 ## What if the calculation is slow?
 
-Usually it is not. Filtering a few hundred entries takes far less than a millisecond. If you measured and it really is slow, `useMemo` can remember the result. It is still derived data, not state. Chapter 19 shows how.
+Usually it is not. Filtering a few hundred entries takes far less than a millisecond. If you measured and it really is slow, `useMemo` can remember the result. It is still derived data, not state. Chapter [[memo]] shows how.
 
 ## When it goes wrong
 

@@ -66,7 +66,7 @@ The picture shows a card on which more and more pages have special wishes.
 
 ## `children` is the simplest opening
 
-You know it from chapter 2: the component draws the frame, and the caller fills it.
+You know it from chapter [[props]]: the component draws the frame, and the caller fills it.
 
 ```tsx run
 import type { ReactNode } from 'react'
@@ -133,7 +133,7 @@ React has no inheritance between components, and nobody misses it. Composition d
 
 ## It also shortens the way for props
 
-If `App` creates `<Avatar user={user} />` and passes it into a slot, the layers in between never hear about `user`. That is often the better cure for prop drilling than context, and it saves renders, as you saw in chapter 18.
+If `App` creates `<Avatar user={user} />` and passes it into a slot, the layers in between never hear about `user`. That is often the better cure for prop drilling than context, and it saves renders, as you saw in chapter [[rendering]].
 
 ## When a boolean is right
 
@@ -155,7 +155,7 @@ Avoid `cloneElement` and `Children.map` to change what the caller passed in. The
 ## When it goes wrong
 
 - **A combination that nobody tested looks broken.** Four booleans make sixteen variants. Replace them with one `variant`, or with openings.
-- **The content needs to know whether the frame is open.** Pass a function as `children`, or use a context as in chapter 26.
+- **The content needs to know whether the frame is open.** Pass a function as `children`, or use a context as in chapter [[compound]].
 - **Everybody builds the same combination again.** That is too much freedom. Offer a ready-made version for the usual case.
 - **`memo` on the frame does nothing.** JSX in a prop is a new object at every render. That is normal for open components.
 

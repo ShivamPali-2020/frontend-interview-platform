@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 4,
-  order: 19,
+  order: 3,
   title: 'The memo that remembers nothing',
   setting: 'Somebody wrapped every dish in memo. It is exactly as slow as before, plus one comparison.',
   minutes: 16,

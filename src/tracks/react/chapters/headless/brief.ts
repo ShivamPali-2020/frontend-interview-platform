@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 28,
+  order: 5,
   title: 'One dropdown, three designs',
   setting: 'The new city picker is gorgeous. It also cannot be used without a mouse.',
   minutes: 17,
@@ -25,7 +25,7 @@ export default {
       'By copying the keyboard code and keeping both in step.',
     ],
     answer: 1,
-    why: 'A `design` prop means that every new look is an `if` in the same file. You know from chapter 25 where that ends. Behaviour without a look can be used by every look.',
+    why: 'A `design` prop means that every new look is an `if` in the same file. You know from chapter [[composition]] where that ends. Behaviour without a look can be used by every look.',
   },
   discovery: [
     'This is called headless. The hook has a brain and no face. It holds the active item, handles the keys, and gives you the attributes. You decide on the elements and the styles.',

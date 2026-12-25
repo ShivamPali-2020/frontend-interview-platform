@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 25,
+  order: 2,
   title: 'The card with fourteen booleans',
   setting: 'The festival card is sold out. It says so, in large letters, above a working order button.',
   minutes: 14,
@@ -32,7 +32,7 @@ export default {
     'Compare a printed form with a shelf. The form has a field for everything someone once needed. The shelf has boards, and you decide what stands on them.',
     { code: `// a form\n<DishCard dish={dish} isFestival isSoldOut showRating hideButton />\n\n// a shelf\n<Card title="Diwali box" footer={<Badge>Sold out</Badge>}>\n  <Countdown until={diwali} />\n  <Price value={499} />\n</Card>` },
     'React gives you two kinds of openings. `children` is the main one. For more, pass elements in named props, such as `footer` or `icon`. These are often called slots.',
-    'Another benefit: elements passed in have direct access to the data of the page. Nothing needs to be drilled through the card. That is the alternative to context that chapter 12 promised.',
+    'Another benefit: elements passed in have direct access to the data of the page. Nothing needs to be drilled through the card. That is the alternative to context that chapter [[context]] promised.',
     'What remains of the fourteen booleans? Those that are really about the frame, for example `compact`. And if you use the same combination often, give it a name: `SoldOutCard` is a small component that uses `Card`.',
   ],
   visual: {

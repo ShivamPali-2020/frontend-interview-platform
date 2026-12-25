@@ -69,7 +69,7 @@ export default {
     ],
   },
   review: [
-    'Five booleans such as `isLoading`, `isError` and `isEmpty` allow 32 combinations, and most make no sense. One `status` value allows five. Chapters 8 and 31 build on this.',
+    'Five booleans such as `isLoading`, `isError` and `isEmpty` allow 32 combinations, and most make no sense. One `status` value allows five. Chapters [[derived]] and [[typescript]] build on this.',
     'A screen without an empty state and an error state is not finished. Reviewers at senior level look for these first.',
     'Conditions at the top of a component must not skip hooks. Call hooks first, then return early.',
   ],

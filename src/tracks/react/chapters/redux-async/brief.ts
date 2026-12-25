@@ -1,8 +1,8 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 6,
-  order: 40,
+  part: 7,
+  order: 6,
   title: 'No orders today, enjoy your break',
   setting: 'The kitchen in Mumbai reads this sentence, takes off the aprons and goes home. There were forty orders.',
   minutes: 18,
@@ -50,7 +50,7 @@ export default {
   fix: [
     'One word, `status`, replaced the boolean, and `failed` got a sentence and a button. The selector moved into the slice and received a memory.',
     'And now the honest question: would you write this by hand in a new project? These are orders from a server, so RTK Query would be the better choice. Then `ordersSlice.ts` disappears, and the component gets `data`, `isError` and `refetch` from one Hook. It is worth having built it once by hand, because now you know what the Hook does for you.',
-    'With this, the story comes to its end. In chapter 1, Dabba was one file with 900 lines and two different times for lunch. Today it cooks in three cities, and you know for each piece of state who owns it, who needs it and what happens if it fails.',
+    'With this, the story comes to its end. In chapter [[components]], Dabba was one file with 900 lines and two different times for lunch. Today it cooks in three cities, and you know for each piece of state who owns it, who needs it and what happens if it fails.',
     'If you look back, there were not forty tricks. There were a few questions, again and again. Can I calculate this? Who owns it? What does React compare? What happens when the answer is late, or never comes? And who, except me, has to understand this in a year? Senior engineers do not know more answers. They ask these questions earlier.',
   ],
   twist: {

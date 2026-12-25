@@ -107,7 +107,7 @@ The name comes from the array method `reduce`. It takes many values and folds th
 ## Rules for a good reducer
 
 - **Pure.** No requests, no timers, no random ids. Calculate and return. React may call it twice.
-- **Never change the old state.** Return a new object, as in chapter 7.
+- **Never change the old state.** Return a new object, as in chapter [[immutable]].
 - **One action for one thing that a person did.** "Form reset" is one action, not five `set_field`.
 - **Return the same state** when nothing changes. React then has nothing to update.
 
@@ -134,7 +134,7 @@ You can mix both in one component. It is a matter of taste, not of right and wro
 - **Some fields are suddenly `undefined`.** A case returned only a part: `return { step: 2 }`. A reducer returns the **whole** state: `{ ...state, step: 2 }`.
 - **The whole state is `undefined`.** An action type was misspelled, and no case matched. Add a `default` that throws an error, or use a TypeScript union.
 - **Each click adds two in development.** The reducer mutates the state. Strict Mode calls it twice to show you.
-- **The state is old right after `dispatch`.** It is the same as in chapter 6. The new state comes with the next render.
+- **The state is old right after `dispatch`.** It is the same as in chapter [[snapshots]]. The new state comes with the next render.
 
 ## Words to know
 

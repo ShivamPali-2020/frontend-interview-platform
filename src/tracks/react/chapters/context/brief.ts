@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 2,
-  order: 12,
+  order: 5,
   title: 'Seven layers of the same prop',
   setting: 'Dabba speaks Hindi now. All of it, except the one button that takes the money.',
   minutes: 14,
@@ -54,7 +54,7 @@ export default {
       'Every reader of a context renders when its value changes. The cart changes all the time, and the title that only wants the language is in the same context, so it renders too.',
       { code: `<AppContext value={{ lang, user, theme, cart }}>   // a new object on every render` },
       'Split contexts by topic and by how often they change. Memoize object values. Offer the changing data and the functions that change it in two contexts, so that a button that only writes never renders.',
-      'And for data that changes often and has many readers, context is the wrong tool. A store with selectors is chapter 29.',
+      'And for data that changes often and has many readers, context is the wrong tool. A store with selectors is chapter [[state-tools]].',
     ],
   },
   practices: {
@@ -71,7 +71,7 @@ export default {
   },
   review: [
     'Props show where data comes from. Context hides it. Every component that reads a context can only live below its provider, which matters for reuse and tests.',
-    'Before context, try to pass JSX down. If `App` creates the button and hands it to `Menu` as a prop, nothing needs to be drilled (chapter 25).',
+    'Before context, try to pass JSX down. If `App` creates the button and hands it to `Menu` as a prop, nothing needs to be drilled (chapter [[composition]]).',
     'Context moves a value through the tree. It does not manage state. The state is still in a `useState` or `useReducer` near the provider.',
     'In React 19 you can write `<LanguageContext value>` without `.Provider`, and read it with `use(LanguageContext)`, which may also stand after a condition.',
   ],

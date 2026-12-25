@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 2,
-  order: 8,
+  order: 1,
   title: 'Two numbers that disagree',
   setting: 'The cart is empty and the bill says ₹180. A customer asks what exactly they are paying for.',
   minutes: 13,

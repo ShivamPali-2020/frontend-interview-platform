@@ -123,7 +123,7 @@ export default function App() {
 Look at `DishPage`. No `useState`, no `useEffect`, no "if it is still loading". When the component is drawn, its data is there.
 
 - The old page stays until the new one is ready. So **say that something is happening**, with `useNavigation`.
-- Click "Dish 1" and quickly "Dish 2". The first visit is cancelled. The race of chapter 14 cannot happen here.
+- Click "Dish 1" and quickly "Dish 2". The first visit is cancelled. The race of chapter [[races]] cannot happen here.
 
 In your app, `createBrowserRouter` takes the place of `createMemoryRouter`.
 
@@ -220,7 +220,7 @@ export default function App() {
 }
 ```
 
-Send a review and read the console. After the `POST` there is a `GET` that nobody wrote. When an action is finished, the router runs the loaders of the page again. This is **revalidation**. In chapter 30 you did it by hand.
+Send a review and read the console. After the `POST` there is a `GET` that nobody wrote. When an action is finished, the router runs the loaders of the page again. This is **revalidation**. In chapter [[server-state]] you did it by hand.
 
 - After a success, an action often leads to another page: `return redirect('/orders/7')`.
 - **`useFetcher`** does the same without changing the page. Use it for a heart on each dish, where several can run at once.
@@ -240,7 +240,7 @@ Send a review and read the console. After the `POST` there is a `GET` that nobod
 }
 ```
 
-The closest `ErrorBoundary` appears in place of the page, and the frame around it stays. You know the idea from chapter 22. This one also hears errors from loaders and actions, which an error boundary of React does not.
+The closest `ErrorBoundary` appears in place of the page, and the frame around it stays. You know the idea from chapter [[error-boundaries]]. This one also hears errors from loaders and actions, which an error boundary of React does not.
 
 ## Pages that need a login
 

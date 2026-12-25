@@ -1,8 +1,8 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 6,
-  order: 37,
+  part: 7,
+  order: 2,
   title: 'The filter that got lost on the way',
   setting: 'Meera sends a school the vegetarian menu. The school opens it and sees butter chicken.',
   minutes: 18,
@@ -10,7 +10,7 @@ export default {
   story: [
     'A school in Pune wants to order for 200 children, all of them vegetarian. Meera opens the menu, ticks "Only vegetarian", copies the address and sends it. Ten minutes later the headteacher is on the phone, and is not amused.',
     'While you look for the reason, you notice a second thing. The page needs almost a second and a half. First it says "Loading the city…", then "Loading the menu…". On the server, each of the two answers takes only 0.7 seconds.',
-    'Nobody has made a mistake, really. Each component does what chapter 14 taught it. Together they are slow and forgetful.',
+    'Nobody has made a mistake, really. Each component does what chapter [[races]] taught it. Together they are slow and forgetful.',
   ],
   observe: [
     'Press "Reload" and read the console. When does the app ask for the dishes?',
@@ -33,7 +33,7 @@ export default {
     { code: `{\n  path: '/:city',\n  loader: ({ params }) => fetchCity(params.city),\n  Component: CityLayout,\n  children: [\n    { index: true, loader: ({ params }) => fetchDishes(params.city), Component: Menu },\n  ],\n}` },
     'The components become smaller. They no longer know the word "loading", because they are drawn when the data is there.',
     { code: `const dishes = useLoaderData()\nconst [params, setParams] = useSearchParams()\nconst onlyVeg = params.get('diet') === 'veg'` },
-    'And the filter? Ask the question from chapter 29: if I send this page to somebody, what should they see? The filter is part of the answer, so it goes into the address. The checkbox does not remember anything. It reads the address, and writes to it.',
+    'And the filter? Ask the question from chapter [[state-tools]]: if I send this page to somebody, what should they see? The filter is part of the answer, so it goes into the address. The checkbox does not remember anything. It reads the address, and writes to it.',
   ],
   visual: {
     kind: 'timeline',

@@ -1,14 +1,14 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 6,
-  order: 38,
+  part: 7,
+  order: 4,
   title: 'One letter wakes the whole office',
   setting: 'You write "mild, please" to the cook. Sixty dishes get up and draw themselves again.',
   minutes: 16,
   concepts: ['Zustand', 'Selectors', 'useShallow', 'Stores per feature'],
   story: [
-    'The small store from chapter 29 has grown up. The team replaced the fifteen lines with Zustand, and everybody liked it. No provider, no ceremony, one import. So everybody put something in it.',
+    'The small store from chapter [[state-tools]] has grown up. The team replaced the fifteen lines with Zustand, and everybody liked it. No provider, no ceremony, one import. So everybody put something in it.',
     'Now a customer in Mumbai complains, with an old phone and a menu of sixty dishes. While they write a note for the cook, the letters arrive in groups, like a bus after a long wait.',
     'Kabir opens the profiler. Each letter renders the badge, the summary and all sixty rows. "But we moved to a store so that this would not happen," says Kabir. Both of you look at the first line of each component. It is the same everywhere: `const { … } = useStore()`.',
   ],

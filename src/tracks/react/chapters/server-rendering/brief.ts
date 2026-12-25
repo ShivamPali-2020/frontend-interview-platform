@@ -1,8 +1,8 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 5,
-  order: 34,
+  part: 6,
+  order: 4,
   title: 'A blank page with a loading bar',
   setting: 'Google sees an empty page. So does everybody on the 8:40 train.',
   minutes: 18,

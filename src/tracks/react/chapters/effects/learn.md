@@ -185,4 +185,4 @@ useEffect(() => {
 - Effects synchronise with something outside React.
 - The list contains everything that the effect reads. It is not a wish list.
 - Whatever you start, stop it in the cleanup.
-- If nothing outside is involved, you probably need no effect. Chapter 16 is about that.
+- If nothing outside is involved, you probably need no effect. Chapter [[no-effect]] is about that.

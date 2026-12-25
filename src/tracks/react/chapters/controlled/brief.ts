@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 27,
+  order: 4,
   title: 'Who holds the number?',
   setting: 'The page says "Party for ten". The quantity field smiles and says one.',
   minutes: 14,

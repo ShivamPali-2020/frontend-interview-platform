@@ -1,14 +1,14 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 5,
-  order: 30,
+  part: 6,
+  order: 2,
   title: 'Everyone sees a different number',
   setting: 'The header says 12 portions are left. The menu says 11. Both are certain.',
   minutes: 16,
   concepts: ['Server state', 'Query caches', 'Stale while revalidate', 'Invalidation'],
   story: [
-    'The number of portions left is shown in two places: in the header and in the menu. Each loads it with the good hook from chapter 15.',
+    'The number of portions left is shown in two places: in the header and in the menu. Each loads it with the good hook from chapter [[custom-hooks]].',
     'A customer orders. The menu updates its number, because the button is there. The header does not know about it. On the profile page there is a third one, and it is from ten o\'clock.',
     'In the server log you see something else: the same request, sent three times, in the same second, by the same page.',
   ],

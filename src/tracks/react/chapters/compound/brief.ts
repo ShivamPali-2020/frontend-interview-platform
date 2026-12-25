@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 26,
+  order: 3,
   title: 'Tabs that know too much',
   setting: 'One button must move twenty pixels up. The tabs component says no.',
   minutes: 16,

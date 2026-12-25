@@ -68,12 +68,12 @@ export default {
     avoid: [
       '`onClick` on a `div`.',
       'Calling a setter during render without a condition. It never stops.',
-      'State for something you can calculate. That is chapter 8.',
+      'State for something you can calculate. That is chapter [[derived]].',
     ],
   },
   review: [
-    'Does everything that changes belong in state? No. Only what the screen must react to. A timer id belongs in a ref (chapter 17).',
-    'State is private to one component instance. If two components need it, it must live higher up (chapter 9).',
+    'Does everything that changes belong in state? No. Only what the screen must react to. A timer id belongs in a ref (chapter [[refs]]).',
+    'State is private to one component instance. If two components need it, it must live higher up (chapter [[lifting]]).',
     'Hooks are called in the same order on every render, at the top level. React finds your state by that order.',
   ],
   questions: [

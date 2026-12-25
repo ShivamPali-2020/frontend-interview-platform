@@ -9,9 +9,10 @@ export default {
   parts: [
     { title: 'Thinking in React', stage: 'Two people, one file, forty lunches a day.' },
     { title: 'State that scales', stage: 'Five people. A cart, a checkout and the first angry customer.' },
-    { title: 'The outside world', stage: 'Eight people. Live kitchens, slow networks, riders on the road.' },
+    { title: 'The life of a component', stage: 'Eight people. Live kitchens, slow networks, riders on the road.' },
     { title: 'Speed and safety', stage: 'Fourteen people. Two thousand dishes, old phones and one very public crash.' },
-    { title: 'Architecture', stage: 'Forty people, twelve of them frontend developers, in one repository.' },
+    { title: 'Patterns and architecture', stage: 'Forty people, twelve of them frontend developers, in one repository.' },
+    { title: 'Data and the server', stage: 'Nine thousand lunches a day, and every screen wants to know the same things.' },
     { title: 'The wider toolbox', stage: 'Three cities, many pages, and libraries that the whole industry uses.' },
   ],
 } satisfies Track

@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 3,
-  order: 14,
+  order: 6,
   title: 'The answer to an old question',
   setting: 'The page says Baner. The dishes are from Kothrud. Twenty lunches go to the wrong side of the city.',
   minutes: 17,
@@ -48,13 +48,13 @@ export default {
   fix: [
     'One state now describes the whole request. It cannot be loading and failed at the same time.',
     { code: `type State =\n  | { status: 'loading' }\n  | { status: 'failed' }\n  | { status: 'done'; dishes: string[] }` },
-    'The parent renders `<Menu key={area} area={area} />`. With a new key the menu starts fresh, in the loading state, so no effect has to reset it. That is the trick from chapter 4.',
+    'The parent renders `<Menu key={area} area={area} />`. With a new key the menu starts fresh, in the loading state, so no effect has to reset it. That is the trick from chapter [[keys]].',
   ],
   twist: {
     story: 'It works. Then you notice that going back to Kothrud loads it again, although you saw it five seconds ago. The kitchen page needs the same menu and loads it a third time. What are you missing?',
     answer: [
       'A cache. Data from the server is shared by the whole app, but this state belongs to one component and dies with it.',
-      'A query library solves races, caching, shared requests, retries and reloading in one go. Chapter 30 explains how it thinks. In the JavaScript missions you can build a small one yourself.',
+      'A query library solves races, caching, shared requests, retries and reloading in one go. Chapter [[server-state]] explains how it thinks. In the JavaScript missions you can build a small one yourself.',
       'Write the effect by hand in interviews and small apps. In a real product, use the library or the data loading of your framework.',
     ],
   },

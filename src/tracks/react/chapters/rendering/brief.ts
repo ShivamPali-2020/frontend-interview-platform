@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 4,
-  order: 18,
+  order: 1,
   title: 'One letter redraws the whole menu',
   setting: 'You type "ring the bell" into the delivery note. The bell arrives four seconds later.',
   minutes: 15,
@@ -46,7 +46,7 @@ export default {
   challenge: 'Typing a note must not render the menu any more. You need no `memo` for that.',
   fix: [
     'The note moved into `NoteField`, the only component that shows it. `App` has no state left and never renders again.',
-    'This is lifting state up in reverse. Chapter 9 said: as high as necessary. The other half of the sentence is: as low as possible.',
+    'This is lifting state up in reverse. Chapter [[lifting]] said: as high as necessary. The other half of the sentence is: as low as possible.',
   ],
   twist: {
     story: 'Now the note must be sent with the order. The order button is in another corner of the page. Does the state have to go back up to `App`, with all the slowness?',

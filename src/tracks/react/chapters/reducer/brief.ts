@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 2,
-  order: 11,
+  order: 4,
   title: 'Eleven ways to change a cart',
   setting: 'A customer clears the cart. Dabba now owes them fifty rupees.',
   minutes: 14,

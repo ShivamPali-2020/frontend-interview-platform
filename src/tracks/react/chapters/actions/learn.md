@@ -47,7 +47,7 @@ That is one line of work and ten lines of care. Every form in the app repeats th
 
 ## How React solves it
 
-React runs your function inside a **transition** (chapter 23) and watches its promise. The waiting state is on from the start until the end, also when something fails. So nobody can forget to switch it off. In the meantime the page stays usable.
+React runs your function inside a **transition** (chapter [[transitions]]) and watches its promise. The waiting state is on from the start until the end, also when something fails. So nobody can forget to switch it off. In the meantime the page stays usable.
 
 | You want | Use |
 | --- | --- |

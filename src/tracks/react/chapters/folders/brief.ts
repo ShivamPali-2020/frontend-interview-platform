@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 24,
+  order: 1,
   title: 'Twelve developers, one components folder',
   setting: 'A one-line change to the coupon. Six folders, four reviewers, and a bug in the kitchen screen.',
   minutes: 17,

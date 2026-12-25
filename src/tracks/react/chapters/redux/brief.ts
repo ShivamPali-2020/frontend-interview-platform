@@ -1,8 +1,8 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 6,
-  order: 39,
+  part: 7,
+  order: 5,
   title: 'Five files, and nothing happens',
   setting: 'The coupon button is beautiful. You press it, and the bill does not move by one rupee.',
   minutes: 18,
@@ -29,7 +29,7 @@ export default {
   },
   discovery: [
     'The first fault is a missing letter. `actions.ts` sends `COUPON_USE`, and the reducer waits for `COUPON_USED`. There was a constant for it, but nothing forces you to use it.',
-    'The second one is older. `state.dishes.pop()` changes the list in place, and the reducer returns the same object. React Redux compares by reference, sees the same state, and does nothing. The next "Add" makes a copy, and with it the old change comes to light. This is chapter 7, in a different coat.',
+    'The second one is older. `state.dishes.pop()` changes the list in place, and the reducer returns the same object. React Redux compares by reference, sees the same state, and does nothing. The next "Add" makes a copy, and with it the old change comes to light. This is chapter [[immutable]], in a different coat.',
     'You could repair both in two minutes. But look at them again. Both are mistakes that people make because they do by hand what a machine could do: writing the same name twice, and copying objects.',
     { code: `const cartSlice = createSlice({\n  name: 'cart',\n  initialState: { dishes: [] as Dish[], discount: 0 },\n  reducers: {\n    couponUsed(state, action: PayloadAction<number>) {\n      state.discount = action.payload\n    },\n    lastDishRemoved(state) {\n      state.dishes.pop()\n    },\n  },\n})` },
     'Now the name exists once. The function `couponUsed` is the reducer, and `cartSlice.actions.couponUsed` creates the action for it. If you misspell it in a component, the editor complains before you have saved the file.',

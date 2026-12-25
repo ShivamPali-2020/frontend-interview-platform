@@ -45,7 +45,7 @@ cart.subscribe(() => { root.querySelector('h3').textContent = `Lunches in the ca
 root.querySelector('button').onclick = () => cart.set({ lunches: cart.get().lunches + 1 })
 ```
 
-This solves the problem of chapter 5. The button does not have to know who shows the number. Whoever is interested subscribes. What is left by hand is the drawing, and the unsubscribing when a part disappears.
+This solves the problem of chapter [[events]]. The button does not have to know who shows the number. Whoever is interested subscribes. What is left by hand is the drawing, and the unsubscribing when a part disappears.
 
 ## How React solves it
 
@@ -154,7 +154,7 @@ One condition: `getSnapshot` must return the **same** value as long as nothing c
 
 ## State in the URL
 
-Ask: "If I send this page to a friend, what should they see?" Whatever belongs to the answer goes into the address: `/menu?area=kothrud&page=2`. Back button, reload and bookmarks then work by themselves. The router gives you Hooks for it, as chapter 37 shows.
+Ask: "If I send this page to a friend, what should they see?" Whatever belongs to the answer goes into the address: `/menu?area=kothrud&page=2`. Back button, reload and bookmarks then work by themselves. The router gives you Hooks for it, as chapter [[route-data]] shows.
 
 ## A path for the decision
 

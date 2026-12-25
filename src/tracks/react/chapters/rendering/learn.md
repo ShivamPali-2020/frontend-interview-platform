@@ -131,7 +131,7 @@ Change the colour: `SlowReport` stays silent, although it stands inside the pane
 
 - **Typing is slow.** The text lives high up, and each letter calculates the whole page. Move the state down.
 - **You do not know why something renders.** In the settings of the Profiler, switch on "Record why each component rendered while profiling".
-- **A component renders, although its props did not change.** Its parent rendered. That is normal, and chapter 19 shows how to skip it.
+- **A component renders, although its props did not change.** Its parent rendered. That is normal, and chapter [[memo]] shows how to skip it.
 - **Setting the same value still causes one more call.** React may call the component once to make sure, and then stops there. Its children are not rendered.
 - **It is slow only on your machine.** In development React does extra checks. Measure a production build.
 

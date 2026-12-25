@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 32,
+  order: 10,
   title: 'Forty red tests and one real bug',
   setting: 'The redesign breaks forty tests and no feature. The bill is wrong, and every test is green about it.',
   minutes: 16,

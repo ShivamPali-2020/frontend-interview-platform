@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 4,
-  order: 20,
+  order: 6,
   title: 'Two megabytes before the first dish',
   setting: 'Every customer downloads the finance charts. Two people in the company can open them.',
   minutes: 13,
@@ -51,7 +51,7 @@ export default {
   twist: {
     story: 'You deploy on Friday at 18:00. A customer has had the page open since noon. They click on "Report" and see a white page. The server has a new chunk with a new name, and the old one is gone. What do you do?',
     answer: [
-      'The import fails, `lazy` throws, and without an error boundary the page dies. So put a boundary around it (chapter 22), with a button that reloads the page.',
+      'The import fails, `lazy` throws, and without an error boundary the page dies. So put a boundary around it (chapter [[error-boundaries]]), with a button that reloads the page.',
       'Keep the chunks of the last few releases on the server, so that open pages can finish their work.',
       'Never reload automatically without limit. If the chunk is really missing, that is an endless loop.',
     ],

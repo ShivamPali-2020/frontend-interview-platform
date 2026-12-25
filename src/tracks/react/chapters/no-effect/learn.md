@@ -147,7 +147,7 @@ export default function App() {
 - **Telling the parent about a change:** call `onChange` in the same handler that sets the state. Or let the parent own the state.
 - **Starting the app once:** put the code outside the components, in the main file.
 - **Listening to an outside store:** `useSyncExternalStore` is made for it.
-- **Fetching:** an effect is fine, with a cleanup, as in chapter 14.
+- **Fetching:** an effect is fine, with a cleanup, as in chapter [[races]].
 
 ## When it goes wrong
 

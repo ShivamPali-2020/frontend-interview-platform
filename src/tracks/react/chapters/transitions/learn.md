@@ -36,7 +36,7 @@ In plain JavaScript you have three ways out. You can wait until the typing stops
 
 React can cut its work into pieces, because rendering is only a **calculation**. It does not touch the page until the end, in the commit. So React can calculate a little, look whether somebody pressed a key, handle that first, and then continue or start again. Nobody ever sees a half-finished page.
 
-This is why React insists on pure components (chapter 2). A component that changes something outside while rendering would break when it is interrupted and called again.
+This is why React insists on pure components (chapter [[props]]). A component that changes something outside while rendering would break when it is interrupted and called again.
 
 ## `useDeferredValue`: let one part lag behind
 

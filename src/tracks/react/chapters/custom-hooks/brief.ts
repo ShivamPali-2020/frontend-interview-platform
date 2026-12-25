@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 3,
-  order: 15,
+  order: 7,
   title: 'Five screens copy the same effect',
   setting: 'You fixed the race last week. It is back, on a screen you have never opened.',
   minutes: 14,

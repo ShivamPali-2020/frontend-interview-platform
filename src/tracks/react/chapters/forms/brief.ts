@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 2,
-  order: 10,
+  order: 3,
   title: 'The form that shouts first',
   setting: 'Half of all customers leave at checkout. The form calls them wrong before they have typed a letter.',
   minutes: 16,

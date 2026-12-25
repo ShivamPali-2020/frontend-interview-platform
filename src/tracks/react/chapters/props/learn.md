@@ -119,7 +119,7 @@ export default function App() {
 
 ## Props are read-only
 
-A child must never change its props. They belong to the parent. When the child needs different values, the parent passes new ones. When the page must react to a person, you use **state**, which comes in chapter 5.
+A child must never change its props. They belong to the parent. When the child needs different values, the parent passes new ones. When the page must react to a person, you use **state**, which comes in chapter [[events]].
 
 Compare it with a letter. You can read it and act on it, but you do not cross out words and pretend that the sender wrote it differently.
 

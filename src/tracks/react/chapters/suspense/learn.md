@@ -127,7 +127,7 @@ The picture compares three designs for a page with dishes, offers and reviews.
 
 ## Do not hide what is already there
 
-When a visible area suspends again, for example on another page of results, React shows the fallback and hides the old content. That feels like a step back. Wrap the update in a **transition**, and React keeps the old content until the new one is ready. Chapter 23 explains it.
+When a visible area suspends again, for example on another page of results, React shows the fallback and hides the old content. That feels like a step back. Wrap the update in a **transition**, and React keeps the old content until the new one is ready. Chapter [[transitions]] explains it.
 
 ## Waiting is not failing
 

@@ -1,8 +1,8 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 5,
-  order: 35,
+  part: 6,
+  order: 5,
   title: 'One lunch, pressed three times',
   setting: 'The button gives no sign of life. So people press it again. And again.',
   minutes: 16,

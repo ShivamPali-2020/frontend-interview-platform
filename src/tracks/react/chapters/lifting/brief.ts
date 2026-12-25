@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 2,
-  order: 9,
+  order: 2,
   title: 'The header does not know about the cart',
   setting: 'You add two lunches. The cart icon, ten centimetres higher, insists on zero.',
   minutes: 11,
@@ -40,7 +40,7 @@ export default {
     nodes: [['App'], ['Header', 'App'], ['CartBadge', 'Header'], ['Menu', 'App'], ['Dish', 'Menu'], ['Reviews', 'App']],
     events: [
       { label: 'State in Menu', state: 'Menu', renders: ['Menu', 'Dish'], note: 'The badge never hears about it.' },
-      { label: 'State in App', state: 'App', renders: ['App', 'Header', 'CartBadge', 'Menu', 'Dish', 'Reviews'], note: 'Both show the same cart. The price: everything below the state renders, even the reviews. Chapter 18 deals with that.' },
+      { label: 'State in App', state: 'App', renders: ['App', 'Header', 'CartBadge', 'Menu', 'Dish', 'Reviews'], note: 'Both show the same cart. The price: everything below the state renders, even the reviews. Chapter [[rendering]] deals with that.' },
     ],
   },
   challenge: 'Make the badge show the number of lunches in the cart. There must be only one `useState` for the cart.',
@@ -53,7 +53,7 @@ export default {
     answer: [
       'Two booleans, one in each panel, can both be true. The rule "only one" belongs to neither of them, so the parent must own it.',
       { code: `const [open, setOpen] = useState<'ingredients' | 'allergens'>()\n\n<Panel isOpen={open === 'ingredients'} onOpen={() => setOpen('ingredients')} />\n<Panel isOpen={open === 'allergens'} onOpen={() => setOpen('allergens')} />` },
-      'A panel that is told what to show is called controlled. A panel with its own state is uncontrolled. Chapter 27 builds one that can be both.',
+      'A panel that is told what to show is called controlled. A panel with its own state is uncontrolled. Chapter [[controlled]] builds one that can be both.',
     ],
   },
   practices: {
@@ -69,7 +69,7 @@ export default {
     ],
   },
   review: [
-    'Lifting state gives you one truth and costs renders and props. When the props pass through layers that do not use them, look at composition first (chapter 25), then context (chapter 12).',
+    'Lifting state gives you one truth and costs renders and props. When the props pass through layers that do not use them, look at composition first (chapter [[composition]]), then context (chapter [[context]]).',
     'Some state should not be lifted but moved out: the current page and filters belong in the URL, server data in a cache.',
     'If a parent only holds state for its children, a component that owns the state and takes `children` is often cleaner.',
   ],

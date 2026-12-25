@@ -130,7 +130,7 @@ Radix, React Aria and similar libraries are built like this. Once you know the p
 
 - **Two parts are open at the same time.** They have the same id.
 - **Your own error appears: "`<Item>` must be inside `<Accordion>`".** The check is working. One part stands outside of the family.
-- **The caller wants to open a part from outside, and cannot.** The state is locked in. Offer `value` and `onChange`, as in chapter 27.
+- **The caller wants to open a part from outside, and cannot.** The state is locked in. Offer `value` and `onChange`, as in chapter [[controlled]].
 - **A screen reader does not understand the connection.** Link the parts with `aria-controls` and `id`. Create the ids with `useId` in the outer component.
 
 ## Words to know

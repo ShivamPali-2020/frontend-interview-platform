@@ -36,7 +36,7 @@ root.querySelector('form').addEventListener('submit', (event) => {
 
 Try to send it empty, or with ten lunches. The browser checks the fields and explains the problem in the language of the user. For a small form this is enough, in React too.
 
-It becomes hard when fields **depend on each other**. The city decides which areas you can choose, a coupon changes the total, the button shows the price. Then each field must repair others by hand, as in chapter 5.
+It becomes hard when fields **depend on each other**. The city decides which areas you can choose, a coupon changes the total, the button shows the price. Then each field must repair others by hand, as in chapter [[events]].
 
 ## How React solves it
 

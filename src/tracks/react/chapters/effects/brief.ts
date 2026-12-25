@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 3,
-  order: 13,
+  order: 3,
   title: 'The kitchen line that stays open',
   setting: 'You look at the Mumbai kitchen. Every second, Pune interrupts.',
   minutes: 17,
@@ -71,7 +71,7 @@ export default {
     ],
   },
   review: [
-    'Before you write an effect, ask what outside system it connects to. If there is none, you probably do not need one. Chapter 16 is about that.',
+    'Before you write an effect, ask what outside system it connects to. If there is none, you probably do not need one. Chapter [[no-effect]] is about that.',
     'Effects run after the browser has painted. `useLayoutEffect` runs before, and blocks the paint. Use it only to measure and correct a position without flicker.',
     'Effects do not run on the server. What they load appears late. For data, frameworks and query libraries have better places.',
   ],

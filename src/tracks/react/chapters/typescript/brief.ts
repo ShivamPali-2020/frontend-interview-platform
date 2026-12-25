@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 31,
+  order: 9,
   title: 'Rider undefined is on the way',
   setting: 'The order was cancelled. A rider called "undefined" is bringing it anyway.',
   minutes: 15,

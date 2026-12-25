@@ -1,8 +1,8 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 4,
-  order: 21,
+  part: 6,
+  order: 1,
   title: 'Three spinners and a jumping page',
   setting: 'You aim for "Order". The page jumps. You have just ordered eleven bowls of soup.',
   minutes: 16,
@@ -55,7 +55,7 @@ export default {
       'The new city has no data yet, so the component waits again, and React shows the fallback in place of content that was already there.',
       'Mark the change as a transition. Then React keeps the old screen until the new one is ready, and tells you with `isPending`, so you can dim it.',
       { code: `const [isPending, startTransition] = useTransition()\nstartTransition(() => setCity('Mumbai'))` },
-      'Chapter 23 is about this tool.',
+      'Chapter [[transitions]] is about this tool.',
     ],
   },
   practices: {
@@ -73,7 +73,7 @@ export default {
   review: [
     'Suspense decides what to show while waiting. It does not fetch or cache. That is the job of your framework or query library.',
     'Effects that fetch do not trigger Suspense. Only `use`, `lazy` and data sources that support it do.',
-    'On the server, each boundary is also a unit of streaming: the page is sent at once, and slow parts follow (chapter 34).',
+    'On the server, each boundary is also a unit of streaming: the page is sent at once, and slow parts follow (chapter [[server-rendering]]).',
   ],
   questions: [
     { level: 'Core', q: 'What does `Suspense` do?', a: 'It lets me declare what to show while something inside is not ready: lazy code, or data read with `use` or a library that supports it. The component that needs the data has no loading state. The boundary has the fallback.' },

@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 3,
-  order: 16,
+  order: 8,
   title: 'Thank you for nothing',
   setting: 'People open the app and read "Added to your cart!" They have not touched anything yet.',
   minutes: 14,

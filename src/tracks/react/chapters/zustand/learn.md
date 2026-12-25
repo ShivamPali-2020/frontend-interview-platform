@@ -1,6 +1,6 @@
 # Zustand: a small store with a hook
 
-Chapter 29 showed when state belongs in a store: many components read it, and it changes often. Now you meet a real one. **Zustand** consists of almost nothing, a single function called `create`. The art is not in writing to it. The art is in reading from it.
+Chapter [[state-tools]] showed when state belongs in a store: many components read it, and it changes often. Now you meet a real one. **Zustand** consists of almost nothing, a single function called `create`. The art is not in writing to it. The art is in reading from it.
 
 ## The concept
 
@@ -67,7 +67,7 @@ What is still missing? Somebody has to draw, and to stop listening when a part o
 
 ## How Zustand solves it
 
-Zustand is this store plus one Hook. The Hook subscribes when the component appears and unsubscribes when it goes. After each change it runs your selector again, and the component renders only if the result is different. Under the hood it uses `useSyncExternalStore`, which you know from chapter 29.
+Zustand is this store plus one Hook. The Hook subscribes when the component appears and unsubscribes when it goes. After each change it runs your selector again, and the component renders only if the result is different. Under the hood it uses `useSyncExternalStore`, which you know from chapter [[state-tools]].
 
 | Question | Context | Zustand |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ export default function App() {
 `Badge` and `Buttons` do not know each other, and `App` knows nothing about a cart. No props, no provider.
 
 - Values and the functions that change them live together. These functions are called **actions**.
-- **`set` merges.** You return only what changes, but only on the first level. Nested objects must be copied, as in chapter 7.
+- **`set` merges.** You return only what changes, but only on the first level. Nested objects must be copied, as in chapter [[immutable]].
 - The second pair of parentheses in `create<Cart>()(…)` is for TypeScript. In JavaScript you write `create((set) => …)`.
 
 ## The selector decides
@@ -216,7 +216,7 @@ const useCart = create<Cart>()((set, get) => ({
 
 Name actions after what happens, `addDish` and `checkout`, and not `setLines`. Otherwise each component needs to know the rules.
 
-Do not load the menu into the store, though. It belongs to the server, and chapter 30 has the better tool.
+Do not load the menu into the store, though. It belongs to the server, and chapter [[server-state]] has the better tool.
 
 ## Keep it after a reload
 

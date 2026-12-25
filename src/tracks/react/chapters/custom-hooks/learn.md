@@ -49,7 +49,7 @@ This is good plain JavaScript. But look at the duties of the user: update the pa
 
 A hook takes over all three duties. You write `const online = useOnlineStatus()`, and that is all. The value is there, the component renders when it changes, and the cleanup runs by itself when the component disappears.
 
-Before Hooks came in 2019, sharing such behaviour needed wrappers around components. Chapter 28 shows these older patterns. Hooks made most of them unnecessary, because they share logic without changing the component tree.
+Before Hooks came in 2019, sharing such behaviour needed wrappers around components. Chapter [[headless]] shows these older patterns. Hooks made most of them unnecessary, because they share logic without changing the component tree.
 
 The picture shows an app in which five screens load data in the same way.
 
@@ -161,7 +161,7 @@ Not every small repetition needs a hook. Three similar lines are fine.
 ## Try it yourself
 
 1. Extend `useToggle` so that it can also set the value to true or to false. What should it return, an array or an object?
-2. Write `useWindowWidth()` from the exercise in chapter 13.
+2. Write `useWindowWidth()` from the exercise in chapter [[effects]].
 3. Write `useDebounced(value, ms)`. It returns the value only after it has been quiet for a while. This is a classic in interviews.
 
 ## Recap

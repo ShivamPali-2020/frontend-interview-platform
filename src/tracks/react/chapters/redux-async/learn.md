@@ -129,7 +129,7 @@ export default function App() {
 }
 ```
 
-- **One `status`, not three booleans.** You know this from chapter 11. "Loading" and "failed" cannot both be true.
+- **One `status`, not three booleans.** You know this from chapter [[reducer]]. "Loading" and "failed" cannot both be true.
 - **`idle` is not the same as empty.** Without it, the page says "no orders" before anybody has asked.
 - **The typed `useAppDispatch`** knows that thunks are allowed. The normal `useDispatch` does not, and TypeScript complains.
 
@@ -150,7 +150,7 @@ async function submit() {
 
 - **Expected errors**, such as "sold out": return `rejectWithValue('Sold out')` in the thunk. The text arrives as `action.payload`.
 - **Double requests:** the option `condition` can say no. Then the thunk does not even start.
-- **Late answers:** every call has a `requestId`. Remember it in `pending`, and ignore a result with a different one. A store does not protect you from the race of chapter 14.
+- **Late answers:** every call has a `requestId`. Remember it in `pending`, and ignore a result with a different one. A store does not protect you from the race of chapter [[races]].
 
 ## Selectors that remember
 
@@ -199,7 +199,7 @@ The bell has nothing to do with the orders. But `filter` builds a new list, so t
 
 ## RTK Query: the request disappears
 
-Now look back at what we have built: a status, errors, double requests, late answers. This is the list from chapter 30, and it was about data that belongs to a server. **RTK Query** is the query library inside Redux Toolkit.
+Now look back at what we have built: a status, errors, double requests, late answers. This is the list from chapter [[server-state]], and it was about data that belongs to a server. **RTK Query** is the query library inside Redux Toolkit.
 
 ```tsx run
 import { configureStore } from '@reduxjs/toolkit'

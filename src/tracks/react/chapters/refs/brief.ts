@@ -2,14 +2,14 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 3,
-  order: 17,
+  order: 9,
   title: 'The timer nobody can stop',
   setting: 'The cook presses "Stop". The egg timer keeps running, and the eggs are now very hard.',
   minutes: 13,
   concepts: ['useRef', 'DOM access', 'Memory without rendering'],
   story: [
     'The kitchen screen gets a timer. Start, stop. `setInterval` gives you an id, and `clearInterval` needs that id. You keep it in a variable.',
-    '"Stop" does nothing. "Start" pressed twice makes the seconds run at double speed. You have met this bug before, in chapter 5: a local variable does not survive a render.',
+    '"Stop" does nothing. "Start" pressed twice makes the seconds run at double speed. You have met this bug before, in chapter [[events]]: a local variable does not survive a render.',
     'You could put the id in state. But the id is not shown anywhere. Why draw the screen again for a number that nobody sees?',
   ],
   observe: [

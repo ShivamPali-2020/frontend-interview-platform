@@ -185,7 +185,7 @@ The reason is simple: React has no names for your states. It finds them by the o
 
 1. Write the plain JavaScript example from above in React. How many lines of your handlers mention the badge?
 2. In the example with the ingredients, add a button "I like it" with its own state.
-3. In the last example, try to show the number of liked dishes above the hearts. Why is it difficult? Chapter 9 has the answer.
+3. In the last example, try to show the number of liked dishes above the hearts. Why is it difficult? Chapter [[lifting]] has the answer.
 
 ## Recap
 

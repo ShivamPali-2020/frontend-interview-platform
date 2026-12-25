@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 29,
+  order: 8,
   title: 'The store that swallowed everything',
   setting: 'You type a search. The cart, the header and the footer all jump up to help.',
   minutes: 17,

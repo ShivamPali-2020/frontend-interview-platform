@@ -134,7 +134,7 @@ If only one component still needs the state, move it back down. That is just as 
 
 1. Add a button "Hide" to an open panel. After a click, no panel is open. Which value of `active` means that?
 2. Add a third panel, "Breakfast". How many lines about opening and closing did you have to change?
-3. Solve the question from chapter 5: show the number of liked dishes above the hearts.
+3. Solve the question from chapter [[events]]: show the number of liked dishes above the hearts.
 
 ## Recap
 

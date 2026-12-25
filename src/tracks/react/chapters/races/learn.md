@@ -39,7 +39,7 @@ This is not a problem of React, and not one of plain JavaScript. It is a problem
 
 To be honest, React does not load data. It has no opinion on that. What it gives you is the right **moment**. The cleanup of an effect runs exactly when the question has changed, or when nobody needs the answer any more. That is the moment to say: "Forget the old request."
 
-On top of this, React offers building blocks for libraries: `use` and Suspense for waiting, transitions and actions for sending. You will meet them in chapters 21, 23 and 35.
+On top of this, React offers building blocks for libraries: `use` and Suspense for waiting, transitions and actions for sending. You will meet them in chapters [[suspense]], [[transitions]] and [[actions]].
 
 ## Fetching in an effect
 

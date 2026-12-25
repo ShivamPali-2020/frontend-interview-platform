@@ -68,7 +68,7 @@ export default {
     ],
     avoid: [
       'Writing to props, or to anything that existed before this render.',
-      'Copying a prop into state "to use it". The copy goes stale. Chapter 8 returns to this.',
+      'Copying a prop into state "to use it". The copy goes stale. Chapter [[derived]] returns to this.',
       'Spreading everything with `{...props}` through several layers. Nobody can see what a component needs.',
     ],
   },

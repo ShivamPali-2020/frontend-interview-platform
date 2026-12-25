@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 5,
-  order: 33,
+  order: 11,
   title: 'Order lunch without a mouse',
   setting: 'Farhan has ordered 200 lunches with a screen reader. Since the redesign: none.',
   minutes: 15,

@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 4,
-  order: 23,
+  order: 7,
   title: 'The search that holds its breath',
   setting: 'You type "biryani". The field shows "b", thinks about its life, and then shows the rest.',
   minutes: 15,

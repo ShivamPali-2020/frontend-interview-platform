@@ -1,8 +1,8 @@
 import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
-  part: 6,
-  order: 36,
+  part: 7,
+  order: 1,
   title: 'The dish without an address',
   setting: 'Meera sends 40,000 people a link to one dish. All of them arrive at the front door.',
   minutes: 16,
@@ -30,7 +30,7 @@ export default {
   },
   discovery: [
     'Ask what the browser knows. It knows one address, and it never changed. So for the browser you have never left the home page: Reload loads it, Back leaves it, and a link leads to it. The browser is right. You just did not tell it anything.',
-    'So the question "which page is open?" must not be answered by `useState`, but by the address. There is one source of truth, and it already exists. This is chapter 8 again: do not store what you can derive.',
+    'So the question "which page is open?" must not be answered by `useState`, but by the address. There is one source of truth, and it already exists. This is chapter [[derived]] again: do not store what you can derive.',
     { code: `<Routes>\n  <Route element={<Layout />}>\n    <Route index element={<Home />} />\n    <Route path="menu" element={<Menu />} />\n    <Route path="menu/:dishId" element={<DishPage />} />\n    <Route path="*" element={<NotFound />} />\n  </Route>\n</Routes>` },
     'Read it like a table of contents. The outer route has no path. It only draws the header, and `<Outlet />` in it marks where the page goes.',
     'A link changes the address, and everything else follows. No function has to be passed down any more to open a page. `Menu` does not know who is above it. It only knows an address.',

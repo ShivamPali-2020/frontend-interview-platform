@@ -2,7 +2,7 @@ import type { ChapterBrief } from '@/kinds/chapters'
 
 export default {
   part: 4,
-  order: 22,
+  order: 8,
   title: 'One bad review, one white page',
   setting: 'A customer deletes their account. For the next two hours nobody in India can order lunch.',
   minutes: 14,

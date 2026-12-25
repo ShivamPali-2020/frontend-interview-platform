@@ -125,7 +125,7 @@ const order = useMutation({
 - **Mutations** change something on the server.
 - **Invalidate** means: these entries are no longer true, load them again.
 
-You also get repeated attempts, loading again when the window gets the focus, and protection from the race condition of chapter 14. SWR and RTK Query follow the same ideas.
+You also get repeated attempts, loading again when the window gets the focus, and protection from the race condition of chapter [[races]]. SWR and RTK Query follow the same ideas.
 
 ## After a change: three ways
 

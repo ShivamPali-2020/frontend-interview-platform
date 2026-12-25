@@ -107,7 +107,7 @@ Do not cut too small. Fifty tiny files are slower than five sensible ones.
 
 A split means waiting at the moment of the click. You can start earlier: when the pointer moves over the button, or when it gets the focus, call the same `import()`. The browser loads each file only once, so the click then finds it ready.
 
-And think of failure. A chunk can fail to load, for example when you released a new version and the old file is gone. Put an **error boundary** around it, with a button to load the page again. Chapter 22 shows how.
+And think of failure. A chunk can fail to load, for example when you released a new version and the old file is gone. Put an **error boundary** around it, with a button to load the page again. Chapter [[error-boundaries]] shows how.
 
 The picture shows an app with a large finance report that few people open.
 
@@ -131,7 +131,7 @@ The picture shows an app with a large finance report that few people open.
 ## Try it yourself
 
 1. In the React example, start loading when the pointer moves over the button. Hint: keep the promise in a variable, and let both the pointer and `lazy` use it.
-2. Let the loading fail with `throw new Error('offline')`. What does the page show? Chapter 22 has the answer to that.
+2. Let the loading fail with `throw new Error('offline')`. What does the page show? Chapter [[error-boundaries]] has the answer to that.
 3. Run the build of one of your projects and look at the sizes. Which file is the largest, and who needs it?
 
 ## Recap

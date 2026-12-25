@@ -215,7 +215,7 @@ Type a word and change the page. The word stays, because `Layout` stays. Only th
 
 ## Where the routes belong
 
-Keep all routes together, in `app/routes.tsx`. The file reads like the table of contents of a book, and a new colleague should open it first. The pages themselves live in their features (chapter 24), and large ones are loaded with `lazy` (chapter 20).
+Keep all routes together, in `app/routes.tsx`. The file reads like the table of contents of a book, and a new colleague should open it first. The pages themselves live in their features (chapter [[folders]]), and large ones are loaded with `lazy` (chapter [[lazy]]).
 
 React Router can be used in three ways. Each contains the one before.
 
@@ -232,7 +232,7 @@ This chapter used the first. The next one uses the second, and you will see why.
 - **Clicks work, but Reload shows "404" in production.** After a reload, the browser asks the server for a file `/menu`, and there is none. The server must answer every address of the app with `index.html`. Vite does this for you on your laptop, so nobody notices earlier.
 - **"useNavigate() may be used only in the context of a <Router> component."** The component that calls it is not inside the router. Often it is `App` itself, which draws the router. Put the router into `main.tsx`.
 - **The header is there, the page is missing.** The layout has no `<Outlet />`.
-- **You go from one dish to the next, and the amount is still 3.** The address is new, but it is the same component in the same place, so React keeps its state (chapter 4). Give it `key={dishId}`.
+- **You go from one dish to the next, and the amount is still 3.** The address is new, but it is the same component in the same place, so React keeps its state (chapter [[keys]]). Give it `key={dishId}`.
 
 ## Words to know
 
