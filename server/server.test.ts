@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { getMigrations } from 'better-auth/db/migration'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
-import { authOf, loginsOf, personOf } from './auth.ts'
+import { DOMAIN, SITE } from '../src/lib/address.ts'
 import type { Change, Synced } from '../src/lib/api.ts'
+import { authOf, loginsOf, personOf } from './auth.ts'
 import { openSite } from './testing.ts'
 
 let gym: Awaited<ReturnType<typeof openSite>>
@@ -77,36 +79,46 @@ test('nobody can make a login up, not even with what is in the database', async 
   }
 })
 
-test('the login with GitHub works on the internet, and keeps no address, no browser and no tokens', async () => {
+/** What Google puts into the signed part of its answer. */
+const signed = (about: object) => ['{"alg":"RS256","kid":"1"}', JSON.stringify(about), 'signature'].map((part) => Buffer.from(part).toString('base64url')).join('.')
+/** The answers of both services, as their documentation describes them. */
+const ANSWERS: Record<string, object> = {
+  'https://github.com/login/oauth/access_token': { access_token: 'a-secret-token', token_type: 'bearer', scope: 'user:email' },
+  'https://api.github.com/user': { id: 7, login: 'octo', name: 'Octo Cat', email: null, avatar_url: 'https://avatars.githubusercontent.com/u/7' },
+  'https://api.github.com/user/emails': [{ email: 'octo@example.com', primary: true, verified: true }],
+  'https://oauth2.googleapis.com/token': {
+    access_token: 'a-secret-token', token_type: 'Bearer', expires_in: 3599, scope: 'openid',
+    id_token: signed({ iss: 'https://accounts.google.com', aud: 'a', sub: '8', email: 'gita@example.com', email_verified: true, name: 'Gita G', picture: 'https://lh3.googleusercontent.com/a/8', iat: 1766700000, exp: 4000000000 }),
+  },
+}
+
+test.each([
+  ['github', '7', 'Octo Cat', 'https://avatars.githubusercontent.com/u/7', 'Octo@example.com '],
+  ['google', '8', 'Gita G', 'https://lh3.googleusercontent.com/a/8', 'gita@example.com'],
+])('the login with %s works on the internet, and keeps no address, no browser and no tokens', async (provider, accountId, name, image, owner) => {
   const { env } = gym
-  const host = 'gym-with-github.example.workers.dev'
-  const site = `https://${host}`
-  const secrets = { ...env, AUTH_SECRET: 'x'.repeat(40), GITHUB_CLIENT_ID: 'a', GITHUB_CLIENT_SECRET: 'b', OWNER: 'Octo@example.com ' }
-  const auth = (path: string, init: RequestInit) => authOf(secrets, host).handler(new Request(`${site}/api/auth${path}`, { ...init, headers: { origin: site, 'cf-connecting-ip': '203.0.113.7', 'user-agent': 'Chrome', ...init.headers } }))
+  const secrets = { ...env, AUTH_SECRET: 'x'.repeat(40), GITHUB_CLIENT_ID: 'a', GITHUB_CLIENT_SECRET: 'b', GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b', OWNER: owner }
+  const auth = (path: string, init: RequestInit) => authOf(secrets, DOMAIN).handler(new Request(`${SITE}/api/auth${path}`, { ...init, headers: { origin: SITE, 'cf-connecting-ip': '203.0.113.7', 'user-agent': 'Chrome', ...init.headers } }))
   const cookieOf = (answer: Response) => answer.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
-  // GitHub, as its documentation describes it.
-  const github: Record<string, object> = {
-    'https://github.com/login/oauth/access_token': { access_token: 'a-secret-token', token_type: 'bearer', scope: 'user:email' },
-    'https://api.github.com/user': { id: 7, login: 'octo', name: 'Octo Cat', email: null, avatar_url: 'https://avatars.githubusercontent.com/u/7' },
-    'https://api.github.com/user/emails': [{ email: 'octo@example.com', primary: true, verified: true }],
-  }
-  vi.stubGlobal('fetch', async (input: string | URL | Request) => Response.json(github[String(input instanceof Request ? input.url : input)]))
+  vi.stubGlobal('fetch', async (input: string | URL | Request) => Response.json(ANSWERS[String(input instanceof Request ? input.url : input)]))
   try {
-    const start = await auth('/sign-in/social', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider: 'github', callbackURL: '/profile' }) })
-    const state = new URL(((await start.json()) as { url: string }).url).searchParams.get('state')
-    const back = await auth(`/callback/github?code=c&state=${state}`, { headers: { cookie: cookieOf(start) } })
+    const start = await auth('/sign-in/social', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider, callbackURL: '/profile' }) })
+    const { searchParams } = new URL(((await start.json()) as { url: string }).url)
+    // The owner copies this address from the guide. One wrong letter, and nobody can sign in.
+    expect(readFileSync('docs/deploy.md', 'utf8')).toContain(`   ${searchParams.get('redirect_uri')}\n`)
+    const back = await auth(`/callback/${provider}?code=c&state=${searchParams.get('state')}`, { headers: { cookie: cookieOf(start) } })
     expect([back.status, back.headers.get('location')]).toEqual([302, '/profile'])
     expect(back.headers.getSetCookie().find((c) => c.startsWith('__Secure-better-auth.session_token='))).toMatch(/Max-Age=5184000;.*HttpOnly; Secure; SameSite=Lax/)
-    const headers = new Headers({ host, cookie: cookieOf(back) })
-    const { id, name, image, staff } = await personOf(secrets, headers)
-    expect({ name, image, staff }).toEqual({ name: 'Octo Cat', image: 'https://avatars.githubusercontent.com/u/7', staff: 'owner' })
+    const headers = new Headers({ host: DOMAIN, cookie: cookieOf(back) })
+    const { id, ...person } = await personOf(secrets, headers)
+    expect(person).toMatchObject({ name, image, staff: 'owner' })
     // Only with a confirmed address, and only if it is the one in the secret.
     expect((await personOf({ ...secrets, OWNER: undefined }, headers)).staff).toBeUndefined()
-    expect((await personOf({ ...secrets, OWNER: 'octo@example.co' }, headers)).staff).toBeUndefined()
+    expect((await personOf({ ...secrets, OWNER: owner.trim().slice(0, -1) }, headers)).staff).toBeUndefined()
     await env.DB.prepare('UPDATE user SET emailVerified = 0 WHERE id = ?').bind(id).run()
     expect((await personOf(secrets, headers)).staff).toBeUndefined()
     expect(await env.DB.prepare('SELECT ipAddress, userAgent FROM session WHERE userId = ?').bind(id).first()).toEqual({ ipAddress: null, userAgent: null })
-    expect(await env.DB.prepare('SELECT providerId, accountId, accessToken, refreshToken, idToken FROM account WHERE userId = ?').bind(id).first()).toEqual({ providerId: 'github', accountId: '7', accessToken: null, refreshToken: null, idToken: null })
+    expect(await env.DB.prepare('SELECT providerId, accountId, accessToken, refreshToken, idToken FROM account WHERE userId = ?').bind(id).first()).toEqual({ providerId: provider, accountId, accessToken: null, refreshToken: null, idToken: null })
   } finally {
     vi.unstubAllGlobals()
   }
@@ -234,14 +246,13 @@ test('you can change your name, and a deleted account leaves nothing behind', as
 
 test('on the internet, there is no test login, and no login at all without a secret', async () => {
   const { env } = gym
-  const host = 'engineering-gym.example.workers.dev'
-  expect(loginsOf(env, host)).toEqual([])
-  expect(() => authOf(env, host)).toThrow('no login yet')
+  expect(loginsOf(env, DOMAIN)).toEqual([])
+  expect(() => authOf(env, DOMAIN)).toThrow('no login yet')
   const secrets = { ...env, AUTH_SECRET: 'x'.repeat(40), GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' }
-  expect(loginsOf(secrets, host)).toEqual(['google'])
-  const post = (path: string, body: object) => authOf(secrets, host).handler(new Request(`https://${host}/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: `https://${host}` }, body: JSON.stringify(body) }))
+  expect(loginsOf(secrets, DOMAIN)).toEqual(['google'])
+  const post = (path: string, body: object) => authOf(secrets, DOMAIN).handler(new Request(`${SITE}/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify(body) }))
   expect((await post('/sign-up/email', { name: 'x', email: 'x@example.com', password: 'only-for-tests' })).status).toBe(400)
   const { url } = (await (await post('/sign-in/social', { provider: 'google', callbackURL: '/profile' })).json()) as { url: string }
-  expect(new URL(url).searchParams.get('redirect_uri')).toBe(`https://${host}/api/auth/callback/google`)
+  expect(new URL(url).searchParams.get('redirect_uri')).toBe(`${SITE}/api/auth/callback/google`)
   expect((await post('/sign-in/social', { provider: 'google', callbackURL: 'https://evil.example' })).status).toBe(403)
 })
