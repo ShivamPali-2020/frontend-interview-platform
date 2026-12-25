@@ -3,7 +3,7 @@ import type OpenAI from 'openai'
 import { TASKS, textsOf, type Answer, type Message, type Question } from './config.ts'
 
 /** `end` is the reason why the answer ended, in the words of the service. */
-type Reply = { text: string; content: Answer['content']; end?: string; tokens: Record<'input' | 'cacheWrite' | 'cacheRead' | 'output', number> }
+type Reply = { text: string; content: Answer['content']; model: string; end?: string; tokens: Record<'input' | 'cacheWrite' | 'cacheRead' | 'output', number> }
 export type Service = {
   /** Free, and fails if the key does not work. */
   check: () => Promise<unknown>
@@ -34,6 +34,7 @@ export const claude = (client: Anthropic, model: string): Service => ({
     return {
       text: schema ? (texts.at(-1) ?? '') : texts.join(''),
       content: replayable(content),
+      model,
       end: stop_reason ?? undefined,
       tokens: {
         input: usage.input_tokens,
@@ -72,7 +73,8 @@ export const openai = (client: OpenAI, models: string[], instructions: 'develope
   async ask(question, onText, signal) {
     const { effort } = TASKS[question.task]
     const first = effort === 'medium' && Date.now() < standIn.until ? standIn.model : models[0]
-    const order = models.toSorted((a, b) => Number(b === first) - Number(a === first))
+    // A look mostly ends in silence, so the simplest model is enough, and the free requests of the others are kept for your answers.
+    const order = question.task === 'look' ? models.slice(-1) : models.toSorted((a, b) => Number(b === first) - Number(a === first))
     const calls: { reply: Promise<Reply>; stop: AbortController }[] = []
     let speaker: number | undefined
     let spoke = () => {}
@@ -83,7 +85,7 @@ export const openai = (client: OpenAI, models: string[], instructions: 'develope
         if (speaker === undefined) {
           speaker = i
           for (const call of calls) if (call.stop !== stop) call.stop.abort()
-          if (i) standIn = { model, until: Date.now() + 10 * 60_000 }
+          if (i) standIn = { model, until: Date.now() + 15 * 60_000 }
           spoke()
         }
         if (speaker === i) onText(more)
@@ -130,6 +132,7 @@ async function complete(client: OpenAI, model: string, instructions: 'developer'
   return {
     text,
     content: [{ type: 'text', text }],
+    model,
     end,
     // Thinking is paid like the answer. The total has it for certain.
     tokens: { input: prompt_tokens - cacheRead - cacheWrite, cacheWrite, cacheRead, output: total_tokens - prompt_tokens },

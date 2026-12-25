@@ -17,13 +17,13 @@ const KEYS: Record<Provider, { site: string; href: string; cost: string; note: R
     site: 'the Claude Console',
     href: 'https://platform.claude.com/keys/api-keys',
     cost: 'needs credit',
-    note: <>The account needs credit. Some Claude plans <External href="https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers">include some every month</External>.</>,
+    note: <>The account needs credit. The plans Max, Ultra and Team <External href="https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers">include some every month</External>, but Pro does not.</>,
   },
   gemini: {
     site: 'Google AI Studio',
     href: 'https://aistudio.google.com/apikey',
     cost: 'free up to a limit',
-    note: 'Without billing it is free up to a limit, and Google may use what you send to improve its products. A new key can take a minute to work.',
+    note: 'Without billing it is free for some requests a day, and Google may use what you send to improve its products. A new key can take a minute to work.',
   },
   openai: {
     site: 'the OpenAI platform',

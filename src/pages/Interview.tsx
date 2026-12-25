@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAsk } from '../ai/ask'
-import type { Answer, Message } from '../ai/config'
+import { PROVIDERS, type Answer, type Message } from '../ai/config'
 import { Desk } from '../ai/Desk'
 import { below, given, material, news, nextLook, reportQuestion, SCORES, speech, turns, withTurn, type Report } from '../ai/interview'
 import { Presence } from '../ai/Presence'
@@ -121,7 +121,7 @@ function Room({ interview }: { interview: Interview }) {
   async function look() {
     // Without waiting for anything first, so that an answer of yours always stops it.
     const history = withTurn(live(interview), draft, Date.now() - start, { quiet: true })
-    const answer = await eyes.run({ provider, task: 'interview', system, messages: history })
+    const answer = await eyes.run({ provider, task: 'look', system, messages: history })
     if (!answer) return
     const remark = speech(answer.text)
     if (byVoice && remark) {
@@ -348,13 +348,13 @@ function Transcript({ name, said, writing, waiting }: { name: string; said: Said
 }
 
 function ReportPage({ interview }: { interview: Interview }) {
-  const { id, provider, topic, level, startedAt, used, report, messages, cost, board = [], code } = interview
+  const { id, provider, topic, level, startedAt, used, report, reporter = '', messages, cost, board = [], code } = interview
   const navigate = useNavigate()
   const ai = useAsk()
 
   async function write() {
     const answer = await ai.run(reportQuestion(interview))
-    if (answer) await saveInterview(id, { report: JSON.parse(answer.text) as Report, cost: cost + answer.cost })
+    if (answer) await saveInterview(id, { report: JSON.parse(answer.text) as Report, reporter: answer.model, cost: cost + answer.cost })
   }
   useOnOpen(() => report || void write())
 
@@ -370,6 +370,12 @@ function ReportPage({ interview }: { interview: Interview }) {
         <p className="text-sm text-accent">{topic}, {level.toLowerCase()} level</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{report?.verdict ?? 'Your report'}</h1>
         {report && <p className="mt-4 max-w-prose text-[1.06rem] leading-relaxed"><Rich text={report.summary} /></p>}
+        {report && PROVIDERS.gemini.backups.includes(reporter) && !ai.busy && !ai.error && (
+          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+            Another model wrote this, because the best one was busy or used up for today. It can be less exact, or too kind.
+            <button className="btn" onClick={write}>Write it again</button>
+          </p>
+        )}
         {ai.busy && <div className="mt-5 space-y-2"><Thinking label="Reading the whole conversation" /><p className="text-sm text-faint">This can take a minute or two. Keep the page open.</p></div>}
         {ai.error && <div className="mt-5"><Problem error={ai.error} onRetry={write} /></div>}
       </header>

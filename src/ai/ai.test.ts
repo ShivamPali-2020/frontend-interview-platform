@@ -7,7 +7,7 @@ import { parseAnswer } from '../learn/teaching'
 import { ask, check, type Connection } from './ask'
 import type { Message, Provider, Question } from './config'
 import { below, given, material, news, nextLook, opening, reportQuestion, reportSchema, speech, spoken, takenBack, turns, withTurn, type Report } from './interview'
-import { interviewer, interviewerName, LEVELS, ROUNDS, screenOf, STARTER, type Setup } from './rounds'
+import { interviewer, interviewerName, LEVELS, ROUNDS, screenOf, STARTER, withoutContacts, type Setup } from './rounds'
 import { connect, relay } from './server.ts'
 import { replayable } from './services.ts'
 import { completeSentences, patience, writeDown } from './voice'
@@ -225,7 +225,7 @@ describe.each([
 })
 
 describe('the backups of Gemini', () => {
-  const [best, second, third] = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'] as const
+  const [best, second, third, last] = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'] as const
   const chunk = (res: Reply, content: string, finish_reason?: string) => res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason }] })}\n\n`)
   const say = (res: Reply, content: string) => void chunk(res.writeHead(200, { 'content-type': 'text/event-stream' }), content)
   const finish = (res: Reply) => (chunk(res, '', 'stop'), void res.end())
@@ -234,7 +234,7 @@ describe('the backups of Gemini', () => {
   const silent = () => {}
   const gemini = { ...question, provider: 'gemini' } as const
 
-  // The app remembers for ten minutes who answered, so every test gets an hour of its own.
+  // The app remembers for a while who answered, so every test gets an hour of its own.
   let hour = 0
   const real = setTimeout
   beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'Date'], now: Date.UTC(2020, 0, 1, hour++) }))
@@ -263,9 +263,9 @@ describe('the backups of Gemini', () => {
   }
 
   test('an overloaded model is not asked twice, the next one answers at once', async () => {
-    const { asked } = await models({ [best]: fails(503), [second]: fails(429), [third]: answers })
-    expect((await ask(gemini)).text).toBe('Hello.')
-    expect(asked).toEqual([best, second, third])
+    const { asked } = await models({ [best]: fails(503), [second]: fails(429), [third]: fails(503), [last]: answers })
+    expect(await ask(gemini)).toMatchObject({ text: 'Hello.', model: last })
+    expect(asked).toEqual([best, second, third, last])
   })
 
   test.each([[second, best], [best, second]])('after five silent seconds the next one is asked, too: %s speaks first and answers alone', async (fastest, other) => {
@@ -286,18 +286,24 @@ describe('the backups of Gemini', () => {
     expect(asked).toEqual([best, second])
   })
 
-  test('who answered is asked first for ten minutes, and then the best one gets another try', async () => {
+  test('a look asks only the simplest one, so that the free requests of the others last longer', async () => {
+    const { asked } = await models({ [last]: fails(429) })
+    await expect(ask({ ...gemini, task: 'look' })).rejects.toThrow('Your key has reached a limit of Gemini.')
+    expect(asked).toEqual([last])
+  })
+
+  test('who answered is asked first for a quarter of an hour, and then the best one gets another try', async () => {
     const { asked } = await models({ [best]: fails(503), [second]: fails(503), [third]: answers })
     const order = async (question: Question) => {
       await ask(question)
       return asked.splice(0)
     }
     expect(await order(gemini)).toEqual([best, second, third])
-    await pass(9 * 60_000)
+    await pass(14 * 60_000)
     expect(await order(gemini)).toEqual([third])
     // The report always starts with the best one, because nobody is on the phone.
     expect(await order({ ...gemini, task: 'review' })).toEqual([best, second, third])
-    await pass(10 * 60_000)
+    await pass(15 * 60_000)
     expect(await order(gemini)).toEqual([best, second, third])
   })
 
@@ -324,9 +330,9 @@ describe('the backups of Gemini', () => {
   })
 
   test('if nobody can answer, you see the reason of the best one', async () => {
-    const { asked } = await models({ [best]: fails(503), [second]: fails(429), [third]: fails(429) })
+    const { asked } = await models({ [best]: fails(503), [second]: fails(429), [third]: fails(429), [last]: fails(429) })
     await expect(ask(gemini)).rejects.toThrow('Gemini has too much to do at the moment.')
-    expect(asked).toEqual([best, second, third])
+    expect(asked).toEqual([best, second, third, last])
   })
 
   test('an answer that breaks off is not continued by another model', async () => {
@@ -546,6 +552,23 @@ describe('interview', () => {
     expect(turns(messages).slice(1)).toEqual([{ who: 'You', text: 'Now the reducer.', shown: [], nods: false }, { who: 'Interviewer', text: '', shown: [], nods: true }])
   })
 
+  test('the interviewer reads your résumé and the job, if you give them', () => {
+    for (const none of [{}, { resume: '', job: '' }]) expect(interviewer({ ...setup, ...none }, [])).not.toMatch(/undefined|<job>|<resume>|before the call/)
+    const [resume, job] = ['Cut the load time by 40%.', 'Checkout team, React.']
+    const both = interviewer({ ...setup, resume, job }, [])
+    expect(both).toContain('<job>\nCheckout team, React.\n</job>')
+    expect(both).toContain('<resume>\nCut the load time by 40%.\n</resume>')
+    for (const [one, other] of [[{ resume }, '<job>'], [{ job }, '<resume>']] as const) expect(interviewer({ ...setup, ...one }, [])).not.toMatch(new RegExp(`undefined|${other}`))
+  })
+
+  test('contact details are taken out of a résumé, and nothing else', () => {
+    const work = `Frontend Engineer, Acme, 2019-2023 and 2015-2019
+03.2019-12.2023: cut the bundle from 1.2 MB to 340 kB for 10 000 000 users, with Next.js/React
+Moved netflix.com/browse to Node 22.14.0 and @tanstack/react-query`
+    for (const contact of ['asha.rao+jobs@mail.example', '+91 98765 43210', '9876543210', '(415) 555-2671', '+49 (170) 123-45-67', 'linkedin.com/in/asha', 'in.linkedin.com/in/asha-rao', 'https://asha.example/cv?x=1', 'www.asha.example', 'github.com/asha'])
+      expect(withoutContacts(`Asha | ${contact} | Pune\n${work}`)).toBe(`Asha |  | Pune\n${work}`)
+  })
+
   test('the next interview knows what was asked and what was hard', () => {
     const report = { questions: [{ question: 'What is hydration?' }], missed: [{ concept: 'Stale closures' }] } as Report
     const prompt = interviewer(setup, [interview({ report }), interview({ topic: 'JavaScript', report: { questions: [{ question: 'What is a promise?' }], missed: [] } as unknown as Report })])
@@ -571,7 +594,9 @@ describe('interview', () => {
     const { messages } = reportQuestion({ ...call, used: 65_000, sketch: 'cGljdHVyZQ==' })
     const [words, picture] = messages[0]!.content as { text: string }[]
     expect(words!.text).toContain('Interviewer: What is a key?\n\nCandidate: It gives identity.\n<editor>\nx()\n</editor>\n<clock>0 of 30 minutes</clock>\n\nInterviewer: <board>\nbox "CDN" at 1,1\n</board>Why?')
-    expect(words!.text).toContain('Time: 1 of 30 minutes')
+    expect(words!.text).toContain('Time: 1 of 30 minutes. The call ended early')
+    const [full] = textOf(reportQuestion({ ...call, used: 29 * 60_000, job: 'Checkout team, React.' }).messages[0]!)
+    expect(full).toMatch(/\nTime: 29 of 30 minutes\n\n<job>\nCheckout team, React\.\n<\/job>\n\n<transcript>\n/)
     expect(words!.text).not.toMatch(/undefined|\[object/)
     expect(picture).toMatchObject({ type: 'image', source: { data: 'cGljdHVyZQ==' } })
     expect(new Set(material.map((m) => m.path)).size).toBe(material.length)

@@ -156,7 +156,7 @@ export const reportSchema = object({
   summary: words('Two to four sentences: the decision, the main reason for it, and what would change it.'),
   scores: object({ correctness: score, depth: score, problemSolving: score, communication: score }),
   questions: list(
-    'The main questions in order. Follow-ups belong to the question they came from.',
+    'The main questions in order. Follow-ups belong to the question they came from. If the whole call was about one problem, one entry for each part of it, such as requirements, flow of data, conflicts, failures.',
     object({
       question: words('The question in one sentence.'),
       said: words('What they answered, in one or two sentences.'),
@@ -196,21 +196,24 @@ The transcript shows everything that the interviewer had:
 
 How you judge:
 - Judge against the given level, as an interviewer at a good product company would. The questions are difficult on purpose, so a good answer may be incomplete.
-- Use only the transcript, and refer to what they said, wrote and drew. What never came up does not count against them. If the call was short, say how little it can show.
+- Use only the transcript, and refer to what they said, wrote and drew. What never came up does not count against them.
+- Give credit only for what the candidate said, wrote or drew. A number or an idea that the interviewer brought up is not their merit. Before you praise something, find the line where they said it.
 - Don't soften a weak answer, and don't search for faults in a strong one.
-- Read their code and their drawing as closely as their words. Name the exact line, box or missing arrow. Check whether the code would work.
+- Read their code and their drawing as closely as their words. Name the exact line, box or missing arrow. Check whether the code would work, and follow the data through the drawing, there and back.
 - A hint is fine, but say it where they needed one.
+- <job> is the job that they want, if they gave one. Say in the summary whether this call would take them to the next round there. What the job asks for and the call showed as weak belongs into \`improve\`.
+- If they could not back up a claim from their résumé, name it. A real interviewer will ask about it, too.
 - Software wrote down the answers and misheard technical words. Judge what they meant. Ignore spelling, grammar and filler words. For communication, judge whether they answered the question that was asked, in an order one can follow, and whether they thought out loud and checked their assumptions.
 - Name a gap precisely: "did not see that a new arrow function on every render defeats memo", not "should study performance".
 - Write to them as "you", in simple words and short sentences. Use **bold** and \`code\` where it helps, and no other formatting.
 
 Scores: 1 no useful answer, 2 below the level, 3 close to the level with clear gaps, 4 at the level, 5 above the level.`
 
-export function reportQuestion({ provider, topic, level, minutes, used, messages, sketch }: Interview): Question {
+export function reportQuestion({ provider, topic, level, minutes, used, messages, sketch, job }: Interview): Question {
   const words = `Round: ${topic}
 Level: ${level}. ${LEVELS[level]}
-Time: ${minutesOf(used)} of ${minutes} minutes
-
+Time: ${minutesOf(used)} of ${minutes} minutes${minutesOf(used) < minutes / 2 ? '. The call ended early, so begin the summary with how little it can show.' : ''}
+${job ? `\n<job>\n${job}\n</job>\n` : ''}
 <transcript>
 ${messages.slice(1).map((m) => `${m.role === 'user' ? 'Candidate' : 'Interviewer'}: ${textsOf(m).join('\n')}`).join('\n\n')}
 </transcript>

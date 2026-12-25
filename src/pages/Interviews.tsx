@@ -7,10 +7,10 @@ import { providers, type Provider } from '../ai/config'
 import { Glance } from '../ai/Glance'
 import { LOOKS, opening } from '../ai/interview'
 import { Presence } from '../ai/Presence'
-import { interviewer, LEVELS, ROUNDS, screenOf, STARTER, type Setup } from '../ai/rounds'
+import { interviewer, LEVELS, ROUNDS, screenOf, STARTER, withoutContacts, type Setup } from '../ai/rounds'
 import { Connect, nameOf, Problem, Thinking } from '../ai/ui'
 import { canListen, useMic, useSpeaker, useVoices } from '../ai/voice'
-import { addInterview, getInterviews, type Interview } from '../db'
+import { addInterview, getDraft, getInterviews, saveDraft, type Interview } from '../db'
 import { hue } from '../Scene'
 
 const keys = <T extends object>(of: T) => Object.keys(of) as (keyof T)[]
@@ -26,12 +26,21 @@ const SAMPLES: Record<Setup['topic'], [string, string, string]> = {
   'Low-level design': ['Design the toasts that any part of an app can call. What does another team write?', 'They call showToast with a text.', 'An upload fails, and the toast still says "Uploading". Where in your types can they change it?'],
 }
 
+/** What the interviewer can read before the call. */
+const PAPERS = {
+  resume: { name: 'My résumé', ask: 'Paste the text of your résumé.' },
+  job: { name: 'A job description', ask: 'Paste the text of the job ad.' },
+}
+type Papers = Record<keyof typeof PAPERS, string>
+const paper = async (name: keyof Papers) => (await getDraft(`interview-${name}`))?.code ?? ''
+
 export function Interviews() {
   const past = useLiveQuery(getInterviews)
-  return past && <Lobby past={past} />
+  const papers = useLiveQuery(async () => ({ resume: await paper('resume'), job: await paper('job') }))
+  return past && papers && <Lobby past={past} saved={papers} />
 }
 
-function Lobby({ past }: { past: Interview[] }) {
+function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
   const navigate = useNavigate()
   const last = past.at(-1)
   const [chosen, setChosen] = useState<Setup>(() => ({
@@ -46,6 +55,9 @@ function Lobby({ past }: { past: Interview[] }) {
     handsFree: last?.handsFree ?? true,
   }))
   const change = (changes: Partial<Setup>) => setChosen((s) => ({ ...s, ...changes }))
+  // The texts stay here when you switch them off.
+  const [papers, setPapers] = useState(saved)
+  const [used, setUsed] = useState({ resume: !!(last ? last.resume : saved.resume), job: !!(last ? last.job : saved.job) })
   const voices = useVoices()
   // Until you choose a voice, the one of this computer. The interviewer has the name of the voice.
   const setup = { ...chosen, voice: chosen.voice ?? voices.find((v) => v.default)?.name }
@@ -64,7 +76,9 @@ function Lobby({ past }: { past: Interview[] }) {
 
   async function start() {
     const code = screenOf(setup.topic) === 'project' ? JSON.stringify(STARTER) : ''
-    const id = await addInterview({ ...setup, provider, system: interviewer(setup, past), messages: [opening({ ...setup, code })], startedAt: Date.now(), used: 0, code, cost: 0 })
+    const read = (name: keyof Papers) => (used[name] ? withoutContacts(papers[name]) : '')
+    const full = { ...setup, provider, resume: read('resume'), job: read('job') }
+    const id = await addInterview({ ...full, system: interviewer(full, past), messages: [opening({ ...full, code })], startedAt: Date.now(), used: 0, code, cost: 0 })
     navigate(`/interview/${id}`)
   }
 
@@ -84,8 +98,38 @@ function Lobby({ past }: { past: Interview[] }) {
             <Choice label="Level" options={keys(LEVELS)} value={setup.level} onChange={(level) => change({ level })} />
             <Choice label="Length" options={[15, 30, 45, 60, 90]} show={(n) => `${n} min`} value={setup.minutes} onChange={(minutes) => change({ minutes })} />
             <div className="space-y-2">
+              <Row label="Based on">
+                {keys(PAPERS).map((name) => (
+                  <button key={name} aria-pressed={used[name]} onClick={() => setUsed({ ...used, [name]: !used[name] })} className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 transition-colors ${used[name] ? 'border-accent bg-accent font-medium text-canvas' : 'border-line text-muted hover:text-ink'}`}>
+                    {PAPERS[name].name} <span aria-hidden className={`transition-transform ${used[name] ? 'rotate-45' : ''}`}>+</span>
+                  </button>
+                ))}
+              </Row>
+              {keys(PAPERS).map((name) => used[name] && (
+                <motion.div key={name} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="max-w-prose sm:ml-[5.75rem]">
+                  <textarea
+                    aria-label={PAPERS[name].name}
+                    rows={5}
+                    maxLength={12_000}
+                    className="field block w-full resize-y"
+                    placeholder={PAPERS[name].ask}
+                    value={papers[name]}
+                    onChange={(e) => {
+                      setPapers({ ...papers, [name]: e.target.value })
+                      void saveDraft(`interview-${name}`, e.target.value)
+                    }}
+                  />
+                </motion.div>
+              ))}
+              <Hint>
+                {used.resume || used.job
+                  ? `${nameOf(provider)} gets this text${provider === 'gemini' ? ', and without billing Google may use it to improve its products' : ''}. E-mail addresses, phone numbers and links are taken out first. Delete your name and address yourself, because the interview does not need them.`
+                  : 'Optional. With your résumé, they dig into what you built. With a job description, the problems come from that product.'}
+              </Hint>
+            </div>
+            <div className="space-y-2">
               <Choice label="Interviewer" options={providers} show={nameOf} value={provider} onChange={choose} />
-              {provider === 'gemini' && !problem?.setup && <Hint>Without billing it is free up to a limit, and Google may use what you say to improve its products. At busy hours, a simpler model of theirs steps in.</Hint>}
+              {provider === 'gemini' && !problem?.setup && <Hint>Free without billing, but the best model answers only about 20 times a day. After that, and at busy hours, another one steps in. Google may use what you say to improve its products.</Hint>}
             </div>
             <div className="space-y-2">
               <Choice label="Looks on" options={['While I work', 'Only when I answer']} value={setup.watch ? 'While I work' : 'Only when I answer'} onChange={(when) => change({ watch: when === 'While I work' })} />
@@ -117,21 +161,23 @@ const Hint = ({ children }: { children: ReactNode }) => <p className="max-w-pros
 
 type ChoiceProps<T> = { label: string; options: T[]; value: T; show?: (option: T) => string; onChange: (option: T) => void }
 
-function Choice<T extends string | number>({ label, options, value, show = String, onChange }: ChoiceProps<T>) {
-  return (
-    <div role="group" aria-label={label} className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-center">
-      <span className="text-muted">{label}</span>
-      <div className="flex flex-wrap gap-1">
-        {options.map((option) => (
-          <button key={option} aria-pressed={option === value} onClick={() => onChange(option)} className={`relative rounded-full px-3.5 py-1.5 ${option === value ? 'font-medium text-canvas' : 'text-muted hover:text-ink'}`}>
-            {option === value && <motion.span layoutId={label} className="absolute inset-0 rounded-full bg-accent" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-            <span className="relative">{show(option)}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div role="group" aria-label={label} className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-center">
+    <span className="text-muted">{label}</span>
+    <div className="flex flex-wrap gap-1">{children}</div>
+  </div>
+)
+
+const Choice = <T extends string | number>({ label, options, value, show = String, onChange }: ChoiceProps<T>) => (
+  <Row label={label}>
+    {options.map((option) => (
+      <button key={option} aria-pressed={option === value} onClick={() => onChange(option)} className={`relative rounded-full px-3.5 py-1.5 ${option === value ? 'font-medium text-canvas' : 'text-muted hover:text-ink'}`}>
+        {option === value && <motion.span layoutId={label} className="absolute inset-0 rounded-full bg-accent" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+        <span className="relative">{show(option)}</span>
+      </button>
+    ))}
+  </Row>
+)
 
 /** Choose a voice and an accent, and hear whether both directions work. */
 function VoiceCheck({ setup, voices, onChange }: { setup: Setup; voices: SpeechSynthesisVoice[]; onChange: (changes: Partial<Setup>) => void }) {

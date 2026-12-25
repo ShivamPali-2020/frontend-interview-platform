@@ -56,12 +56,12 @@ export function relay(connect: (provider: Provider) => Service, first: Provider)
       const provider = providers.find((p) => p === question.provider) ?? first
       const { name, price } = PROVIDERS[provider]
       await run(provider, async (service) => {
-        const { text, content, end = '', tokens } = await service.ask(question, (text) => send({ text }), leaving.signal)
+        const { text, content, model, end = '', tokens } = await service.ask(question, (text) => send({ text }), leaving.signal)
         if (['refusal', 'content_filter'].includes(end)) throw new NoAnswer(`${name} declined to answer this.`)
         if (!['end_turn', 'stop'].includes(end) || !text) throw new NoAnswer('The answer was cut off.')
         if (question.schema) JSON.parse(text)
         const cost = (['input', 'cacheWrite', 'cacheRead', 'output'] as const).reduce((sum, kind) => sum + tokens[kind] * price[kind], 0) / 1e6
-        return { answer: { text, content, cost } }
+        return { answer: { text, content, cost, model } }
       })
     }
     res.end()

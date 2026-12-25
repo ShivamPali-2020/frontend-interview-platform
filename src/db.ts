@@ -38,6 +38,8 @@ export type Interview = Setup & {
   board?: Drawn[]
   sketch?: string
   report?: Report
+  /** The model that wrote the report. */
+  reporter?: string
   /** Dollars. */
   cost: number
 }
