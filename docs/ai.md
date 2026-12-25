@@ -1,6 +1,6 @@
 # How the AI works
 
-Four things use an AI: the mock interview, the review of your code, the feedback on your answers, and the tutor of a chapter. All of them are optional. The rest of the app never needs one.
+Four things use an AI: the mock interview, the review of your code, the feedback on your answers, and the tutor of a lesson. All of them are optional. The rest of the app never needs one.
 
 ## From a question to an answer
 
@@ -48,6 +48,8 @@ They come from a small model at Cloudflare (`FREE_MODEL` in `server/ai.ts`) and 
 ## The interview
 
 `rounds.ts` describes the five rounds. Each has a list of situations, and every call draws some of them by chance, so no two calls are the same. The instructions contain the round, the level, your last reports and, if you want, your résumé and the job description.
+
+**From a design, you come with its problem.** `/interview?design=<slug>` takes `call` from its brief, the words of a product manager. With `&board=mine`, the board that you drew before is there from the start. The interviewer gets neither the plan nor the checklist nor the solution, so they judge only what you show.
 
 `interview.ts` builds the conversation. The interviewer sees the shared screen as text:
 

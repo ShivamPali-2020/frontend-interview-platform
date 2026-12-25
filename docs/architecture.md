@@ -32,7 +32,7 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 1. `build/cards.ts` is a small Vite plugin. For every `brief.ts` it makes a **card**: title, level, minutes, and little else. `card.ts` of the kind decides what goes on it. All cards together are part of the start page, so they have to stay small. A test checks that.
 2. `src/lib/registry.ts` collects all tracks, kinds and cards. The menu, home, the map, the profile and the page of a track are built from these lists. `src/app/newTrack.test.tsx` proves that a new track appears in all of them.
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
-4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them.
+4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them: after you have solved the exercise or given up, or when you lift the cover of a solved example.
 
 The start page needs about 200 kB (zipped, without fonts). The editor, the whiteboard, the interview and every single exercise load when they are opened.
 
@@ -53,13 +53,20 @@ export default {
 
 ## The tabs of a topic
 
-Every topic has the same tabs in the same order: Watch, Learn, Practice, Advanced practice, Rapid fire. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one.
+Every topic has the same tabs in the same order: Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one.
 
 - **A kind says where its exercises belong**, in `places`. Chapters go to Learn. Problems and apps go to Practice, or to Advanced practice if their level is "Advanced" (`byLevel`).
 - **An exercise can be in several tabs.** A design has its lesson in Learn, the simulator and the app in Practice, and the whiteboard and the interview in Advanced practice. `steps` names them, and the note opens at the first one that is not done.
+- **Solved examples** is for finished designs (`solved`). Its notes lead to `?step=solution`, where a cover lies on the solution (`src/kinds/designs/Solved.tsx`). Nothing counts there, and lifting the cover does not open the solution in "Build".
 - **Rapid fire** shows the interview questions of all exercises in the topic (`src/features/questions/Rapid.tsx`). `round.ts` picks ten: at most four that you missed before, then new ones, then the ones you know.
 - `resources` in `track.ts` are links to good pages elsewhere, for any tab.
 - **An empty tab does not show.** `tabsOf` in `src/lib/sections.ts` puts all of this together.
+
+## The simulators
+
+A simulator is a function and a drawing. `simulate.ts` of a design turns the settings of the knobs into a whole **run**, as plain data, from the first moment to the last. `Stage.tsx` draws the run at the time `t`.
+
+`src/kinds/designs/Simulator.tsx` does the rest: the clock, the slider for the time, the lines of the measurements, the comparison with the setting before, the goals. So a new simulator is no new interface, and its claims can be tested without a browser (`testing.ts`).
 
 ## Saved data
 
@@ -111,7 +118,8 @@ Some of it looks strange until you know the reason:
 `pnpm test` runs the content as well as the code:
 
 - Every solution passes all of its checks, and every starter fails at least one.
-- Every example of every chapter runs, `before/` fails its check, and `after/` passes.
+- Every example of every lesson runs. In a chapter, `before/` fails its check, and `after/` passes.
+- Every simulator runs with each knob at both ends, and draws no `NaN`. Its goals need the help of the reader, and each of them can be reached.
 - The code of every advanced question prints what its answer says, line by line.
 - Slugs, orders, links to the docs and links between exercises fit together.
 - Rules with numbers have their own tests: progress, revision, today's plan, the support reminder, the loop guard, contrast, everything around the interview.

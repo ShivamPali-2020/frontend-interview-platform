@@ -1,6 +1,6 @@
 # Engineering Gym
 
-Practice for frontend interviews: problems, apps, a React course and mock interviews. The owner prepares for senior roles with it and shares it with friends. Practice matters more than platform features, so keep code minimal. It runs for free on Cloudflare, and works without an account.
+Practice for frontend interviews: problems, apps, a React course, system designs and mock interviews. The owner prepares for senior roles with it and shares it with friends. Practice matters more than platform features, so keep code minimal. It runs for free on Cloudflare, and works without an account.
 
 ## Commands
 
@@ -8,7 +8,7 @@ Practice for frontend interviews: problems, apps, a React course and mock interv
 - `pnpm ship` puts it online for everybody. Only the owner decides that, each time.
 - One dev server or preview at a time in this folder: they share a database in `.cloudflare/`.
 - Run every tool through pnpm (`pnpm exec …`). `.npmrc` pins Node 24, because the build reads TypeScript directly.
-- One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*` and `chapters-*`. Everything else, also the server: `--project unit`.
+- One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*`, `chapters-*` and `designs-*`. The app of a design runs with `apps-*`, and its simulator with `--project unit`, like everything else and the server.
 
 ## Where things are
 
@@ -17,7 +17,7 @@ A **track** is a topic, a **kind** is a type of exercise, and every exercise is 
 | Before you work on | Read |
 | --- | --- |
 | folders, saved data, the locked frame, tests | `docs/architecture.md` |
-| exercises, chapters, a new topic | `docs/content.md`, and the skills `add-problem`, `add-chapter`, `add-track` |
+| exercises, chapters, designs, a new topic | `docs/content.md`, and the skills `add-problem`, `add-chapter`, `add-design`, `add-track` |
 | anything you can see | `DESIGN.md`, and the skill `board-design` |
 | interviews, reviews, the tutor | `docs/ai.md` |
 | signing in, sync, partners, the database of the server | `docs/backend.md` |
@@ -29,7 +29,7 @@ These documents are part of the code. If you change how something works, change 
 
 **Exercises**
 - **No spoilers.** The owner solves them, too. Never print, quote or summarise solutions, hidden checks or locked twists in chat unless asked. Commit content separately from app code.
-- **While somebody solves, nothing helps them:** no AI, no suggestions in the editor, no solution. A hidden check that fails says only "Hidden check failed". The solution opens when it is solved or given up, and loads only then.
+- **While somebody solves, nothing helps them:** no AI, no suggestions in the editor, no solution. A hidden check that fails says only "Hidden check failed". The solution opens when it is solved or given up, and loads only then. The one exception is the tab "Solved examples" of the designs: each has a cover, and loads when somebody lifts it.
 - **A review explains why** something could be better. It never rewrites the code.
 - Problems begin with a story, chapters teach first. Every checked behaviour is stated in the brief. Facts come from the official docs, and every claim about behaviour is tried out before it is written down.
 - Never invent progress, episodes, names or numbers.

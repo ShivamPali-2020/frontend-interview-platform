@@ -7,7 +7,7 @@ Every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. As soon as it i
 | `problems` | One file of JavaScript with checks | `starter.js`, `solution.js`, `tests.js`, `scene.tsx` |
 | `apps` | A small React app with several files | `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `chapters` | A lesson, a lab and interview questions | `learn.md`, `before/`, `after/`, `check.js` |
-| `designs` | A big frontend, in five steps | `learn.md`, `simulate.ts` and its test, `Stage.tsx`, `starter/`, `solution/`, `tests.js`, `scene.tsx` |
+| `designs` | A big frontend, in five steps | `learn.md`, `simulate.ts` and `simulate.test.ts`, `Stage.tsx`, `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `playgrounds` | An idea that you can touch | `Page.tsx` and whatever it needs |
 | `videos` | A series on YouTube | nothing |
 
@@ -26,6 +26,7 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 | --- | --- |
 | Watch | `videos` |
 | Learn | `chapters`, `playgrounds`, the lessons of `designs` |
+| Solved examples | the finished board and the finished app of `designs`, each below a cover |
 | Practice | `problems` and `apps` up to "Intermediate", the simulators and apps of `designs` |
 | Advanced practice | `problems` and `apps` with the level "Advanced", the whiteboard and the interview of `designs` |
 | Rapid fire | the `questions` of all chapters and designs, and `questions.md` |
@@ -169,6 +170,78 @@ One or two sentences: what it is, and why it is worth ten minutes.
 - `questions` are asked in the drill, too. `a` is a strong answer that takes 20 to 40 seconds to say. No question may appear twice in the app.
 - `docs` are paths from `src/features/docs/docs.ts`, and `practice` are slugs of problems and apps that use the idea.
 - `part` and `order` decide the place in the course. The parts themselves stand in `track.ts`.
+
+## A design
+
+A design is one big frontend. Somebody calls with a problem, and the reader finds the answer in five steps:
+
+| Step | Made of |
+| --- | --- |
+| Learn | `learn.md`, and `plan` in the brief, a picture of the whole design |
+| Simulate | `simulate.ts` and `Stage.tsx` |
+| Build | `starter/`, `solution/`, `tests.js`, and `build` in the brief. It is an app like any other |
+| Draw | `drawing` in the brief, and `plan` once more, as "A strong board" |
+| Interview | `questions` and `call` in the brief |
+
+Without `build` there are four steps. Only the introduction does that (`design-interview`).
+
+**`learn.md` follows an interview.** The introduction explains the seven stops, and all other designs have the same headings. A test compares them:
+
+````md
+# The title, which tells a story
+One or two paragraphs: what is hard about it.
+
+## The call
+## Ask: …                  (a table: You ask | They say | So)
+## Count: …                (every number is calculated in front of the reader)
+## Draw: …                 (with [picture] on a line of its own)
+## Follow: …               (one click through all boxes)
+## Dig: …                  (one or more, the hard parts)
+## Break: …
+## Close: …                (a table: Decision | It costs | I would change it if)
+## Words to know
+## Say it in one minute
+````
+
+- 1,600 to 2,000 words, and one to three examples that run, as in a chapter. They have no top-level `await`, and they show something at once.
+- A decision is never "best practice". The text says what it costs, and when another one would be better.
+- Real numbers have a source, and invented ones say that they are invented.
+
+**`plan`** is plain data: boxes and arrows on 640 by 344. A box is 58 high, so rows at 24, 154 and 284 leave room for the words on the arrows. Its words must answer every question of the checklist in `drawing`. A test compares them, and `words` is the pattern for it.
+
+**The simulator** is a small model that works out a whole run at once. Then one can move through its time, compare two settings, and test it like any other function:
+
+```ts
+import { simulation, type StageProps } from '@/kinds/designs/simulation'
+
+const it = simulation({
+  knobs: {
+    pause: { label: 'Waits after a letter', value: 0, from: 0, to: 600, step: 50, show: (ms) => `${ms} ms` },
+    way: { label: 'New messages', value: 'ask', options: { ask: 'Ask again', line: 'An open line' } },
+    cache: { label: 'Keeps old answers', value: false },
+  },
+  run: (settings) => ({ end: 9000, requests: [ /* … */ ] }),
+  pace: 1000,                                  // so much of its time is one second of yours
+  clock: (t) => `${(t / 1000).toFixed(1)} s`,
+  meters: [{ label: 'Requests', at: (run, t) => 0, limit: { over: 20, what: 'The server gives up.' } }],
+  goals: {
+    calm: { task: 'What to reach, but not how.', why: 'What one can learn from it.', reached: (run, t, settings) => false },
+  },
+  moments: (run) => [{ at: 1200, name: 'the first answer' }],
+  model: 'What the model assumes, what is invented, and what it leaves out.',
+})
+export default it
+export type Props = StageProps<typeof it>
+```
+
+- The same settings always give the same run. For chance there is `luck(seed)`.
+- **Three goals.** Nobody has one at the start, and each can be reached. `simulate.test.ts` proves it with `proves(it, { calm: { pause: 200 } })`, and also checks what the lesson says about the model.
+- **No setting may be the best for everything.** If "all knobs to the right" wins, there is nothing to decide.
+- `Stage.tsx` draws one moment on 600 by 400, with the parts from `src/design/stage.tsx`. It has no state, and gets `run`, `t` and `settings`.
+
+**`call`** is the problem for the mock interview, as a product manager would tell it. It goes to the AI, so it says neither what is hard nor what the answer is.
+
+**Solved examples.** The page behind `?step=solution` shows the finished board, the running solution and the explanations of `build`. It takes everything from the brief, so there is nothing to write for it. It is the only place where a solution is open before somebody has solved the exercise, and it has a cover that says so.
 
 ## An advanced question
 

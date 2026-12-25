@@ -47,11 +47,12 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Pills` | One choice out of a few. The dark part glides to it |
 | `workspace` | A page that fills the window with one or more sheets. Put `data-full` on it, and the footer hides |
 | `Diagram` | Boxes and arrows that you can drag. Requests travel along the lines |
+| `Phone`, `Place`, `Road`, `Packet`, `Gauge`, `Words` | The parts of a simulator, on a stage of 600 by 400 (`stage.tsx`). They are drawn anew at every moment, so they take a time and not an animation |
 | `Drawn`, `Arrow`, `Tick`, `Cross`, `Tally` | Lines that a pen draws |
 | `Pointer` | The cursor of somebody, with a name |
 | `Stamp` | "Solved". Once, for something you earned |
 | `.marker` | A text marker behind one or two key words |
-| `btn`, `btn-primary`, `field` | Buttons and fields. One primary button in each place |
+| `btn`, `btn-primary`, `field`, `slider` | Buttons and fields. One primary button in each place |
 
 ## Motion
 

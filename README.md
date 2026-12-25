@@ -9,7 +9,7 @@ Practise for frontend interviews the way engineers work: understand the idea, so
 - **Problems.** One file of JavaScript and a real situation. A shopper types one word, and the search service receives eleven requests. When your first version works, the requirements change.
 - **Apps.** Small React apps with several files, as in a machine coding round. The app runs while you type.
 - **Chapters.** A React course, told as the story of one product. Every chapter explains the idea first, with examples that run. Then comes a problem, and then the interview questions.
-- **Designs.** Big frontends, one at a time: learn the ideas, break a model of it, build the hard part, draw it, and defend it.
+- **Designs.** Ten big frontends, from a search box to a live match: learn the ideas, break a model of it, build the hard part, draw it, and defend it. Finished ones lie next to them, below a cover.
 - **Questions.** Answer first, then turn the note over. The hardest ones come with code, and you can run it to see who was right. **Rapid fire** is ten of them in five minutes.
 - **Mock interviews.** An interviewer who talks with you, shares an editor and a whiteboard, asks what your last answer left open, and writes a report.
 - **A map** of everything, with your own sticky notes, and two video series and the official React docs next to it.
@@ -17,7 +17,7 @@ Practise for frontend interviews the way engineers work: understand the idea, so
 
 It works without an account. Then your progress stays in your browser, and the profile has a button to export it. If you sign in, it is on all your devices. [What the site knows about you](src/features/account/Privacy.tsx) is a page of its own.
 
-Every topic has the same tabs, from easy to hard: Watch, Learn, Practice, Advanced practice, Rapid fire. JavaScript, React and system design are there. More will follow.
+Every topic has the same tabs: Watch, Learn, Solved examples, Practice, Advanced practice, Rapid fire. A topic shows those that it has something for. JavaScript, React and system design are there. More will follow.
 
 ## Start
 
@@ -61,12 +61,12 @@ Interviews, code reviews, feedback and the tutor need one. Everything else works
 
 Every exercise is a folder. Put it in the right place, and the menu, the start page, the map and the profile show it.
 
-- [Writing exercises](docs/content.md): problems, apps, chapters, and whole new topics
+- [Writing exercises](docs/content.md): problems, apps, chapters, designs, and whole new topics
 - [How it is built](docs/architecture.md): folders, saved data, and the locked frame that runs your code
 - [The server](docs/backend.md): signing in, progress on every device, and partners
 - [The design](DESIGN.md): colours, sticky notes and motion
 
-With [Claude Code](https://claude.com/claude-code), the skills in `.claude/skills/` know these rules: ask for a new problem, a new chapter or a new topic.
+With [Claude Code](https://claude.com/claude-code), the skills in `.claude/skills/` know these rules: ask for a new problem, chapter, design or topic.
 
 ## Good to know
 
