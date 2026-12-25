@@ -3,7 +3,9 @@ import { Component, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { Logo } from '@/design/board'
 import { turnCalm, turnTheme, useCalm, useTheme } from '@/design/look'
+import { Avatar } from '@/features/account/Avatar'
 import { Reminder, SupportButton } from '@/features/support/SupportNote'
+import { useAccount } from '@/lib/account'
 import { tracks } from '@/lib/registry'
 
 const PLACES = [
@@ -30,6 +32,7 @@ export const Shell = ({ children }: { children: ReactNode }) => (
 function Header() {
   const theme = useTheme()
   const calm = useCalm()
+  const { person, logins } = useAccount()
   const round = 'grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-raised aria-pressed:bg-raised aria-pressed:text-accent'
   return (
     <header className="bar sticky top-0 z-30 h-(--header) px-3 pt-3 sm:px-5">
@@ -54,7 +57,8 @@ function Header() {
         <button className={round} onClick={turnTheme} title={theme === 'day' ? 'Night' : 'Day'} aria-label={theme === 'day' ? 'Switch to night' : 'Switch to day'}>
           <Icon d={theme === 'day' ? 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z' : 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'} />
         </button>
-        <Link to="/profile" className={round} title="Your progress" aria-label="Your progress"><Icon d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></Link>
+        <Link to="/profile" className={round} title="Your progress" aria-label="Your progress">{person ? <Avatar person={person} className="size-7 text-sm" /> : <Icon d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />}</Link>
+        {!person && logins.length > 0 && <Link to="/profile" className="btn max-sm:hidden">Sign in</Link>}
         <button popoverTarget="menu" className={`${round} ${MENU.button}`} aria-label="Menu"><Icon d="M4 7h16M4 12h16M4 17h16" /></button>
       </div>
       <nav id="menu" popover="auto" aria-label="All pages" className="sheet inset-auto top-20 right-3 m-0 w-60 p-2 text-ink shadow-2xl sm:right-5" onClick={(e) => e.currentTarget.hidePopover()}>
@@ -89,7 +93,7 @@ const Footer = () => (
   <footer className="mx-auto max-w-6xl px-5">
     <div className="flex flex-wrap items-center justify-between gap-4 border-t-[1.5px] border-dashed border-edge py-7">
       <p>Made with hard work & love by <a href="https://www.linkedin.com/in/shivam-pali/" target="_blank" rel="noreferrer" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Shivam Pali</a> ❤️</p>
-      <SupportButton />
+      <div className="flex gap-6"><Link to="/privacy" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Privacy</Link><SupportButton /></div>
     </div>
   </footer>
 )

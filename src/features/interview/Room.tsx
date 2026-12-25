@@ -348,10 +348,45 @@ function Transcript({ name, said, writing, waiting }: { name: string; said: Said
   )
 }
 
+/** What you drew, wrote and said. */
+function Record({ interview: { topic, messages, board = [], code } }: { interview: Interview }) {
+  return (
+    <section>
+      {board.length > 0 && (
+        <>
+          <Heading>Your whiteboard</Heading>
+          <div className="sheet mb-8 overflow-hidden">
+            <Suspense fallback={<p className="p-5 text-sm text-muted">Opening the whiteboard…</p>}><Picture elements={board} /></Suspense>
+          </div>
+        </>
+      )}
+      {Object.entries(screenOf(topic) === 'project' ? (JSON.parse(code) as Files) : { 'Your editor': code }).map(([name, text]) => text.trim() && <Fold key={name} title={name}><CodeBlock code={text} /></Fold>)}
+      <Fold title="Transcript">
+        <div className="space-y-4">
+          {turns(messages).map(({ who, text, shown, nods }, i) => (
+            <div key={i} className="max-w-prose">
+              <p className="text-sm text-faint">{nods ? 'Interviewer nods' : who === 'You' && !text ? 'You worked' : who}</p>
+              <p className={`whitespace-pre-wrap ${who === 'You' ? 'text-muted' : ''}`}>{text}</p>
+              {shown.map(([name, content]) => (
+                <details key={name} className="mt-1 text-sm">
+                  <summary className="cursor-pointer text-faint hover:text-accent">{name === 'board' ? 'the whiteboard, as text' : (PLACES[name] ?? name)}</summary>
+                  <div className="mt-2"><Code>{content}</Code></div>
+                </details>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Fold>
+    </section>
+  )
+}
+
 function ReportPage({ interview }: { interview: Interview }) {
-  const { id, provider, topic, level, startedAt, used, report, reporter = '', messages, cost, board = [], code } = interview
+  const { id, provider, topic, level, startedAt, used, report, reporter = '', messages, cost } = interview
   const navigate = useNavigate()
   const ai = useAsk()
+  // On your other devices, there is only the report.
+  const here = messages.length > 0
 
   async function write() {
     const answer = await ai.run(reportQuestion(interview))
@@ -373,7 +408,7 @@ function ReportPage({ interview }: { interview: Interview }) {
           <h1 aria-label={report.verdict} className={`mt-6 mb-10 w-fit ${/pass/i.test(report.verdict) ? 'text-pass' : 'text-fail'}`}><Stamp scraps={/pass/i.test(report.verdict)}>{report.verdict}</Stamp></h1>
         ) : <h1 className="title mt-2 text-5xl">Your report</h1>}
         {report && <p className="mt-4 max-w-prose text-lg leading-relaxed"><Rich text={report.summary} /></p>}
-        {report && PROVIDERS.gemini.backups.includes(reporter) && !ai.busy && !ai.error && (
+        {here && report && PROVIDERS.gemini.backups.includes(reporter) && !ai.busy && !ai.error && (
           <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
             Another model wrote this, because the best one was busy or used up for today. It can be less exact, or too kind.
             <button className="btn" onClick={write}>Write it again</button>
@@ -383,33 +418,7 @@ function ReportPage({ interview }: { interview: Interview }) {
         {ai.error && <div className="mt-5"><Problem error={ai.error} onRetry={write} /></div>}
       </header>
       {report && <Findings report={report} />}
-      <section>
-        {board.length > 0 && (
-          <>
-            <Heading>Your whiteboard</Heading>
-            <div className="sheet mb-8 overflow-hidden">
-              <Suspense fallback={<p className="p-5 text-sm text-muted">Opening the whiteboard…</p>}><Picture elements={board} /></Suspense>
-            </div>
-          </>
-        )}
-        {Object.entries(screenOf(topic) === 'project' ? (JSON.parse(code) as Files) : { 'Your editor': code }).map(([name, text]) => text.trim() && <Fold key={name} title={name}><CodeBlock code={text} /></Fold>)}
-        <Fold title="Transcript">
-          <div className="space-y-4">
-            {turns(messages).map(({ who, text, shown, nods }, i) => (
-              <div key={i} className="max-w-prose">
-                <p className="text-sm text-faint">{nods ? 'Interviewer nods' : who === 'You' && !text ? 'You worked' : who}</p>
-                <p className={`whitespace-pre-wrap ${who === 'You' ? 'text-muted' : ''}`}>{text}</p>
-                {shown.map(([name, content]) => (
-                  <details key={name} className="mt-1 text-sm">
-                    <summary className="cursor-pointer text-faint hover:text-accent">{name === 'board' ? 'the whiteboard, as text' : (PLACES[name] ?? name)}</summary>
-                    <div className="mt-2"><Code>{content}</Code></div>
-                  </details>
-                ))}
-              </div>
-            ))}
-          </div>
-        </Fold>
-      </section>
+      {here ? <Record interview={interview} /> : <p className="text-muted">What you said, wrote and drew is only in the browser where you had this interview.</p>}
       <footer className="flex flex-wrap items-center gap-3 border-t-[1.5px] border-dashed border-edge pt-6 text-sm">
         <p className="mr-auto text-muted">{new Date(startedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, {Math.max(1, Math.round(used / 60_000))} min, {price(cost)}{provider === 'gemini' && ', or nothing without billing'}</p>
         <button className="btn" onClick={remove}>Delete</button>

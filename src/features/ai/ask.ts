@@ -1,52 +1,46 @@
 import { useEffect, useRef, useState } from 'react'
-import { providers, type Line, type Provider, type Question } from './config'
+import { account, refresh } from '@/lib/account'
+import type { Me } from '@/lib/api'
+import { AiError, nameOf, providers, TASKS, type Provider, type Question, type Service } from './config'
 
-/** `setup` names the service whose key is missing or wrong. `any` means that you did not choose it, so another one would do. */
-export class AiError extends Error {
-  constructor(message: string, readonly setup?: Provider, readonly any = false) {
-    super(message)
-  }
-}
-
-/** Sends something to the relay in the dev server, and reads the lines that come back. */
-async function post(path: string, body: Partial<Question>, onLine: (line: Line) => void, signal?: AbortSignal) {
-  const response = await fetch(`/api/ai${path}`, { method: 'POST', body: JSON.stringify(body), signal })
-  if (!response.ok) throw new AiError(await response.text())
-  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let rest = ''
-  for (let part = await reader.read(); !part.done; part = await reader.read()) {
-    const lines = (rest + part.value).split('\n')
-    rest = lines.pop()!
-    for (const line of lines) onLine(JSON.parse(line) as Line)
-  }
-}
-
-const errorOf = ({ error, setup, provider }: Line, any?: boolean) => new AiError(error!, setup ? provider : undefined, any)
+/** The libraries of the services. They are large, so they wait until somebody asks. */
+const load = () => import('./services')
 
 export type Connection = 'ready' | AiError
-/** Finds out for every service whether it can be reached with its key. */
+/** Whether a service accepts your key. It costs nothing. */
+export const connection = async (provider: Provider): Promise<Connection> => (await load()).check(provider).then(() => 'ready' as const, (error: AiError) => error)
+/** The same for all of them, one after the other as they answer. */
 export async function check(onResult: (provider: Provider, connection: Connection) => void) {
+  const { services } = await refresh()
+  await Promise.all(providers.map(async (provider) => {
+    onResult(provider, services.includes(provider) ? await connection(provider) : new AiError(`${nameOf(provider)} is not connected yet.`, provider))
+  }))
+}
+
+/** Who answers: the service that was chosen, or the first one that you have connected. For short questions, this site pays a few answers a day. */
+export const serviceFor = ({ provider, task }: Pick<Question, 'provider' | 'task'>, { person, services, free }: Me): Service | undefined =>
+  provider ?? providers.find((p) => services.includes(p)) ?? (person && free && TASKS[task].free ? 'free' : undefined)
+
+/** Sends one question. `onText` receives everything written so far. */
+export async function ask(question: Question, onText?: (text: string) => void, signal = new AbortController().signal) {
+  // The second time, it looks again, because you may have connected something meanwhile.
+  const service = serviceFor(question, await account()) ?? serviceFor(question, await refresh())
+  if (!service) {
+    const { person, free } = await account()
+    throw new AiError(person && free === 0 && TASKS[question.task].free ? 'Your free answers for today are used up.' : 'No AI is connected yet.', providers[0], true)
+  }
+  const { answer } = await load()
+  let text = ''
   try {
-    await post('/status', {}, (line) => onResult(line.provider!, line.ready ? 'ready' : errorOf(line)))
+    return await answer(service, question, (more) => onText?.((text += more)), signal)
   } catch (error) {
-    for (const provider of providers) onResult(provider, error as AiError)
+    throw error instanceof AiError && error.setup && !question.provider ? new AiError(error.message, error.setup, true) : error
+  } finally {
+    if (service === 'free') void refresh()
   }
 }
 
-/** Sends one question. `onText` receives everything written so far. */
-export async function ask(question: Question, onText?: (text: string) => void, signal?: AbortSignal) {
-  let text = ''
-  let last: Line = {}
-  await post('', question, (line) => {
-    last = line
-    if (line.text) onText?.((text += line.text))
-  }, signal)
-  if (last.error) throw errorOf(last, !question.provider)
-  if (!last.answer) throw new AiError('The answer was cut off.')
-  return last.answer
-}
-
-/** One question at a time, with its state. Leaving the page stops the answer. */
+/** One question at a time, with its state. Leaving the page stops the answer, and with it the cost. */
 export function useAsk() {
   const [state, setState] = useState<{ text: string; busy: boolean; error?: AiError }>({ text: '', busy: false })
   const running = useRef<AbortController>(undefined)

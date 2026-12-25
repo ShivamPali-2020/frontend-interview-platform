@@ -1,17 +1,31 @@
-import { useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState, type ChangeEvent } from 'react'
+import { Link, useLocation } from 'react-router'
 import { Frame, Tally, Tick } from '@/design/board'
-import { exportData, importData, startOfDay, streak } from '@/lib/db'
+import { Account, DeleteAccount } from '@/features/account/Account'
+import type { Provider } from '@/features/ai/config'
+import { Services } from '@/features/ai/Connect'
+import { Partners } from '@/features/partners/Partners'
+import { atHome, refresh, useAccount } from '@/lib/account'
+import { exportData, getInterviews, importData, startOfDay, streak } from '@/lib/db'
 import { kinds, tracks } from '@/lib/registry'
 import { counts } from '@/lib/sections'
+import { timesOf } from '@/lib/summary'
 import { useProgress, type Row } from '@/lib/useProgress'
 
 /** What you have done. Everything here comes from your own runs and chapters. */
 export default function Profile() {
   const progress = useProgress()
+  const { hash, search } = useLocation()
+  const ready = !!progress
+  // What your partners did since the page was loaded.
+  useEffect(() => void refresh(), [])
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [ready, hash])
   if (!progress) return null
   const { rows, attempts, lessons } = progress
-  const times = [...attempts.map((a) => a.at), ...lessons.flatMap((l) => l.doneAt ?? [])]
+  const times = timesOf(attempts, lessons)
   const days = streak(times)
   const due = rows.filter((row) => row.due)
   const { weak, strong } = conceptsOf(rows, attempts)
@@ -23,6 +37,9 @@ export default function Profile() {
         {days > 0 && <Tally count={days} />}
         <p className="hand text-2xl text-accent">{days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'The next run starts a new streak'}</p>
       </div>
+
+      {new URLSearchParams(search).has('error') && <p role="alert" className="mt-6 text-fail">The sign-in did not work. Please try it once more.</p>}
+      <Account />
 
       <div className="mt-14 grid gap-x-8 gap-y-14 lg:grid-cols-2">
         <Frame name="Last 12 weeks"><Weeks times={times} /></Frame>
@@ -52,8 +69,12 @@ export default function Profile() {
             </div>
           ) : <p className="text-muted">After your first solved problems, you see here what you are good at.</p>}
         </Frame>
+        <Partners rows={rows} />
+        <Interviews />
+        <YourAi />
       </div>
       <Backup />
+      <DeleteAccount />
     </div>
   )
 }
@@ -87,6 +108,39 @@ const Meter = ({ label, done, total }: { label: string; done: number; total: num
   </div>
 )
 
+function Interviews() {
+  const done = useLiveQuery(getInterviews)?.filter((interview) => interview.report).toReversed() ?? []
+  return (
+    <Frame name="Interviews" className="self-start">
+      {done.length ? (
+        <ul className="space-y-2">
+          {done.slice(0, 6).map(({ id, topic, level, startedAt, report }) => (
+            <li key={id} className="flex flex-wrap items-baseline gap-x-3">
+              <Link to={`/interview/${id}`} className="font-semibold underline decoration-2 underline-offset-4 hover:text-accent">{topic}, {level.toLowerCase()} level</Link>
+              <span className="mr-auto text-sm text-muted">{new Date(startedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
+              <span className={`hand text-xl ${/pass/i.test(report!.verdict) ? 'text-pass' : 'text-fail'}`}>{report!.verdict}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-muted">After your first <Link to="/interview" className="font-semibold underline hover:text-accent">mock interview</Link>, the report is here.</p>}
+    </Frame>
+  )
+}
+
+function YourAi() {
+  const { person, free } = useAccount()
+  const [open, setOpen] = useState<Provider>()
+  if (!person && !atHome) return null
+  return (
+    <Frame name="Your AI" id="ai">
+      <p className="mb-4 text-sm text-muted">
+        It interviews you, reviews your code and answers questions about a chapter. {free !== undefined && person && `Without one of your own, you have ${free} short answers left today.`}
+      </p>
+      <Services open={open} onOpen={setOpen} />
+    </Frame>
+  )
+}
+
 const WEEKS = 12
 
 /** One square for each day. The darker it is, the more you did. */
@@ -117,6 +171,7 @@ function Weeks({ times }: { times: number[] }) {
 }
 
 function Backup() {
+  const { person } = useAccount()
   const [message, setMessage] = useState('')
 
   async function download() {
@@ -144,7 +199,7 @@ function Backup() {
 
   return (
     <section className="sheet mt-16 flex flex-wrap items-center gap-3 p-5 text-sm">
-      <p className="mr-auto max-w-prose text-muted">Your progress lives in this browser. Keep a copy, for example once a week.</p>
+      <p className="mr-auto max-w-prose text-muted">{person ? 'A backup is a file with everything in this browser, also the conversations of your interviews.' : 'Your progress lives in this browser. Keep a copy, for example once a week.'}</p>
       <button className="btn" onClick={download}>Export</button>
       <label className="btn cursor-pointer focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-accent hover:bg-ink hover:text-canvas">
         Import

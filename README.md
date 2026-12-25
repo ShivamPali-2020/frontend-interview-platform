@@ -12,7 +12,9 @@ Practise for frontend interviews the way engineers work: understand the idea, so
 - **Mock interviews.** An interviewer who talks with you, shares an editor and a whiteboard, asks what your last answer left open, and writes a report.
 - **A map** of everything, with your own sticky notes, and two video series and the official React docs next to it.
 
-It works without an account. Your progress stays in your browser, and the profile has a button to export it.
+- **Partners.** Invite a friend. You see each other's days and solved problems, send challenges, and compare your code after both of you have solved it.
+
+It works without an account. Then your progress stays in your browser, and the profile has a button to export it. If you sign in, it is on all your devices. [What the site knows about you](src/features/account/Privacy.tsx) is a page of its own.
 
 ## Start
 
@@ -30,20 +32,27 @@ Then open http://localhost:5173 in Chrome. Other browsers should work too, but t
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Starts the app on port 5173 |
-| `pnpm test` | Runs every solution, every starter and every example |
-| `pnpm build` | Checks the types and builds the site into `dist/` |
+| `pnpm test` | Runs every solution, every starter, every example and the server |
+| `pnpm build` | Checks the types and builds the site |
+| `pnpm preview` | Builds the site and starts it as it will be online |
+| `pnpm ship` | Tests, builds and [puts it online](docs/deploy.md), for free |
 
 ## Connect an AI
 
 Interviews, code reviews, feedback and the tutor need one. Everything else works without it. One of these is enough:
 
-| Service | Cost | How |
-| --- | --- | --- |
-| Gemini | Free for some requests a day | [Create a key](https://aistudio.google.com/apikey), and put `GEMINI_API_KEY=…` into `.env.local` |
-| Claude | Needs credit | `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart` |
-| OpenAI | Needs credit | [Create a key](https://platform.openai.com/api-keys), and put `OPENAI_API_KEY=…` into `.env.local` |
+| Service | Cost |
+| --- | --- |
+| [Gemini](https://aistudio.google.com/apikey) | Free for some requests a day |
+| [OpenRouter](https://openrouter.ai/settings/keys) | Has free models, up to 50 requests a day |
+| [Groq](https://console.groq.com/keys) | Free up to a limit. It cannot see drawings |
+| [Claude](https://platform.claude.com/keys/api-keys), [OpenAI](https://platform.openai.com/api-keys), [Grok](https://console.x.ai) | Need credit |
 
-Git ignores `.env.local`, and the browser never sees a key. [How the AI works](docs/ai.md) says what is sent, and what an answer costs.
+**On your own computer**, put the key into the file `.env.local`. The profile shows the right line for each service, such as `GEMINI_API_KEY=…`. Git ignores this file. For Claude, there is a way without a key: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`
+
+**On a website with a login**, everybody connects their own on the profile. Keys are encrypted, and no page ever shows one again. For reviews, feedback and the tutor there are also a few free answers a day.
+
+[How the AI works](docs/ai.md) says what is sent, and what an answer costs.
 
 ## Add something of your own
 
@@ -51,6 +60,7 @@ Every exercise is a folder. Put it in the right place, and the menu, the start p
 
 - [Writing exercises](docs/content.md): problems, apps, chapters, and whole new topics
 - [How it is built](docs/architecture.md): folders, saved data, and the locked frame that runs your code
+- [The server](docs/backend.md): signing in, progress on every device, and partners
 - [The design](DESIGN.md): colours, sticky notes and motion
 
 With [Claude Code](https://claude.com/claude-code), the skills in `.claude/skills/` know these rules: ask for a new problem, a new chapter or a new topic.

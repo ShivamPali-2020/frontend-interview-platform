@@ -5,12 +5,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Interview } from '@/lib/db'
 import { parseAnswer } from '@/lib/teaching'
 import { ask, check, type Connection } from './ask'
-import type { Message, Provider, Question } from './config'
+import { PROVIDERS, providers, type Message, type Provider, type Question } from './config'
 import { below, given, material, news, nextLook, opening, reportQuestion, reportSchema, speech, spoken, takenBack, turns, withTurn, type Report } from '@/features/interview/interview'
 import { interviewer, interviewerName, LEVELS, ROUNDS, screenOf, STARTER, withoutContacts, type Setup } from '@/features/interview/rounds'
-import { connect, relay } from './server.ts'
-import { replayable } from './services.ts'
+import { refresh } from '@/lib/account'
+import type { Me } from '@/lib/api'
+import { relay } from '../../../build/ai.ts'
+import { replayable } from './services'
 import { completeSentences, patience, writeDown } from './voice'
+
+vi.hoisted(() => Object.assign(globalThis, { location: { hostname: 'localhost' }, localStorage: { getItem: () => null, setItem: () => {} } }))
 
 const servers: Server[] = []
 const listen = (handler: RequestListener) =>
@@ -27,14 +31,28 @@ afterEach(() => {
 type Reply = Parameters<RequestListener>[1]
 type Keys = Partial<Record<Provider, string>>
 
-/** The app and the relay, with a pretend service behind them. The SDKs are the real ones. `req.url` starts with the host that they wanted. */
-async function open(service: RequestListener, { origin, keys = { claude: 'test', gemini: 'test', openai: 'test' } }: { origin?: string; keys?: Keys } = {}) {
+/** The app, the relay of the dev server and a pretend service. The libraries are the real ones. `req.url` starts with the host that they wanted. */
+async function open(service: RequestListener, { origin, keys = { claude: 'test' }, me }: { origin?: string; keys?: Keys; me?: Partial<Me> } = {}) {
   vi.unstubAllGlobals()
   const outside = await listen(service)
-  const app = await listen(relay((provider) => connect(provider, keys[provider]), 'claude'))
+  const local = relay((provider) => keys[provider])
+  const app = await listen((req, res) => {
+    req.url = req.url!.replace('/api/ai', '')
+    // The server of the website answers when there is no key at home.
+    const next = () => void res.writeHead(412, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { message: 'There is no key yet.', gym: 412 } }))
+    void local(req as never, res, next)
+  })
   const real = fetch
-  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
-    url.startsWith('/api/ai') ? real(app + (url.slice('/api/ai'.length) || '/'), { ...init, headers: { origin: origin ?? app } }) : real(url.replace('https:/', outside), init))
+  vi.stubGlobal('location', { hostname: 'localhost', origin: app })
+  vi.stubGlobal('fetch', (address: string, init: RequestInit = {}) => {
+    if (address === '/api/me') return Promise.resolve(Response.json({ logins: [], services: [], partners: [], challenges: [], ...me }))
+    const url = new URL(address, app)
+    if (url.origin !== app) return real(address.replace('https:/', outside), init)
+    const headers = new Headers(init.headers)
+    headers.set('origin', origin ?? app)
+    return real(url, { ...init, headers })
+  })
+  await refresh()
 }
 
 const events = (res: Reply) => {
@@ -125,9 +143,13 @@ describe('Claude', () => {
 })
 
 describe.each([
-  { provider: 'gemini', name: 'Gemini', url: '/generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-helium', role: 'system', cost: 0.00975 },
-  { provider: 'openai', name: 'OpenAI', url: '/api.openai.com/v1/chat/completions', model: 'gpt-6.2-sol', role: 'developer', cost: 0.013 },
-] as const)('$name', ({ provider, name, url, model, role, cost }) => {
+  { provider: 'gemini', name: 'Gemini', url: '/generativelanguage.googleapis.com/v1beta/openai/chat/completions', role: 'system', cost: 0.00975 },
+  { provider: 'openrouter', name: 'OpenRouter', url: '/openrouter.ai/api/v1/chat/completions', role: 'system', cost: 0 },
+  { provider: 'openai', name: 'OpenAI', url: '/api.openai.com/v1/chat/completions', role: 'developer', cost: 0.013 },
+  { provider: 'grok', name: 'Grok', url: '/api.grok.com/v1/chat/completions', role: 'system', cost: 0.014 },
+] as const)('$name', ({ provider, name, url, role, cost }) => {
+  const { model } = PROVIDERS[provider]
+  const start = (service: RequestListener) => open(service, { keys: { [provider]: 'test' } })
   // 1,000 new tokens, 2,000 written to the cache, 10,000 read from it, and 500 of output, 200 of them thinking.
   const usage = { prompt_tokens: 13_000, completion_tokens: 300, total_tokens: 13_500, prompt_tokens_details: { cached_tokens: 10_000, cache_write_tokens: 2000 } }
 
@@ -140,9 +162,8 @@ describe.each([
   }
 
   test('gets the conversation as text, and answers while it writes', async () => {
-    vi.stubEnv('OPENAI_ORG_ID', 'org-1')
     let sent: { url?: string; headers: Record<string, unknown>; body: unknown } | undefined
-    await open(async (req, res) => {
+    await start(async (req, res) => {
       sent = { url: req.url, headers: req.headers, body: await json(req) }
       write(res, [{ content: 'Hello' }, { content: ' there.' }])
     })
@@ -154,7 +175,8 @@ describe.each([
     expect(answer.cost).toBeCloseTo(cost, 8)
     expect(sent!.url).toBe(url)
     expect(sent!.headers).toMatchObject({ authorization: 'Bearer test' })
-    expect(sent!.headers['openai-organization']).toBe(provider === 'openai' ? 'org-1' : undefined)
+    // The relay passes on only what the service needs.
+    expect(Object.keys(sent!.headers).filter((name) => /cookie|origin|referer|^x-/.test(name))).toEqual([])
     expect(sent!.body).toEqual({
       model,
       messages: [
@@ -171,7 +193,7 @@ describe.each([
 
   test('sees a drawing by hand', async () => {
     let sent: { messages: unknown[] } | undefined
-    await open(async (req, res) => {
+    await start(async (req, res) => {
       sent = (await json(req)) as typeof sent
       write(res, [{ content: 'I see.' }])
     })
@@ -187,15 +209,17 @@ describe.each([
   })
 
   test('writes the report in the shape of the schema', async () => {
-    let format: unknown
-    await open(async (req, res) => {
-      format = ((await json(req)) as { response_format: unknown }).response_format
+    let sent: { response_format: unknown; provider?: unknown } | undefined
+    await start(async (req, res) => {
+      sent = (await json(req)) as typeof sent
       write(res, [{ content: '{"verdict":' }, { content: '"Pass"}' }])
     })
     const report: Question = { ...question, provider, task: 'report', schema: reportSchema }
     expect(JSON.parse((await ask(report)).text)).toEqual({ verdict: 'Pass' })
-    expect(format).toEqual({ type: 'json_schema', json_schema: { name: 'report', strict: true, schema: reportSchema } })
-    await open((_, res) => write(res, [{ content: '{"verdict":' }]))
+    expect(sent!.response_format).toEqual({ type: 'json_schema', json_schema: { name: 'report', strict: true, schema: reportSchema } })
+    // Not every free model can follow a schema.
+    expect(sent!.provider).toEqual(provider === 'openrouter' ? { require_parameters: true } : undefined)
+    await start((_, res) => write(res, [{ content: '{"verdict":' }]))
     await expect(ask(report)).rejects.toThrow(`No answer from ${name}: `)
   })
 
@@ -208,19 +232,77 @@ describe.each([
       [[], 'stop', 'The answer was cut off.'],
     ]
     for (const [deltas, reason, message] of outcomes) {
-      await open((_, res) => write(res, deltas, reason))
+      await start((_, res) => write(res, deltas, reason))
       await expect(ask({ ...question, provider })).rejects.toThrow(message)
     }
-    await open((_, res) => {
+    await start((_, res) => {
       events(res)({ choices: [{ index: 0, delta: { content: 'Half' }, finish_reason: null }] })
       setTimeout(() => res.destroy(), 20)
     })
     await expect(ask({ ...question, provider })).rejects.toThrow(`No answer from ${name}: `)
-    await open((_, res) => {
+    await start((_, res) => {
       events(res)({ error: { message: 'The model is overloaded.', code: 'server_is_overloaded' } })
       res.end()
     })
     await expect(ask({ ...question, provider })).rejects.toThrow(`${name} has too much to do at the moment.`)
+  })
+})
+
+describe('who answers', () => {
+  const say = (res: Reply, text: string) => {
+    events(res)({ choices: [{ index: 0, delta: { content: text }, finish_reason: 'stop' }] })
+    res.end('data: [DONE]\n\n')
+  }
+
+  test('Groq cannot stream a report, and cannot see a drawing', async () => {
+    const sent: Record<string, unknown>[] = []
+    await open(async (req, res) => {
+      const body = (await json(req)) as Record<string, unknown>
+      sent.push(body)
+      if (body.stream) return say(res, 'I see.')
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ index: 0, message: { role: 'assistant', content: '{"verdict":"Pass"}' }, finish_reason: 'stop' }] }))
+    }, { keys: { groq: 'test' } })
+    const seen: string[] = []
+    const report = await ask({ ...question, task: 'report', schema: reportSchema }, (text) => seen.push(text))
+    expect([report.text, seen]).toEqual(['{"verdict":"Pass"}', ['{"verdict":"Pass"}']])
+    const picture = { type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/png' as const, data: 'cGljdHVyZQ==' } }
+    await ask({ ...question, messages: [{ role: 'user', content: [picture, { type: 'text', text: 'Like this.' }] }] })
+    expect(sent[1]!.messages).toEqual([{ role: 'system', content: 'Be brief.' }, { role: 'user', content: 'Like this.' }])
+  })
+
+  test('without an AI of your own, this site answers short questions', async () => {
+    const asked: string[] = []
+    const site = async (me: Partial<Me>) => {
+      await open(() => {}, { keys: {}, me })
+      const real = fetch
+      vi.stubGlobal('fetch', async (address: string, init?: RequestInit) => {
+        if (!address.includes('/relay/free/')) return real(address, init)
+        asked.push(address.slice(address.indexOf('/api')))
+        // Cloudflare writes in one of these two ways. It depends on the model.
+        const piece = asked.length % 2 ? '{"choices":[{"index":0,"delta":{"content":"Think of the cache."},"finish_reason":"stop"}]}' : '{"response":"Think of the cache."}'
+        return new Response(`data: ${piece}\n\ndata: [DONE]\n\n`, { headers: { 'content-type': 'text/event-stream' } })
+      })
+    }
+    const person = { id: 'me', name: 'Me' }
+    await site({ person, free: 3 })
+    for (const task of ['tutor', 'review', 'feedback'] as const) expect(await ask({ ...question, task })).toMatchObject({ text: 'Think of the cache.', cost: 0 })
+    expect(asked).toEqual(Array(3).fill('/api/ai/relay/free/chat/completions'))
+    // An interview is far too long for it.
+    for (const task of ['interview', 'look', 'report'] as const) await expect(ask({ ...question, task })).rejects.toMatchObject({ setup: 'gemini', any: true })
+    await site({ person, free: 0 })
+    await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'Your free answers for today are used up.', setup: 'gemini', any: true })
+    // Without a login, there are none, but the page can say how many there would be.
+    await site({ free: 10 })
+    await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'No AI is connected yet.' })
+    expect(asked).toHaveLength(3)
+  })
+
+  test('the first service that you have connected, and the free ones come first', async () => {
+    const asked: string[] = []
+    await open((req, res) => (asked.push(req.url!.split('/')[1]!), say(res, 'Hello.')), { keys: { openai: 'test', gemini: 'test' } })
+    await ask(question)
+    await ask({ ...question, provider: 'openai' })
+    expect(asked).toEqual(['generativelanguage.googleapis.com', 'api.openai.com'])
   })
 })
 
@@ -258,7 +340,7 @@ describe('the backups of Gemini', () => {
       asked.push(model)
       replies[model] = res
       behaviour[model]!(res)
-    })
+    }, { keys: { gemini: 'test' } })
     return { asked, left, res: replies }
   }
 
@@ -358,7 +440,9 @@ describe('the relay', () => {
     const service = vi.fn<RequestListener>((_, res) => void res.end('{}'))
     for (const origin of ['https://evil.example', 'http://preview1.localhost:5173', 'http://localhost:1', 'null']) {
       await open(service, { origin })
-      await expect(ask(question)).rejects.toThrow('Only the app may ask.')
+      await expect(ask({ ...question, provider: 'claude' })).rejects.toThrow('Only this site may ask.')
+      // It does not even tell which keys there are.
+      await expect(ask(question)).rejects.toThrow('No AI is connected yet.')
     }
     expect(service).not.toHaveBeenCalled()
   })
@@ -367,18 +451,26 @@ describe('the relay', () => {
     const results: Partial<Record<Provider, Connection>> = {}
     const lookUp = () => check((provider, connection) => (results[provider] = connection))
     const asked: string[] = []
+    const all = Object.fromEntries(providers.map((provider) => [provider, 'test'])) as Keys
     await open((req, res) => {
       asked.push(`${req.method} ${req.url}`)
       if (req.url!.includes('openai.com')) return refuse(401, { error: { message: 'Incorrect API key provided: test.', code: 'invalid_api_key' } })(req, res)
-      res.end('{}')
-    }, { keys: { claude: 'test', openai: 'test' } })
+      res.writeHead(200, { 'content-type': 'application/json' }).end('{}')
+    }, { keys: { ...all, gemini: undefined } })
     await lookUp()
-    expect(results).toMatchObject({ claude: 'ready', gemini: { message: 'There is no key yet.', setup: 'gemini' }, openai: { message: 'OpenAI does not accept this key.', setup: 'openai' } })
-    expect(asked.toSorted()).toEqual(['GET /api.anthropic.com/v1/models/claude-opus-5-6', 'GET /api.openai.com/v1/models/gpt-6.2-sol'])
-
-    await open(() => {}, { origin: 'https://evil.example' })
-    await lookUp()
-    expect(results).toMatchObject({ claude: { message: 'Only the app may ask.' }, gemini: { message: 'Only the app may ask.' }, openai: { message: 'Only the app may ask.' } })
+    expect(results).toMatchObject({
+      claude: 'ready', groq: 'ready', openrouter: 'ready', grok: 'ready',
+      gemini: { message: 'Gemini is not connected yet.', setup: 'gemini' },
+      openai: { message: 'OpenAI does not accept this key.', setup: 'openai' },
+    })
+    expect(asked.toSorted()).toEqual([
+      'GET /api.anthropic.com/v1/models/claude-opus-5-6',
+      'GET /api.grok.com/v1/models/grok-4.7',
+      'GET /api.groq.com/openai/v1/models',
+      'GET /api.openai.com/v1/models/gpt-6.2-sol',
+      // Both kinds of keys that you can have at OpenRouter answer here.
+      'GET /openrouter.ai/api/v1/key',
+    ])
   })
 
   test('Google explains its errors differently', async () => {
@@ -394,14 +486,19 @@ describe('the relay', () => {
       [503, [{ error: { code: 503, message: 'Unavailable.' } }], { message: 'Gemini has too much to do at the moment.', setup: undefined }],
     ]
     for (const [status, body, problem] of errors) {
-      await open(refuse(status, body))
+      await open(refuse(status, body), { keys: { gemini: 'test' } })
       await expect(ask({ ...question, provider: 'gemini' })).rejects.toMatchObject(problem)
     }
   })
 
   test('OpenAI says it when the credit is used up', async () => {
-    await open(refuse(429, { error: { message: 'You have no credit left.', type: 'insufficient_quota', code: 'credit_balance_exhausted' } }))
+    await open(refuse(429, { error: { message: 'You have no credit left.', type: 'insufficient_quota', code: 'credit_balance_exhausted' } }), { keys: { openai: 'test' } })
     await expect(ask({ ...question, provider: 'openai' })).rejects.toMatchObject({ message: 'You have no credit left.', setup: undefined })
+  })
+
+  test('xAI answers a wrong key with a text', async () => {
+    await open(refuse(400, { code: 'Client specified an invalid argument', error: 'Incorrect API key provided: te***st. You can obtain an API key from https://console.x.ai.' }), { keys: { grok: 'test' } })
+    await expect(ask({ ...question, provider: 'grok' })).rejects.toMatchObject({ message: 'Grok does not accept this key.', setup: 'grok' })
   })
 
   test.each(['claude', 'gemini', 'openai'] as const)('leaving the page also stops the request to %s', async (provider) => {
@@ -410,7 +507,7 @@ describe('the relay', () => {
     await open((_, res) => {
       res.on('close', close)
       events(res)(provider === 'claude' ? { type: 'ping' } : { choices: [{ index: 0, delta: { content: 'Hel' }, finish_reason: null }] })
-    })
+    }, { keys: { [provider]: 'test' } })
     const leaving = new AbortController()
     const answer = ask({ ...question, provider }, undefined, leaving.signal)
     setTimeout(() => leaving.abort(), 50)

@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { check, type Connection } from '@/features/ai/ask'
-import { providers, type Provider } from '@/features/ai/config'
-import { Connect, nameOf, Problem, Thinking } from '@/features/ai/ui'
+import { nameOf, providers, type Provider } from '@/features/ai/config'
+import { Connect } from '@/features/ai/Connect'
+import { Problem, Thinking } from '@/features/ai/ui'
 import { canListen, useMic, useSpeaker, useVoices } from '@/features/ai/voice'
 import { addInterview, getDraft, getInterviews, saveDraft, type Interview } from '@/lib/db'
 import { Note, tiltOf } from '@/design/board'
@@ -24,6 +25,13 @@ const SAMPLES: Record<Setup['topic'], [string, string, string]> = {
   'Machine coding': ['Your task is next to the code: a board of cards that one can move with the mouse and the keyboard. How will you divide it?', 'Every card keeps its own position.', 'Two cards swap places. Who knows the new order?'],
   'System design': ['Design the live map of a delivery app. Please draw while you explain.', 'I would open a socket for every rider.', 'I have drawn four hundred riders next to your map, on an old phone with a weak signal. Follow one position through your boxes.'],
   'Low-level design': ['Design the toasts that any part of an app can call. What does another team write?', 'They call showToast with a text.', 'An upload fails, and the toast still says "Uploading". Where in your types can they change it?'],
+}
+
+/** What to know about an interviewer before you call them. */
+const ABOUT: Partial<Record<Provider, string>> = {
+  gemini: 'Free without billing, but the best model answers only about 20 times a day. After that, and at busy hours, another one steps in. Google may use what you say to improve its products.',
+  openrouter: 'Free, but only for about 50 answers a day, and another model each time. Some of them are weaker interviewers.',
+  groq: 'It answers very fast. It cannot see what you draw by hand, only boxes, arrows and text, and a long interview can reach the limit of a free account.',
 }
 
 /** What the interviewer can read before the call. */
@@ -123,13 +131,13 @@ function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
               ))}
               <Hint>
                 {used.resume || used.job
-                  ? `${nameOf(provider)} gets this text${provider === 'gemini' ? ', and without billing Google may use it to improve its products' : ''}. E-mail addresses, phone numbers and links are taken out first. Delete your name and address yourself, because the interview does not need them.`
+                  ? `${nameOf(provider)} gets this text${provider === 'gemini' ? ', and without billing Google may use it to improve its products' : ''}. Email addresses, phone numbers and links are taken out first. Delete your name and address yourself, because the interview does not need them.`
                   : 'Optional. With your résumé, they dig into what you built. With a job description, the problems come from that product.'}
               </Hint>
             </div>
             <div className="space-y-2">
               <Choice label="Interviewer" options={providers} show={nameOf} value={provider} onChange={choose} />
-              {provider === 'gemini' && !problem?.setup && <Hint>Free without billing, but the best model answers only about 20 times a day. After that, and at busy hours, another one steps in. Google may use what you say to improve its products.</Hint>}
+              {!problem?.setup && ABOUT[provider] && <Hint>{ABOUT[provider]}</Hint>}
             </div>
             <div className="space-y-2">
               <Choice label="Looks on" options={['While I work', 'Only when I answer']} value={setup.watch ? 'While I work' : 'Only when I answer'} onChange={(when) => change({ watch: when === 'While I work' })} />
@@ -141,12 +149,12 @@ function Lobby({ past, saved }: { past: Interview[]; saved: Papers }) {
           </div>
         </div>
         {/* As long as no key works, the panel offers all of them. */}
-        {problem?.setup ? <Connect problem={problem.message} provider={provider} onChoose={Object.values(connections).includes('ready') ? undefined : choose} onRetry={connect} /> : (
+        {problem?.setup ? <Connect problem={problem.message} provider={provider} broken={providers.filter((p) => problemOf(p)?.setup)} onChoose={Object.values(connections).includes('ready') ? undefined : choose} onRetry={connect} /> : (
           <div className="flex flex-col gap-6 lg:sticky lg:top-(--header)">
             <Sample setup={setup} />
             <div className="max-lg:order-first">
               {connections[provider] === 'ready' && <button className="btn-primary w-full py-3 text-base" onClick={start}>Start the interview</button>}
-              {!connections[provider] && <Thinking label="Looking for your key" />}
+              {!connections[provider] && <Thinking label="Looking for your AI" />}
               {problem && <Problem error={problem} onRetry={connect} />}
             </div>
           </div>

@@ -1,0 +1,26 @@
+const bytes = (text: string) => new TextEncoder().encode(text)
+
+async function keyOf(secret: string) {
+  const raw = await crypto.subtle.importKey('raw', bytes(secret), 'HKDF', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: bytes('ai keys') }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+
+/** Makes a text unreadable without the secret of the server. It opens again only for the same `owner`, so nobody can swap two rows. */
+export async function lock(secret: string, owner: string, text: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const locked = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bytes(owner) }, await keyOf(secret), bytes(text))
+  return `${Buffer.from(iv).toString('base64')}.${Buffer.from(locked).toString('base64')}`
+}
+
+/** Returns nothing if the secret has changed since. */
+export async function unlock(secret: string, owner: string, locked: string) {
+  const [iv, data] = locked.split('.').map((part) => Buffer.from(part, 'base64'))
+  const text = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv!, additionalData: bytes(owner) }, await keyOf(secret), data!).catch(() => undefined)
+  return text && new TextDecoder().decode(text)
+}
+
+/** Does the signature in base64 belong to this text? Nobody can write one without the secret of the server. */
+export async function isSigned(secret: string, text: string, signature: string) {
+  const key = await crypto.subtle.importKey('raw', bytes(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
+  return crypto.subtle.verify('HMAC', key, Buffer.from(signature, 'base64'), bytes(text))
+}

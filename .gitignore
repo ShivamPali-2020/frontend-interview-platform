@@ -2,5 +2,7 @@ node_modules
 dist
 .DS_Store
 *.local
+# The local database of the server
+.cloudflare
 # Your own permissions for Claude Code. The skills next to them belong to the project.
 .claude/settings*.json

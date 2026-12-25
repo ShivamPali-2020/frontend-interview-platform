@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import { useAccount } from '@/lib/account'
+
+/** What the site knows about you. Every sentence here is true today, so change it together with the code. */
+export default function Privacy() {
+  const { logins } = useAccount()
+  return (
+    <div className="mx-auto max-w-3xl px-5 py-14">
+      <h1 className="title text-5xl">What this site knows about you</h1>
+      <p className="mt-4 text-lg text-muted">No ads and no tracking. You can practise without telling anybody who you are.</p>
+      <div className="mt-12 space-y-10">
+        <Part title="Without signing in">
+          <p>Your code, notes and progress stay in this browser. The site never gets them.</p>
+        </Part>
+        <Part title="After you sign in">
+          {logins.length === 0 && <p>This site has no login yet. When it has one, this is how it works.</p>}
+          <p>Google or GitHub tells the site your <b>name, email address and picture</b>. The site cannot do anything in your account there. A cookie keeps you signed in for about two months after your last visit, and the site uses cookies for nothing else.</p>
+          <p>Your <b>progress</b> is saved in a database, so that it is on all your devices: code, runs, reviews, notes, answers and the reports of your interviews.</p>
+          <p>Your <b>résumé</b>, the job description, and the conversation, code and whiteboard of an interview stay in the browser where you had it.</p>
+          <p>As on any site, the person who runs it could look into the database.</p>
+        </Part>
+        <Part title="Partners">
+          <p>If you practise with somebody, they see your name, your picture, your days in a row, and which problems you solved and when. They can open your code for a problem after they have solved it, too, or have given up. Notes, answers, failed runs and reports stay private.</p>
+          <p>Whoever has a link that you made to invite somebody sees your name and picture.</p>
+        </Part>
+        <Part title="AI">
+          <p>An AI gets something only when you ask it, or while an interviewer watches you work. Then your words, your code and, in an interview, your résumé and the job description go to the service that you connected. This site passes them on without keeping them. What the service does with them is in its own rules.</p>
+          <p>The free answers of this site come from Cloudflare, which does not train on them and does not keep them.</p>
+          <p>A key that you save here is encrypted, and no page ever shows it again. You can remove it on your <Link to="/profile#ai" className="font-semibold underline hover:text-accent">profile</Link>.</p>
+        </Part>
+        <Part title="Other companies">
+          <p>The site runs at <b>Cloudflare</b>, which sees your internet address, as every host does. When something fails, a note about that request stays there for up to 7 days.</p>
+          <p>If you answer an interviewer by <b>voice</b>, your browser turns it into text. Chrome sends the sound to Google for that.</p>
+          <p><b>Videos</b> come from YouTube, and pages of the <b>documentation</b> from their own sites. Those sites see your visit when you open one.</p>
+        </Part>
+        <Part title="Take it with you, or delete it">
+          <p>On your <Link to="/profile" className="font-semibold underline hover:text-accent">profile</Link>, “Export” gives you a file with everything in this browser. “Delete my account” removes everything about you from the database at once. Cloudflare’s safety copies are gone after 7 days.</p>
+          <p>What is in this browser stays, unless you remove it when you sign out, or delete the data of this site in the settings of the browser.</p>
+        </Part>
+        <Part title="Questions?">
+          <p>Write to <a href="https://www.linkedin.com/in/shivam-pali/" target="_blank" rel="noreferrer" className="font-semibold underline hover:text-accent">Shivam Pali</a>, who made this site.</p>
+        </Part>
+      </div>
+    </div>
+  )
+}
+
+const Part = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section>
+    <h2 className="title text-2xl">{title}</h2>
+    <div className="mt-2 space-y-2.5 leading-relaxed">{children}</div>
+  </section>
+)

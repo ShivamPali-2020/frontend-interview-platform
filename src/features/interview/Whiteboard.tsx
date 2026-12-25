@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useCalm, useTheme } from '@/design/look'
 import { between, find, freePlace, marksOf, middleOf, sizeOf, type Drawn } from './board'
 
-// The fonts come from this computer. Otherwise Excalidraw loads them from another website.
-Object.assign(window, { EXCALIDRAW_ASSET_PATH: '/node_modules/@excalidraw/excalidraw/dist/prod/' })
+// The fonts come from this site (`build/fonts.ts`). Otherwise Excalidraw loads them from another one.
+Object.assign(window, { EXCALIDRAW_ASSET_PATH: import.meta.env.DEV ? '/node_modules/@excalidraw/excalidraw/dist/prod/' : '/excalidraw/' })
 
 /** The interviewer draws in this colour, and `yours` tells them which things are their own. */
 const PEN = { strokeColor: '#c2255c', customData: { yours: true } }

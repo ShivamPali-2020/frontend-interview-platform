@@ -17,11 +17,13 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 | `src/app/` | Start, routes, the frame around each page, home, the page of a track |
 | `src/tracks/` | The content |
 | `src/kinds/` | One folder for each type of exercise |
-| `src/features/` | Parts that belong to no single exercise: `interview`, `ai`, `map`, `profile`, `questions`, `watch`, `docs`, `support` |
+| `src/features/` | Parts that belong to no single exercise: `interview`, `ai`, `map`, `profile`, `account`, `partners`, `questions`, `watch`, `docs`, `support` |
 | `src/lab/` | The editors, the live preview and the results. `lab/frame/` runs inside the locked frame |
 | `src/design/` | Colours, sticky notes, drawings, motion |
-| `src/lib/` | The local database, the registry, progress, today's plan, reading `learn.md` |
-| `build/` | What runs during the build and the tests |
+| `src/lib/` | The local database, the way to the server, the registry, progress, today's plan, reading `learn.md` |
+| `server/` | Signing in, progress on every device, partners, the way to an AI ([backend.md](backend.md)) |
+| `build/` | What runs during the build, in the dev server and in the tests |
+| `public/` | Files that go online as they are, and the rules for browsers ([deploy.md](deploy.md)) |
 
 `@/` stands for `src/`. Nothing imports from `app`, and `lib` imports only types from the others. Content uses the types of its kind, and drawings and motion from `design`.
 
@@ -32,7 +34,7 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
 4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them.
 
-The start page needs about 240 kB (zipped, without fonts). The editor, the whiteboard, the interview and every single exercise load when they are opened.
+The start page needs about 250 kB (zipped, without fonts). The editor, the whiteboard, the interview and every single exercise load when they are opened.
 
 A kind (`src/kinds/<kind>/index.ts`) says:
 
@@ -50,7 +52,7 @@ export default {
 
 ## Saved data
 
-`src/lib/db.ts` is the only file that touches the database. It is IndexedDB, through [Dexie](https://dexie.org).
+Everything that you make is saved in your browser, in IndexedDB. `src/lib/db.ts` is the only file that touches it, through [Dexie](https://dexie.org). If you sign in, your other devices get a copy ([backend.md](backend.md)).
 
 | Table | One row for |
 | --- | --- |
@@ -61,18 +63,20 @@ export default {
 | `episodes`, `docs` | videos and pages of the React docs that you marked |
 | `interviews` | whole conversations with their reports |
 | `notes`, `settings` | your sticky notes on the map, and what the app remembers about you |
+| `changes`, `sync` | what the server does not know yet, and how far this browser is with it |
 
 - **Rows are found by the slug of an exercise.** So a slug must stay what it is, while titles, addresses and folders above it may change. Old addresses lead to the new ones by the slug.
 - The database is called `casework`, after the first name of this app. Renaming it would lose everybody's progress.
-- A change of the tables needs a new `db.version(n)`. Never edit an old one.
+- A change of the tables needs a new `db.version(n)`. Never edit an old one. A new table with something that people make also goes into `YOURS`, or no backup and no other device would get it.
+- **Rows need the same key on every device**: a slug, an address or a time, never a number that the browser counts up.
 - Progress is never stored, only calculated: `progressOf` for problems and apps, a rule in `index.ts` for the other kinds.
 - After a solved problem you rate yourself. "Shaky" brings it back after one day, "okay" after three, "solid" after seven, then after twice as long each time. When it is due, its solution is locked again.
 
 ## The code that you write runs in a locked frame
 
-Practice code can be anything: an endless loop, a page that reloads itself, code from a friend. It must reach neither your progress nor, later, your login.
+Practice code can be anything: an endless loop, a page that reloads itself, code from a friend. It must reach neither your progress nor your login.
 
-`frame.html` opens in an iframe with `sandbox`, but without `allow-same-origin`. The browser then treats it as a website of its own. The page and the frame only exchange messages (`src/lab/frame/frame.ts`).
+`frame.html` opens in an iframe with `sandbox`, but without `allow-same-origin`. The browser then treats it as a website of its own, without cookies and without our database. The page and the frame only exchange messages (`src/lab/frame/frame.ts`). Online, the page of the frame also carries the same lock in its headers, in case somebody opens it alone.
 
 - **Problems** run in a worker inside the frame. `run.ts` ends both after 5 seconds without progress.
 - **Apps and chapters** run in the frame itself. `sandbox.ts` removes the types with [Sucrase](https://github.com/alangpierce/sucrase), loads the files with a tiny module system and renders them. `useSandbox.ts` drives it from outside.
@@ -85,7 +89,8 @@ Some of it looks strange until you know the reason:
 | `loops.ts` puts a call into every loop | After 2.5 seconds, the call throws, and the lesson goes on. Without it, Chrome needs seconds to start a new frame (next line), and a browser that keeps the frame in the process of the page would freeze |
 | After a hang, `useSandbox` replaces the frame up to 8 times | Chrome likes to put the next frame into the process that hangs. This still happens, because a regular expression can hang without any loop |
 | `allow="focus-without-user-activation *"`, but only during checks | Checks type into fields and need the focus. While you write code, the preview must not steal it |
-| `cors: { origin: 'null' }` in `vite.config.ts` | The frame has no origin, and its scripts are modules. A server that hosts the site has to allow the same |
+| `cors: { origin: 'null' }` in `vite.config.ts`, and `Access-Control-Allow-Origin` in `public/_headers` | The frame has no origin, and its scripts are modules. They have to be allowed for it |
+| The frame opens `/frame`, not `/frame.html` | Cloudflare leaves out the ending, and would only send the browser on |
 | Types are not checked | A mistake in a type should not stop you from running your code |
 
 ## Tests
@@ -96,6 +101,7 @@ Some of it looks strange until you know the reason:
 - Every example of every chapter runs, `before/` fails its check, and `after/` passes.
 - Slugs, orders, links to the docs and links between exercises fit together.
 - Rules with numbers have their own tests: progress, revision, today's plan, the support reminder, the loop guard, contrast, everything around the interview.
+- Two browsers and the real server exchange changes, and two people must not see what is private.
 
 Exercises mostly wait for timers. So `build/parts.ts` splits them into parts that run at the same time. If you add many exercises of one kind, give it more parts in `vite.config.ts`.
 

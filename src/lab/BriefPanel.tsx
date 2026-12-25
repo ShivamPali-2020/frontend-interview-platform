@@ -5,6 +5,7 @@ import { Scene } from '@/design/Scene'
 import { List, Rich, Section } from '@/design/Text'
 import { reviewQuestion } from '@/features/ai/prompts'
 import { Ask } from '@/features/ai/ui'
+import { Together } from '@/features/partners/Together'
 import { isStagePass, rate, reveal, saveReview, type Attempt, type Rating } from '@/lib/db'
 import type { Card } from '@/lib/registry'
 import type { CaseBrief, CaseState } from './useCase'
@@ -34,7 +35,7 @@ export function BriefPanel({ item, state, contract, reference, review }: BriefPr
       <div key={tab} role="tabpanel" className="min-h-0 flex-1 overscroll-contain px-5 py-5 leading-relaxed lg:overflow-auto">
         {tab === 'Solve' && <SolvePanel item={item} contract={contract} twistOpen={twistOpen} due={due} />}
         {tab === 'Review' && state && <ReviewPanel item={item} attempts={state.attempts} review={review} onLoad={state.replace} />}
-        {tab === 'Explanation' && (unlocked ? <ExplanationPanel item={item} reference={reference} nextReview={due ? undefined : state?.revision?.dueAt} /> : (
+        {tab === 'Explanation' && (unlocked ? <ExplanationPanel item={item} reference={reference} show={review.show} nextReview={due ? undefined : state?.revision?.dueAt} /> : (
           <div className="space-y-4">
             <p className="text-muted">This opens when every check passes, including the twist.</p>
             <button className="btn" onClick={() => confirm('Reveal the solution? This will come back for revision tomorrow.') && reveal(item.slug)}>Give up and reveal</button>
@@ -129,11 +130,12 @@ function ReviewPanel({ item, attempts, review, onLoad }: { item: Case; attempts:
   )
 }
 
-function ExplanationPanel({ item: m, reference, nextReview }: { item: Case; reference: ReactNode; nextReview?: number }) {
+function ExplanationPanel({ item: m, reference, show, nextReview }: { item: Case; reference: ReactNode; show: Review['show']; nextReview?: number }) {
   return (
     <article className="space-y-7">
       <div className="max-w-prose space-y-3">{m.discovery.map((p) => <p key={p}><Rich text={p} /></p>)}</div>
       <Section title="Reference solution"><Suspense fallback={<p className="text-muted">Loading…</p>}>{reference}</Suspense></Section>
+      <Together slug={m.slug} show={show} />
       <Section title="Trade-offs and alternatives"><List items={m.tradeoffs} /></Section>
       <Section title="In production"><List items={m.production} /></Section>
       <Section title="Answer these out loud"><List items={m.interview} /></Section>

@@ -216,7 +216,7 @@ function plan(topic: Setup['topic']) {
 For about a third of the call, they write in the editor: ${topic === 'React' ? 'a component or a hook' : 'a function'}, or code of twenty lines with two hidden mistakes that you put there and they repair. Ask for pseudocode first when the idea matters more than the syntax. When their code works, change one requirement, and see how they change it.`
 }
 
-/** Takes out e-mail addresses, links and phone numbers. The interview needs none of them, so they stay on this computer. */
+/** Takes out email addresses, links and phone numbers. The interview needs none of them, so they stay on this computer. */
 export const withoutContacts = (text: string) =>
   text
     .replace(/\S+@\S+\.\w+/g, '')

@@ -5,20 +5,25 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } 
 import { useCalm } from '@/design/look'
 import '@/design/styles.css'
 import { cardOf, cards, kinds, tracks } from '@/lib/registry'
+import { keepInSync } from '@/lib/sync'
 import { Home } from './Home'
 import { Rescue, Shell } from './Shell'
 import { TrackPage } from './TrackPage'
 
+const Connected = lazy(() => import('@/features/ai/Connected'))
 const Docs = lazy(() => import('@/features/docs/DocsPage'))
+const Join = lazy(() => import('@/features/partners/Join'))
 const Lobby = lazy(() => import('@/features/interview/Lobby'))
 const Room = lazy(() => import('@/features/interview/Room'))
 const LearningMap = lazy(() => import('@/features/map/LearningMap'))
+const Privacy = lazy(() => import('@/features/account/Privacy'))
 const Profile = lazy(() => import('@/features/profile/Profile'))
 const Questions = lazy(() => import('@/features/questions/Questions'))
 const Watch = lazy(() => import('@/features/watch/Watch'))
 
 // Asks the browser not to evict our data when disk space runs low.
 void navigator.storage?.persist?.()
+keepInSync()
 
 // After an update of the site, the old files are gone. Loading the page again gets the new ones.
 window.addEventListener('vite:preloadError', (event) => {
@@ -70,6 +75,9 @@ function App() {
             <Route path="/docs" element={<Docs />} />
             <Route path="/questions" element={<Questions />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/connect" element={<Connected />} />
+            <Route path="/join/:token" element={<Join />} />
             <Route path="/interview" element={<Lobby />} />
             <Route path="/interview/:id" element={<Room />} />
             <Route path="/:track" element={<Track />} />

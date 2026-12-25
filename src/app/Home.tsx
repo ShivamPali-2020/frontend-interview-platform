@@ -1,8 +1,11 @@
 import { Link } from 'react-router'
 import { Drawn, Frame, Note, Selected, Tally, tiltOf } from '@/design/board'
 import { CardNote } from '@/design/CardNote'
+import { firstName } from '@/features/partners/friend'
+import { useAccount } from '@/lib/account'
 import { streak } from '@/lib/db'
 import { kinds, tracks } from '@/lib/registry'
+import { timesOf } from '@/lib/summary'
 import { today } from '@/lib/today'
 import { useProgress, type Row } from '@/lib/useProgress'
 import { Hero } from './Hero'
@@ -20,11 +23,20 @@ const contentOf = (rows: Row[]) => {
 
 export function Home() {
   const progress = useProgress()
+  const { person, partners, challenges } = useAccount()
   if (!progress) return null
   const { rows, attempts, lessons } = progress
   const { main, due, chapter } = today(rows)
+  // What your partners want you to solve.
+  const wishes = challenges.filter((c) => c.receiver === person?.id).flatMap(({ sender, slug }) => {
+    const [from, row] = [partners.find((p) => p.id === sender), rows.find((row) => row.slug === slug && !row.open)]
+    return from && row ? [[`From ${firstName(from)}`, row] as const] : []
+  }).slice(0, 2)
+  const plan = [...due.map((row) => ['Revise', row] as const), ...(main ? [['Main problem', main] as const] : []), ...(chapter ? [['Next chapter', chapter] as const] : [])].slice(0, 3)
+  // A partner can wish for what is planned anyway.
+  const notes = [...wishes, ...plan].filter(([, row], i, all) => all.findIndex(([, other]) => other === row) === i)
   const minutes = WARM_UP + [...(main ? [main] : []), ...due].reduce((sum, row) => sum + row.minutes!, 0)
-  const days = streak([...attempts.map((a) => a.at), ...lessons.flatMap((l) => l.doneAt ?? [])])
+  const days = streak(timesOf(attempts, lessons))
   const first = due[0] ?? main ?? chapter
 
   return (
@@ -53,7 +65,7 @@ export function Home() {
               <span className="hand mt-auto pt-4 text-right text-lg leading-none">{WARM_UP} min</span>
             </Note>
           </li>
-          {[...due.map((row) => ['Revise', row] as const), ...(main ? [['Main problem', main] as const] : []), ...(chapter ? [['Next chapter', chapter] as const] : [])].slice(0, 3).map(([label, row], i) => (
+          {notes.map(([label, row], i) => (
             <li key={row.slug} className="grid grid-rows-[auto_1fr] gap-2"><Label>{label}</Label><CardNote row={row} index={i + 1} doodle={tracks[row.track]!.doodle} /></li>
           ))}
         </ul>

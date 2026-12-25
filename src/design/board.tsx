@@ -19,8 +19,8 @@ export function Note({ to, colour, tilt = 0, index = 0, className = '', children
 }
 
 /** An area of the board with a name on its upper edge. */
-export const Frame = ({ name, className = '', children }: { name: string; className?: string; children: ReactNode }) => (
-  <section aria-label={name} className={`relative rounded-3xl border-[1.5px] border-dashed border-edge px-4 pt-9 pb-7 sm:px-7 ${className}`}>
+export const Frame = ({ name, id, className = '', children }: { name: string; id?: string; className?: string; children: ReactNode }) => (
+  <section id={id} aria-label={name} className={`relative rounded-3xl border-[1.5px] border-dashed border-edge px-4 pt-9 pb-7 sm:px-7 ${className}`}>
     <h2 className="hand absolute -top-4 left-6 bg-canvas px-2 text-2xl text-accent">{name}</h2>
     {children}
   </section>

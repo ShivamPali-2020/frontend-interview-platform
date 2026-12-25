@@ -4,8 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "build": "tsc --noEmit && tsc --noEmit -p server && vite build",
+    "test": "vitest run",
+    "preview": "vite build --mode preview && vite preview",
+    "ship": "vitest run && pnpm build && DO_NOT_TRACK=1 cf deploy --prebuilt"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -13,6 +15,7 @@
     ]
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@excalidraw/excalidraw": "0.18.1",
     "@fontsource-variable/caveat": "^5.3.1",
     "@fontsource-variable/figtree": "^5.3.1",
@@ -21,10 +24,13 @@
     "@tailwindcss/browser": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/user-event": "^14.6.15",
+    "better-auth": "^1.7.32",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "express": "^5.3.0",
     "monaco-editor": "^0.58.0",
     "motion": "^15.0.3",
+    "openai": "^7.82.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.2",
@@ -34,15 +40,18 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "cf": "^1.4.0",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
-    "openai": "^7.82.1",
+    "miniflare": "^5.20261217.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

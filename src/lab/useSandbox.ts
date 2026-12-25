@@ -120,7 +120,7 @@ export function useSandbox(options: Options = {}) {
     /** What the live preview printed since the last render. */
     logs,
     /** Only during checks may the app move the focus by itself. Otherwise it would take it from the editor while you type. */
-    frame: { key: frame.key, ref: iframe, src: '/frame.html', sandbox: 'allow-scripts allow-forms allow-modals', allow: frame.checks ? 'focus-without-user-activation *' : undefined },
+    frame: { key: frame.key, ref: iframe, src: '/frame', sandbox: 'allow-scripts allow-forms allow-modals', allow: frame.checks ? 'focus-without-user-activation *' : undefined },
     render(next: Files) {
       files.current = next
       if (ready.current && !job.current) renderLatest()

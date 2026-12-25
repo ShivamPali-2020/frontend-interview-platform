@@ -13,7 +13,7 @@ export function run(input: RunInput): Promise<RunResult> {
     const frame = document.createElement('iframe')
     frame.setAttribute('sandbox', 'allow-scripts')
     frame.hidden = true
-    frame.src = '/frame.html#js'
+    frame.src = '/frame#js'
     let timer = setTimeout(() => finish('The checks did not start. Reload the page and try again.'), 3 * STALL_MS)
 
     function finish(error?: string) {

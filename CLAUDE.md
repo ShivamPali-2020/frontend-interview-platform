@@ -1,12 +1,14 @@
 # Engineering Gym
 
-Practice for frontend interviews: problems, apps, a React course and mock interviews. The owner prepares for senior roles with it and shares it with friends. Practice matters more than platform features, so keep code minimal.
+Practice for frontend interviews: problems, apps, a React course and mock interviews. The owner prepares for senior roles with it and shares it with friends. Practice matters more than platform features, so keep code minimal. It runs for free on Cloudflare, and works without an account.
 
 ## Commands
 
-- `pnpm dev` (port 5173, or `PORT=…`), `pnpm test`, `pnpm build` (types and build).
+- `pnpm dev` (port 5173, or `PORT=…`), `pnpm test`, `pnpm build` (types and build), `pnpm preview` (the built site with the real headers).
+- `pnpm ship` puts it online for everybody. Only the owner decides that, each time.
+- One dev server or preview at a time in this folder: they share a database in `.cloudflare/`.
 - Run every tool through pnpm (`pnpm exec …`). `.npmrc` pins Node 24, because the build reads TypeScript directly.
-- One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*` and `chapters-*`.
+- One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*` and `chapters-*`. Everything else, also the server: `--project unit`.
 
 ## Where things are
 
@@ -18,6 +20,8 @@ A **track** is a topic, a **kind** is a type of exercise, and every exercise is 
 | exercises, chapters, a new topic | `docs/content.md`, and the skills `add-problem`, `add-chapter`, `add-track` |
 | anything you can see | `DESIGN.md`, and the skill `board-design` |
 | interviews, reviews, the tutor | `docs/ai.md` |
+| signing in, sync, partners, the database of the server | `docs/backend.md` |
+| going online, headers, secrets | `docs/deploy.md`, and the skill `deploy` |
 
 These documents are part of the code. If you change how something works, change its document in the same commit.
 
@@ -31,14 +35,18 @@ These documents are part of the code. If you change how something works, change 
 - Never invent progress, episodes, names or numbers.
 
 **Data**
-- Only `src/lib/db.ts` touches IndexedDB. New tables need a new `db.version(n)`. Slugs and the database name `casework` never change, or people lose their progress.
+- Only `src/lib/db.ts` touches IndexedDB. New tables need a new `db.version(n)`. Slugs, the keys of rows and the database name `casework` never change, or people lose their progress.
+- The browser stays in charge: save there first, and never wait for the server. The server never saves the résumé, the job description or the conversation of an interview.
+- `/privacy` is a promise. If you change what is saved, sent or shown to partners, change that page in the same commit.
 - Practice code runs only in the locked frame (`src/lab/frame/`), never in the page.
+- A new outside address (picture, frame, voice) has to be allowed in `public/_headers`. `pnpm dev` does not show that, `pnpm preview` does.
 
 **AI**
 - No prompt may contain a solution, a hidden check or a locked twist.
 - Every request costs somebody money or free quota. Ask only on a click, a turn, or a look of the interviewer. Test with a pretend server, and never send a real request without the owner's OK.
 - Interview messages are only ever added, and `system` is saved with them, because Claude rejects a conversation that changed. An answer that was cut off or declined never counts.
-- Keys live in `.env.local`. Only `src/features/ai/server.ts` reads them. This repository is public.
+- No page ever gets a key. On your computer they live in `.env.local`, and only `build/ai.ts` reads them. Online, `server/ai.ts` keeps them encrypted. This repository is public.
+- `server/relay.ts` asks a fixed list of addresses. Never let a request choose one.
 
 **Code**
 - What a list shows about an exercise goes on its card (`card.ts`), and cards stay small, because all of them are part of the start page.

@@ -1,16 +1,79 @@
-import type Anthropic from '@anthropic-ai/sdk'
-import type OpenAI from 'openai'
-import { TASKS, textsOf, type Answer, type Message, type Question } from './config.ts'
+import Anthropic from '@anthropic-ai/sdk'
+import OpenAI from 'openai'
+import { AiError, PROVIDERS, TASKS, textsOf, type Answer, type Message, type Provider, type Question, type Service } from './config'
+
+// The libraries of the services run in the browser, but they talk to our relay (`server/relay.ts`), which adds the key.
+// They are large, so `ask.ts` loads this file only when somebody asks something.
 
 /** `end` is the reason why the answer ended, in the words of the service. */
 type Reply = { text: string; content: Answer['content']; model: string; end?: string; tokens: Record<'input' | 'cacheWrite' | 'cacheRead' | 'output', number> }
-export type Service = {
+type Line = {
   /** Free, and fails if the key does not work. */
   check: () => Promise<unknown>
   ask: (question: Question, onText: (more: string) => void, signal: AbortSignal) => Promise<Reply>
 }
 
-export const claude = (client: Anthropic, model: string): Service => ({
+const NO_COST = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }
+
+/** Asks one service. `onText` receives every new piece. An answer that was refused or cut off does not count. */
+export async function answer(service: Service, question: Question, onText: (more: string) => void, signal: AbortSignal): Promise<Answer> {
+  const { name, price } = service === 'free' ? { name: 'The free AI', price: NO_COST } : PROVIDERS[service]
+  try {
+    const { text, content, model, end = '', tokens } = await connect(service).ask(question, onText, signal)
+    if (['refusal', 'content_filter'].includes(end)) throw new AiError(`${name} declined to answer this.`)
+    if (!['end_turn', 'stop'].includes(end) || !text) throw new AiError('The answer was cut off.')
+    if (question.schema) JSON.parse(text)
+    const cost = (['input', 'cacheWrite', 'cacheRead', 'output'] as const).reduce((sum, kind) => sum + tokens[kind] * price[kind], 0) / 1e6
+    return { text, content, cost, model }
+  } catch (error) {
+    throw explain(error, service, name)
+  }
+}
+
+/** Free. It fails if the service cannot be reached, or does not accept your key. */
+export const check = (provider: Provider) =>
+  connect(provider).check().catch((error) => {
+    throw explain(error, provider, PROVIDERS[provider].name)
+  })
+
+function connect(service: Service): Line {
+  const way = { baseURL: `${location.origin}/api/ai/relay/${service}`, apiKey: 'the relay has it', dangerouslyAllowBrowser: true }
+  if (service === 'claude') return claude(new Anthropic(way), PROVIDERS.claude.model)
+  // `null`, or a test would send the OpenAI account that the library finds in the environment.
+  const client = new OpenAI({ ...way, organization: null, project: null })
+  if (service === 'free') return openai(client, ['free'])
+  return openai(client, service === 'gemini' ? [PROVIDERS.gemini.model, ...PROVIDERS.gemini.backups] : [PROVIDERS[service].model], service)
+}
+
+/** What went wrong, in words that help. */
+function explain(error: unknown, service: Service, name: string) {
+  if (error instanceof AiError) return error
+  const provider = service === 'free' ? undefined : service
+  const { status, words, gym } = reply(error)
+  // The relay itself has no key for this service, or does not know you.
+  if (gym) return new AiError(words, gym === 412 || gym === 401 ? provider : undefined)
+  // Google and xAI answer a wrong key with 400.
+  if (status === 401 || (status === 400 && /(API|auth) key/i.test(words))) return new AiError(`${name} does not accept this key.`, provider)
+  if (status === 503 || status === 529 || /overloaded/i.test(words)) return new AiError(`${name} has too much to do at the moment.`)
+  if (status === 429 && service === 'gemini') return new AiError('Your key has reached a limit of Gemini. Try again in a minute. If that does not help, the limit for today is used up: aistudio.google.com/rate-limit shows it.')
+  return new AiError(words || `No answer from ${name}: ${error instanceof Error ? error.message : error}`)
+}
+
+/** What the service itself said about an error. `gym` is set if it came from our relay. */
+function reply(error: unknown): { status?: number; words: string; gym?: number } {
+  type Body = { message?: string; gym?: number }
+  if (error instanceof Anthropic.APIError) {
+    const { gym } = (error.error as { error?: Body } | undefined)?.error ?? {}
+    return { status: error.status, words: error.apiMessage ?? '', gym }
+  }
+  if (!(error instanceof OpenAI.APIError)) return { words: '' }
+  // Google puts some of its errors in a list, and xAI sends only a text.
+  const body = error.error as string | Body | { error?: Body }[] | undefined
+  const { message = '', gym } = (typeof body === 'string' ? { message: body } : Array.isArray(body) ? body[0]?.error : body) ?? {}
+  return { status: error.status, words: message, gym }
+}
+
+const claude = (client: Anthropic, model: string): Line => ({
   check: () => client.models.retrieve(model),
   async ask({ task, system, messages, schema }, onText, signal) {
     const { effort, cache } = TASKS[task]
@@ -53,9 +116,10 @@ export function replayable(content: Anthropic.Beta.BetaContentBlock[]) {
 }
 
 /** A message in the format of OpenAI: text, and pictures if there are any. */
-function translate(message: Message): OpenAI.ChatCompletionMessageParam {
+function translate(message: Message, blind: boolean): OpenAI.ChatCompletionMessageParam {
   const content = textsOf(message).join('\n\n')
   if (message.role !== 'user') return { role: 'assistant', content }
+  if (blind) return { role: 'user', content }
   const pictures = Array.isArray(message.content) ? message.content.flatMap((block) => (block.type === 'image' && block.source.type === 'base64' ? block.source : [])) : []
   if (!pictures.length) return { role: 'user', content }
   return { role: 'user', content: [{ type: 'text', text: content }, ...pictures.map(({ media_type, data }) => ({ type: 'image_url' as const, image_url: { url: `data:${media_type};base64,${data}` } }))] }
@@ -66,9 +130,10 @@ const PATIENCE = { medium: 5000, high: 40_000 }
 /** The model that answered because the ones before it could not. In a conversation it is asked first, until the best one gets another try. */
 let standIn = { model: '', until: 0 }
 
-/** OpenAI, and Gemini, which understands the same requests. They call the role of the instructions differently. */
-export const openai = (client: OpenAI, models: string[], instructions: 'developer' | 'system'): Service => ({
-  check: () => client.models.retrieve(models[0]!),
+/** OpenAI, and all the services that understand the same requests. */
+const openai = (client: OpenAI, models: string[], provider?: Provider): Line => ({
+  // The names of the models at OpenRouter and Groq have a slash, so they are no part of an address.
+  check: () => (provider === 'openrouter' ? client.get('/key') : provider === 'groq' ? client.models.list() : client.models.retrieve(models[0]!)),
   /** Asks one model. If it fails, or is silent for too long, the next one gets the same question. Whoever speaks first answers, and the others stop. */
   async ask(question, onText, signal) {
     const { effort } = TASKS[question.task]
@@ -92,7 +157,7 @@ export const openai = (client: OpenAI, models: string[], instructions: 'develope
       }
       // Only the last model tries again. Before that, the next one is faster.
       const patient = order[i + 1] ? client.withOptions({ maxRetries: 0 }) : client
-      const reply = complete(patient, model, instructions, question, hear, AbortSignal.any([signal, stop.signal]))
+      const reply = complete(patient, model, provider, question, hear, AbortSignal.any([signal, stop.signal]))
       calls.push({ reply, stop })
       await Promise.race([someoneSpoke, reply.catch(() => {}), new Promise((done) => setTimeout(done, PATIENCE[effort]))])
       if (speaker !== undefined || signal.aborted) break
@@ -102,31 +167,36 @@ export const openai = (client: OpenAI, models: string[], instructions: 'develope
   },
 })
 
-async function complete(client: OpenAI, model: string, instructions: 'developer' | 'system', { task, system, messages, schema }: Question, onText: (more: string) => void, signal: AbortSignal): Promise<Reply> {
-  const stream = await client.chat.completions.create(
-    {
-      model,
-      messages: [{ role: instructions, content: system }, ...messages.map(translate)],
-      reasoning_effort: TASKS[task].effort,
-      response_format: schema && { type: 'json_schema', json_schema: { name: task, strict: true, schema } },
-      stream: true,
-      stream_options: { include_usage: true },
-    },
-    { signal },
-  )
+async function complete(client: OpenAI, model: string, provider: Provider | undefined, { task, system, messages, schema }: Question, onText: (more: string) => void, signal: AbortSignal): Promise<Reply> {
+  const blind = provider === 'groq' || !provider
+  const request = {
+    model,
+    messages: [{ role: provider === 'openai' ? ('developer' as const) : ('system' as const), content: system }, ...messages.map((message) => translate(message, blind))],
+    reasoning_effort: TASKS[task].effort,
+    response_format: schema && { type: 'json_schema' as const, json_schema: { name: task, strict: true, schema } },
+    // Among the free models, only some can follow a schema.
+    ...(schema && provider === 'openrouter' && { provider: { require_parameters: true } }),
+  }
+  // Groq sends an answer with a schema only as a whole. Then it is the only piece.
+  const pieces = schema && provider === 'groq'
+    ? [await client.chat.completions.create(request, { signal })]
+    : await client.chat.completions.create({ ...request, stream: true, stream_options: { include_usage: true } }, { signal })
   let text = ''
   let end: string | undefined
-  let usage: OpenAI.CompletionUsage | undefined
-  for await (const chunk of stream) {
-    const choice = chunk.choices?.[0]
-    const more = choice?.delta?.content
+  let usage: OpenAI.CompletionUsage | null | undefined
+  for await (const piece of pieces) {
+    const choice = piece.choices?.[0]
+    const part = choice && ('delta' in choice ? choice.delta : choice.message)
+    // For some models, Cloudflare writes shorter pieces, and no reason at the end.
+    const more = part?.content ?? (piece as { response?: string }).response
     if (more) {
       text += more
       onText(more)
     }
-    end ??= choice?.delta?.refusal ? 'refusal' : (choice?.finish_reason ?? undefined)
-    usage = chunk.usage ?? usage
+    end ??= part?.refusal ? 'refusal' : (choice?.finish_reason ?? undefined)
+    usage = piece.usage ?? usage
   }
+  if (!provider && text) end ??= 'stop'
   const { prompt_tokens = 0, total_tokens = 0, prompt_tokens_details } = usage ?? {}
   const { cached_tokens: cacheRead = 0, cache_write_tokens: cacheWrite = 0 } = prompt_tokens_details ?? {}
   return {
