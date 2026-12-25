@@ -17,7 +17,7 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 | --- | --- |
 | Today `/` | Something to solve now, your paths, and a button to "The whole board" (`/map`). The first visit gets a page of its own (`Welcome.tsx`), with exercises to try at once |
 | A topic `/<track>` | Practice, Output-based magic, Advanced practice, Rapid fire, Path, Watch, Learn, Solved examples |
-| Interview `/interview` | Mock interview, Quick questions, Interview day, With a friend. The last two only say what is coming |
+| Interview `/interview` | Mock interview, Quick questions, Interview day, With a friend. The last two only say what is coming. `?round=`, `?design=` and `?defend=` open the room in front of a call, and `/interview/example` plays one ([ai.md](ai.md#the-interview)) |
 | Library `/library` | All playlists, the official docs, your own links, and the people we thank |
 
 **Practice comes first, everywhere.** It is what this site has and others do not. Who would rather learn first finds the way to the path next to it.
@@ -48,7 +48,7 @@ Three places stand in the bar at the top. **The topics hang below it, so that ev
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
 4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them: after you have solved the exercise or given up, or when you lift the cover of a solved example.
 
-The start page needs about 240 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview and every single exercise load when they are opened.
+The start page needs about 248 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview and every single exercise load when they are opened. If it gets too heavy, the pictures of the exercises (`scene.tsx`) are the next thing that can load on its own.
 
 A kind (`src/kinds/<kind>/index.ts`) says:
 
@@ -117,7 +117,7 @@ Everything that you make is saved in your browser, in IndexedDB. `src/lib/db.ts`
 | `lessons`, `answers` | chapters, and your answers to interview questions |
 | `episodes`, `docs` | videos and pages of the React docs that you marked |
 | `interviews` | whole conversations with their reports |
-| `notes`, `settings` | your sticky notes on the map, and what the app remembers about you, such as your plates and the steps that you skip |
+| `notes`, `settings` | your sticky notes on the map, and what the app remembers about you, such as your plates, the steps that you skip, and what came up in your interviews |
 | `changes`, `sync` | what the server does not know yet, and how far this browser is with it |
 
 - **Rows are found by the slug of an exercise.** So a slug must stay what it is, while titles, addresses and folders above it may change. Old addresses lead to the new ones by the slug.

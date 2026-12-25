@@ -20,9 +20,9 @@ export const PROVIDERS = {
 }
 export type Provider = keyof typeof PROVIDERS
 export const providers = Object.keys(PROVIDERS) as Provider[]
-export const nameOf = (provider: Provider) => PROVIDERS[provider].name
-/** `free` is the AI of this website. It answers a few short questions a day, for everybody who has signed in. */
-export type Service = Provider | 'free'
+/** The AI of this website, for everybody who has signed in: `free` answers a few short questions a day, and `call` is one short interview. */
+export type Service = Provider | 'free' | 'call'
+export const nameOf = (service: Service) => (service in PROVIDERS ? PROVIDERS[service as Provider].name : 'The free AI')
 
 /**
  * How hard the model thinks per task. Less effort answers faster and costs less. `cache` makes a growing conversation cheap to
@@ -42,7 +42,7 @@ export const TASKS = {
 export type Message = Anthropic.Beta.BetaMessageParam
 export const textsOf = ({ content }: Message) => (Array.isArray(content) ? content.flatMap((block) => (block.type === 'text' ? block.text : [])) : [content ?? ''])
 
-export type Question = { provider?: Provider; task: keyof typeof TASKS; system: string; messages: Message[]; schema?: Record<string, unknown> }
+export type Question = { provider?: Provider | 'call'; task: keyof typeof TASKS; system: string; messages: Message[]; schema?: Record<string, unknown>; /** Throws if the answer is no use, and then it does not count. */ check?: (text: string) => unknown }
 /** `content` is what the next question has to send back. `cost` is in dollars, and `model` is the one that answered. */
 export type Answer = { text: string; content: Anthropic.Beta.BetaContentBlockParam[]; cost: number; model: string }
 

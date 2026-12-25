@@ -87,7 +87,7 @@ People who have the site open keep the old version. When they need a part of it 
 | --- | --- | --- |
 | Requests to the server | 100,000. Opening the site is one, saving progress is one | Login and saving pause until midnight (UTC). Practising goes on |
 | Database | 5 million rows read, 100,000 written, 500 MB in total | Saving pauses. Progress waits in the browser |
-| Free AI answers | 10,000 units of Workers AI, by estimate 80 to 250 answers for all visitors together | The site says so and offers to connect an AI |
+| Free AI answers | 10,000 units of Workers AI for all visitors together. By estimate, an interview needs 440 of them, and a short answer 40 to 125. So 20 interviews leave room for some dozen answers | The site says so and offers to connect an AI, or to watch the example |
 | Computing time | 10 ms for each request | Error 1102, if it happens often |
 
 The last one matters most. Measured with the finished server in Cloudflare's own runtime, on an Apple M5 in December 2026:

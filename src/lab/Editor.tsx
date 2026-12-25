@@ -48,11 +48,22 @@ function useMonacoTheme() {
 /** By the end of its name. */
 export const languageOf = (file: string) => (/\.(css|html)$/.exec(file)?.[1] ?? 'typescript')
 
-type Props = { value: string; language?: string; readOnly?: boolean; compare?: string; onChange?: (code: string) => void; onRun?: () => void }
+type Props = {
+  value: string
+  language?: string
+  readOnly?: boolean
+  compare?: string
+  /** What somebody else has written here until now. Every new piece appears below your lines. */
+  added?: string[]
+  onChange?: (code: string) => void
+  onRun?: () => void
+}
 
 /** Uncontrolled after mount: change `key` to load different code. Lines that `compare` does not have are highlighted. */
-export function Editor({ value, language = 'javascript', readOnly = false, compare, onChange, onRun }: Props) {
+export function Editor({ value, language = 'javascript', readOnly = false, compare, added = [], onChange, onRun }: Props) {
   const host = useRef<HTMLDivElement>(null)
+  const open = useRef<monaco.editor.IStandaloneCodeEditor>(undefined)
+  const seen = useRef(added.length)
   const theme = useMonacoTheme()
   const latest = useRef({ onChange, onRun })
   useEffect(() => {
@@ -89,6 +100,7 @@ export function Editor({ value, language = 'javascript', readOnly = false, compa
     const change = editor.onDidChangeModelContent(() => latest.current.onChange?.(editor.getValue()))
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => latest.current.onRun?.())
     void document.fonts.ready.then(() => monaco.editor.remeasureFonts())
+    open.current = editor
     return () => {
       change.dispose()
       editor.getModel()?.dispose()
@@ -98,7 +110,30 @@ export function Editor({ value, language = 'javascript', readOnly = false, compa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => {
+    for (const lines of added.slice(seen.current)) append(open.current!, lines)
+    seen.current = added.length
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [added.length])
+
   return <div ref={host} className="h-full" />
+}
+
+/** Writes below everything else. Whoever is typing keeps their place, and can take the lines back as one step. */
+function append(editor: monaco.editor.IStandaloneCodeEditor, lines: string) {
+  const model = editor.getModel()!
+  const code = model.getValue()
+  const mine = editor.getSelection()!
+  const end = model.getFullModelRange().getEndPosition()
+  const last = model.getPositionAt(code.trimEnd().length)
+  // Empty lines at the end go, unless you are about to write there.
+  const start = last.isBefore(mine.getEndPosition()) ? end : last
+  editor.pushUndoStop()
+  editor.executeEdits('somebody else', [{ range: monaco.Range.fromPositions(start, end), text: `${code.trim() && '\n\n'}${lines}\n` }], () => [mine])
+  editor.pushUndoStop()
+  const first = start.lineNumber + (code.trim() ? 2 : 0)
+  editor.createDecorationsCollection([{ range: new monaco.Range(first, 1, model.getLineCount() - 1, 1), options: { isWholeLine: true, className: 'changed-line' } }])
+  if (!editor.hasTextFocus()) editor.revealLineNearTop(first)
 }
 
 /** Highlighted code for reading. Shows plain text until the colours are ready. */

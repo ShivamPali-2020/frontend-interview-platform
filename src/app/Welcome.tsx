@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Barbell, Rack } from '@/design/Barbell'
 import { Frame, Selected } from '@/design/board'
@@ -8,10 +9,11 @@ import type { Way } from '@/lib/today'
 import { WarmUp } from './WarmUp'
 
 /** The first visit: what this is, what you train for, and something to solve. */
-export function Welcome({ roles, ways }: { roles: Role[]; ways: Way[] }) {
+export function Welcome({ roles, ways, call }: { roles: Role[]; ways: Way[]; /** Somebody wants to interview you. */ call: ReactNode }) {
   const [first, ...others] = ways.flatMap((way) => way.task ?? []).slice(0, 3)
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20">
+      {call}
       <header className="flex flex-wrap items-end justify-between gap-x-15 gap-y-9 pt-[clamp(1.9rem,4vw,3.5rem)]">
         <Selected className="ml-2">
           <h1 className="title text-[clamp(2.6rem,5.8vw,5.1rem)] leading-none">Train for your<br />next interview.</h1>

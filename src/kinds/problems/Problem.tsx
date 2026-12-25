@@ -1,6 +1,7 @@
 import { use } from 'react'
 import { Folder } from '@/design/Folder'
 import { Code, Section } from '@/design/Text'
+import { DefendIt } from '@/features/interview/Ring'
 import { BriefPanel, type Review } from '@/lab/BriefPanel'
 import { Editor } from '@/lab/Editor'
 import { Results } from '@/lab/Results'
@@ -49,7 +50,7 @@ export default function Problem({ card }: { card: Card }) {
           >
             <Editor key={state.doc.version} value={state.doc.code} onChange={state.edit} onRun={submit} />
           </Folder>
-          <Results result={state.result} running={state.running} solved={state.progress.unlocked} />
+          <Results result={state.result} running={state.running} solved={state.progress.unlocked} next={state.progress.solved && <DefendIt slug={problem.slug} />} />
         </div>
       )}
     </div>

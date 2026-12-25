@@ -12,6 +12,9 @@ Object.assign(window, { EXCALIDRAW_ASSET_PATH: import.meta.env.DEV ? '/node_modu
 /** The interviewer draws in this colour, and `yours` tells them which things are their own. */
 const PEN = { strokeColor: '#c2255c', customData: { yours: true } }
 
+/** Excalidraw loads its font only with the first word, and measures that one too narrow: it loses the edge of its last letter. */
+const loadPen = (text = 'a') => document.fonts.load('20px Excalifont', text).catch(() => {})
+
 /** Every new `drawing` is drawn once. */
 export type Drawing = { text: string }
 type Props = {
@@ -29,6 +32,10 @@ export default function Whiteboard({ elements, name, drawing, looking, speaking,
   const still = useCalm()
   const theme = useTheme()
   const drawn = useRef<Drawing>(undefined)
+  // Your pen: whether it is down, and when it was the last time.
+  const pen = useRef({ down: false, at: 0 })
+  const open = useRef(true)
+  const queue = useRef(Promise.resolve())
   const person = useRef<Collaborator>({ username: name, pointer: { x: 260, y: 120, tool: 'pointer' } })
 
   function show(changes: Collaborator) {
@@ -47,9 +54,40 @@ export default function Whiteboard({ elements, name, drawing, looking, speaking,
     show({ selectedElementIds: selected && { [selected.id]: true } })
   }
 
+  useEffect(() => {
+    open.current = true
+    // On the window, because a long line can end outside of the board.
+    const lift = () => pen.current.down && void (pen.current = { down: false, at: Date.now() })
+    window.addEventListener('pointerup', lift)
+    window.addEventListener('pointercancel', lift)
+    return () => {
+      open.current = false
+      window.removeEventListener('pointerup', lift)
+      window.removeEventListener('pointercancel', lift)
+    }
+  }, [])
+
+  /** Nothing moves under your hand: the interviewer waits until your pen is up, and until you have finished a word. */
+  async function yourPenRests(ms = 400) {
+    while (open.current && (pen.current.down || api!.getAppState().editingTextElement || Date.now() - pen.current.at < ms)) await new Promise((done) => setTimeout(done, 120))
+    return open.current
+  }
+
+  /** The board moves only after you have not drawn for some seconds. */
+  async function bringIntoView(things: Drawn[]) {
+    if (!(await yourPenRests(4000))) return
+    const app = api!.getAppState()
+    const [left, top, right, bottom] = getVisibleSceneBounds(app)
+    if (!things.some((e) => e.x < left || e.y < top || e.x + e.width > right || e.y + e.height > bottom)) return
+    // Not below the tools at the top and at the bottom, nor below the colours on the left, which a narrow board does not have.
+    api!.scrollToContent(undefined, { fitToContent: true, animate: !still, canvasOffsets: { top: 70, bottom: 70, left: app.width > 730 ? 220 : 0 } })
+  }
+
   /** One thing after the other, like a person who draws while they talk. */
   async function draw(text: string) {
+    await loadPen(text)
     for (const mark of marksOf(text)) {
+      if (!(await yourPenRests())) return
       const board = api!.getSceneElements()
       if (mark.kind === 'point') {
         const target = find(mark.to, board)
@@ -66,28 +104,38 @@ export default function Whiteboard({ elements, name, drawing, looking, speaking,
         ends = [from, to]
         await moveTo({ x: x + end[0], y: y + end[1] })
         const bind = (e: Drawn) => ({ elementId: e.id, focus: 0, gap: 8 })
-        added = convertToExcalidrawElements([{ ...PEN, type: 'arrow', x, y, points: [[0, 0], end] as never, label: mark.text ? { text: mark.text, fontSize: 16 } : undefined }])
+        added = convertToExcalidrawElements([{ ...PEN, type: 'arrow', x, y, points: [[0, 0], end] as never, label: mark.text ? { ...PEN, text: mark.text, fontSize: 16 } : undefined }])
           // Attached, so that the arrow follows when you move a box.
           .map((e) => (e.type === 'arrow' ? { ...e, startBinding: bind(from), endBinding: bind(to) } : e))
       } else {
         const place = freePlace({ x: mark.x, y: mark.y, ...sizeOf(mark.text) }, board)
         await moveTo({ x: place.x + place.width, y: place.y + place.height })
         const type = mark.kind === 'box' ? 'rectangle' : mark.kind === 'circle' ? 'ellipse' : mark.kind
-        added = convertToExcalidrawElements([type === 'text' ? { ...PEN, type, x: place.x, y: place.y, text: mark.text } : { ...PEN, ...place, type, label: { text: mark.text } }])
+        added = convertToExcalidrawElements([type === 'text' ? { ...PEN, type, x: place.x, y: place.y, text: mark.text } : { ...PEN, ...place, type, label: { ...PEN, text: mark.text } }])
       }
+      if (!(await yourPenRests())) return
       const arrow = added.find((e) => e.type === 'arrow')
       const rest = api!.getSceneElementsIncludingDeleted().map((e) => (arrow && ends.some(({ id }) => id === e.id) ? newElementWith(e, { boundElements: [...(e.boundElements ?? []), { id: arrow.id, type: 'arrow' }] }) : e))
       // Your undo takes back your own steps only.
       api!.updateScene({ elements: [...rest, ...added], captureUpdate: CaptureUpdateAction.NEVER })
-      const [left, top, right, bottom] = getVisibleSceneBounds(api!.getAppState())
-      if (added.some((e) => e.x < left || e.y < top || e.x + e.width > right || e.y + e.height > bottom)) api!.scrollToContent(undefined, { fitToContent: true, animate: !still })
+      void bringIntoView(added)
     }
   }
+
+  // The first change is the end of its start. Before that, it does not know its fonts.
+  useEffect(() => {
+    const stop = api?.onChange(() => {
+      stop!()
+      void loadPen()
+    })
+    return stop
+  }, [api])
 
   useEffect(() => {
     if (!api || !drawing || drawing === drawn.current) return
     drawn.current = drawing
-    void draw(drawing.text)
+    // One drawing waits for the one before.
+    queue.current = queue.current.catch(() => {}).then(() => draw(drawing.text))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, drawing])
 
@@ -119,20 +167,22 @@ export default function Whiteboard({ elements, name, drawing, looking, speaking,
   }
 
   return (
-    <Excalidraw
-      excalidrawAPI={setApi}
-      initialData={{ elements, scrollToContent: elements.length > 0 }}
-      theme={theme === 'night' ? 'dark' : 'light'}
-      isCollaborating
-      aiEnabled={false}
-      UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false, toggleTheme: false, changeViewBackgroundColor: false }, tools: { image: false } }}
-      onChange={change}
-    >
-      <MainMenu>
-        <MainMenu.DefaultItems.Help />
-        <MainMenu.DefaultItems.ClearCanvas />
-      </MainMenu>
-    </Excalidraw>
+    <div className="h-full" onPointerDownCapture={() => void (pen.current.down = true)}>
+      <Excalidraw
+        excalidrawAPI={setApi}
+        initialData={{ elements, scrollToContent: elements.length > 0 }}
+        theme={theme === 'night' ? 'dark' : 'light'}
+        isCollaborating
+        aiEnabled={false}
+        UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false, toggleTheme: false, changeViewBackgroundColor: false }, tools: { image: false } }}
+        onChange={change}
+      >
+        <MainMenu>
+          <MainMenu.DefaultItems.Help />
+          <MainMenu.DefaultItems.ClearCanvas />
+        </MainMenu>
+      </Excalidraw>
+    </div>
   )
 }
 

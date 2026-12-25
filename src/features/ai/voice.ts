@@ -160,12 +160,13 @@ export function useSpeaker(voice: string | undefined, onEnd: () => void) {
   return { speaking, say, hush }
 }
 
-// macOS lists singing bells and robots next to its real voices.
-const JOKES = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox)/
+const ROBOTS = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Eddy|Flo|Fred|Good News|Grandma|Grandpa|Jester|Junior|Kathy|Organ|Ralph|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/
+/** macOS lists singing bells and robots next to its real voices. */
+export const isHuman = (voice: string) => !ROBOTS.test(voice)
 
 /** The English voices of this computer. The list arrives a moment after the page. */
 export function useVoices() {
-  const list = () => speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en') && !JOKES.test(v.name))
+  const list = () => speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en') && isHuman(v.name))
   const [voices, setVoices] = useState(list)
   useEffect(() => {
     const update = () => setVoices(list())

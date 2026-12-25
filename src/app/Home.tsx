@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Frame, Selected, Tally } from '@/design/board'
 import { CardNote } from '@/design/CardNote'
 import { firstName } from '@/features/partners/friend'
+import { DailyCall, useCalls } from '@/features/interview/Ring'
 import { Trail } from '@/features/path/Trail'
 import { useAccount } from '@/lib/account'
 import { streak } from '@/lib/db'
@@ -22,6 +23,7 @@ const LONGEST = 45
 export function Home() {
   const progress = useProgress()
   const roles = useRoles()
+  const calls = useCalls()
   const { person, partners, challenges } = useAccount()
   const [params, setParams] = useSearchParams()
   const train = params.get('train')
@@ -29,7 +31,7 @@ export function Home() {
   useEffect(() => {
     if (train) void addRoles(train.split(/[\s,+]+/)).then(() => setParams({}, { replace: true }))
   }, [train])
-  if (!progress || !roles) return null
+  if (!progress || !roles || calls === undefined) return null
 
   const { rows, attempts, lessons, episodes, skipped } = progress
   const { ways, main, other, due } = today(rows, skipped, roles)
@@ -38,7 +40,8 @@ export function Home() {
     const [from, row] = [partners.find((p) => p.id === sender), rows.find((row) => row.slug === slug && !row.open)]
     return from && row ? [[`From ${firstName(from)}`, row] as const] : []
   }).slice(0, 2)
-  if (![attempts, lessons, episodes, wishes].some((list) => list.length)) return <Welcome roles={roles} ways={ways} />
+  const call = calls && <div className="mt-3 mb-3"><DailyCall track={main?.track} /></div>
+  if (![attempts, lessons, episodes, wishes].some((list) => list.length)) return <Welcome roles={roles} ways={ways} call={call} />
 
   const { task, next } = main ?? {}
   const scene = other && (other.task ?? other.next)
@@ -53,6 +56,7 @@ export function Home() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16">
+      {call}
       <Hero>
         <Selected className="ml-1 w-fit">
           <h1 className="title text-[clamp(2.6rem,5vw,3.9rem)] leading-[1.02]">Pick up the pen.<br />{minutes} minutes today.</h1>

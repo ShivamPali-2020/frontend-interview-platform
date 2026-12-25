@@ -6,9 +6,10 @@ export type Login = 'google' | 'github' | 'test'
 export type Person = { id: string; name: string; image?: string | null }
 /**
  * The ways to sign in on this site, who you are, which AI you have connected, and who practises with you. `free` is how many
- * free answers are left today, or would be after signing in. It is missing if this site has none.
+ * free answers are left today, or would be after signing in. `call` says the same about the one interview that everybody gets
+ * for free: it is there, you had it, or all of today are taken (`full`). Both are missing if this site has no AI of its own.
  */
-export type Me = { logins: Login[]; person?: Person; services: Provider[]; free?: number; partners: Partner[]; challenges: Challenge[] }
+export type Me = { logins: Login[]; person?: Person; services: Provider[]; free?: number; call?: 'free' | 'used' | 'full'; partners: Partner[]; challenges: Challenge[] }
 
 /** One row that changed. `value` is the row in the browser as JSON, or null if it was deleted. */
 export type Change = { kind: string; key: string; value: string | null; at: number }

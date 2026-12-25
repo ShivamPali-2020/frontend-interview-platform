@@ -61,12 +61,12 @@ A challenge is only a row: from whom, to whom, which problem. It disappears from
 
 - **Only pages of this site may change something.** The server compares the `Origin` that the browser sends. Other websites fail, and so does practice code, because its frame has no address (`onlyThisSite`).
 - `throw new Stop(status, message)` ends a request. The message is shown to people, so write a sentence that helps. Any other error is written into the log, and people see only that something failed.
-- What costs something is limited for each person and day, with `count` in `usage.ts`: 5,000 saved rows, 20 invitations, 50 challenges, 10 free answers.
+- What costs something is limited for each person and day, with `count` in `usage.ts`: 5,000 saved rows, 20 invitations, 50 challenges, 10 free answers. The free interview has a rule of its own (`goOn`): one for each person, with at most 40 requests, and 20 a day for everybody.
 - Everything about a person hangs on their row in `user` with `ON DELETE CASCADE`. So "Delete my account" is one line, and a test looks into every table afterwards.
 
 ## Changing the tables
 
-Add a file `server/migrations/0002_<what>.sql`. Never edit an old one, because it has already run. The server runs new files by itself with the first request after a deployment. Until all servers are new, the old version works with the new tables, and it has to be able to.
+Add a file `server/migrations/0003_<what>.sql`. Never edit an old one, because it has already run. The server runs new files by itself with the first request after a deployment. Until all servers are new, the old version works with the new tables, and it has to be able to.
 
 A table with something about people needs `REFERENCES user (id) ON DELETE CASCADE`.
 

@@ -57,6 +57,9 @@
   [data-plate='testing'] { --color-note: #a7e58f; }
 }
 
+/* Nothing distracts from a call. */
+:root:has(.call) .bar { display: none; }
+
 /* Pages that fill the window have no room for the row of topics. */
 @custom-variant full (:root:has([data-full]) &);
 
@@ -93,8 +96,28 @@
 /* A page that fills the window, with one or more sheets. */
 @utility workspace { @apply grid grid-cols-[minmax(0,1fr)] gap-4 px-3 pb-4 sm:px-5 lg:h-[calc(100dvh-var(--header))] lg:min-h-[34rem]; }
 
+/* A call has the whole window. People, words and notes stay in a narrow column, so that nothing ever lies on your work. On a small screen, notes and work share one place, and you choose. */
+@utility call {
+  @apply grid h-dvh min-h-[35rem] gap-x-3 gap-y-2.5 p-3 sm:px-5 lg:min-h-[38rem] lg:gap-4 lg:gap-y-3 lg:py-4;
+  grid-template: 'people words' auto 'controls controls' auto 'main main' minmax(0, 1fr) 'answer answer' auto / auto minmax(0, 1fr);
+  & > [data-part] { grid-area: main; min-width: 0; min-height: 0; }
+  & > [data-part='people'] { grid-area: people; }
+  & > [data-part='words'] { grid-area: words; }
+  & > [data-part='controls'] { grid-area: controls; }
+  & > [data-part='answer'] { grid-area: answer; }
+  @media (width >= 64rem) {
+    grid-template: 'people work' auto 'controls work' auto 'words work' auto 'notes work' minmax(0, 1fr) 'answer work' auto / clamp(21rem, 29vw, 28rem) minmax(0, 1fr);
+    & > [data-part='notes'] { grid-area: notes; }
+    & > [data-part='work'] { grid-area: work; }
+  }
+}
+
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-edge bg-panel px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-ink transition-[translate,background-color,color] duration-200 active:translate-y-px enabled:hover:bg-ink enabled:hover:text-canvas disabled:opacity-40 [a&]:hover:bg-ink [a&]:hover:text-canvas;
+}
+/* Green means a call: pick up, join, and the way to the interview in the bar. */
+@utility btn-call {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-pass px-4 py-1.5 text-sm font-bold whitespace-nowrap text-canvas transition-[translate,background-color] duration-200 active:translate-y-px enabled:hover:bg-ink disabled:opacity-40 [a&]:hover:bg-ink;
 }
 @utility btn-primary {
   @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-canvas transition-[translate,background-color] duration-200 active:translate-y-px enabled:hover:bg-accent disabled:opacity-40 [a&]:hover:bg-accent;
@@ -186,6 +209,8 @@
 
 /* The library of the whiteboard is on another website. */
 .excalidraw .sidebar-trigger.default-sidebar-trigger { display: none; }
+/* Its buttons insist on being visible, also while the board is hidden behind the editor. */
+.excalidraw.excalidraw :is(.ToolIcon_type_button--show, .ExcButton__statusIcon, .disable-zen-mode--visible, .zen-mode-visibility:not(.zen-mode-visibility--hidden)) { visibility: inherit; }
 
 /* ---- Pictures of the exercises. Each part of the drawing sets its own delay and distance. ---- */
 @keyframes fly {
@@ -214,6 +239,33 @@
 /* Many pictures on one page: they move only while you see them. */
 .scene { content-visibility: auto; contain-intrinsic-size: 240px 120px; }
 
+/* ---- The people on a call. `data-state` on their tile says what they do. ---- */
+.face :is(.eyes, .mouth) { transform-box: fill-box; transform-origin: center; }
+.face .eyes { animation: shut 4.7s var(--blink, 0s) infinite; transition: translate 0.35s ease-out; }
+.face .head { transform-origin: 60px 88px; rotate: var(--lean, 0deg); transition: rotate 0.6s var(--ease-spring); }
+.face .mouth { display: none; transform-origin: top; }
+[data-state='speaking'] .face {
+  & .smile { display: none; }
+  & .mouth { display: block; animation: talk 0.92s infinite; }
+  & .head { animation: sway 3.1s ease-in-out infinite; }
+}
+[data-state='listening'] .face .head { --lean: 2deg; animation: attend 9s infinite; }
+[data-state='thinking'] .face { --lean: -3deg; & .eyes { translate: 3px -3px; } & .brows { translate: 0 -1.5px; } }
+[data-state='looking'] .face { --lean: 4deg; & .eyes { translate: 4px 1.5px; } }
+/* Somebody who starts to rest nods, as if to say: go on. */
+:is([data-state='nodding'], [data-state='resting']) .face .head { animation: nod 1.3s; }
+@keyframes shut { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
+@keyframes talk { 0%, 100% { transform: scale(0.8, 0.25); } 18% { transform: none; } 36% { transform: scale(0.7, 0.5); } 54% { transform: scale(1.05, 0.85); } 72% { transform: scale(0.6, 0.35); } 86% { transform: scale(0.9, 0.7); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.4deg) translateY(0.6px); } }
+@keyframes attend { 0%, 70%, 82%, 100% { transform: none; } 74%, 79% { transform: translateY(2.6px); } 76.5% { transform: translateY(0.4px); } }
+@keyframes wave { 50% { transform: scaleY(0.25); } }
+@keyframes nod { 0%, 45%, 100% { transform: none; } 22%, 68% { transform: translateY(4px); } }
+
+/* Somebody is calling: circles spread around the picture. */
+@utility ringing { &::before, &::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--color-edge); border-radius: inherit; animation: ring 2.4s ease-out infinite; } &::after { animation-delay: 1.2s; } }
+@keyframes ring { from { opacity: 0.7; } to { opacity: 0; transform: scale(1.45); } }
+[data-calm] .ringing::before, [data-calm] .ringing::after { opacity: 0; }
+
 /* The "Calm" switch, or the setting of your system. */
-[data-calm] :is(*, ::before, ::after) { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+[data-calm] *, [data-calm] ::before, [data-calm] ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 [data-calm]::view-transition-group(*), [data-calm]::view-transition-old(*), [data-calm]::view-transition-new(*) { animation: none !important; }

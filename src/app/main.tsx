@@ -15,6 +15,7 @@ const Connected = lazy(() => import('@/features/ai/Connected'))
 const Docs = lazy(() => import('@/features/docs/DocsPage'))
 const Join = lazy(() => import('@/features/partners/Join'))
 const Interview = lazy(() => import('@/features/interview/Hub'))
+const ExampleCall = lazy(() => import('@/features/interview/ExampleCall'))
 const Library = lazy(() => import('@/features/library/Library'))
 const Room = lazy(() => import('@/features/interview/Room'))
 const LearningMap = lazy(() => import('@/features/map/LearningMap'))
@@ -68,7 +69,7 @@ function App() {
   const { pathname, hash } = useLocation()
   const [, first = '', second, third] = pathname.split('/')
   // The tabs of a topic are one page, but every exercise and every interview is one of its own.
-  const page = third || Number(second) ? pathname : first
+  const page = third || Number(second) || second === 'example' ? pathname : first
   const clicked = useNavigationType() === 'PUSH'
   // A new page begins at its top. After "back", the browser finds the old place by itself.
   useLayoutEffect(() => { if (clicked && !hash) scrollTo(0, 0) }, [page])
@@ -88,6 +89,7 @@ function App() {
             <Route path="/connect" element={<Connected />} />
             <Route path="/join/:token" element={<Join />} />
             {['/interview', '/interview/quick', '/interview/day', '/interview/friend'].map((path) => <Route key={path} path={path} element={<Interview />} />)}
+            <Route path="/interview/example" element={<ExampleCall />} />
             <Route path="/interview/:id" element={<Room />} />
             <Route path="/questions" element={<Moved to="/interview/quick" />} />
             <Route path="/:track/:tab?" element={<Track />} />

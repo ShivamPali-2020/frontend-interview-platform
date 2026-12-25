@@ -3,6 +3,7 @@ import { Component, useEffect, useState, type CSSProperties, type ReactNode } fr
 import { Link, NavLink, useLocation } from 'react-router'
 import { MiniBar, Rack } from '@/design/Barbell'
 import { Logo } from '@/design/board'
+import { Icon } from '@/design/Icon'
 import { turnCalm, turnTheme, useCalm, useTheme } from '@/design/look'
 import { Strip } from '@/design/Tabs'
 import { Avatar } from '@/features/account/Avatar'
@@ -37,13 +38,14 @@ function Header({ roles }: { roles?: Role[] }) {
   return (
     <header className="bar sticky top-0 z-30 h-(--header) px-3 pt-3 sm:px-5">
       <div className="sheet flex h-14 items-center gap-1 rounded-full! pr-2.5 pl-3">
-        <Link to="/" className="group title flex items-center gap-2.5 text-lg whitespace-nowrap"><Logo className="size-8 shrink-0" /><span className={`${roles && roles.length > 1 ? 'max-[24rem]:sr-only' : 'max-[22.4rem]:sr-only'} ${topic ? 'max-lg:full:sr-only' : ''}`}>Engineering Gym</span></Link>
+        <Link to="/" className="group title flex items-center gap-2 whitespace-nowrap sm:gap-2.5 sm:text-lg"><Logo className="size-8 shrink-0" /><span className={`${roles && roles.length > 1 ? 'max-[27rem]:sr-only' : 'max-[24.3rem]:sr-only'} ${topic ? 'max-lg:full:sr-only' : ''}`}>Engineering Gym</span></Link>
         <nav aria-label="Main" className="ml-5 flex gap-1 max-md:hidden">
           {PLACES.map(({ to, title }) => (
-            <NavLink key={to} to={to} end={to === '/'} className="group relative px-3.5 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink">
+            <NavLink key={to} to={to} end={to === '/'} className={to === '/interview' ? 'group btn-call relative mx-1.5 text-[0.94rem]' : 'group relative px-3.5 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink'}>
               {({ isActive }) => (
                 <>
-                  {isActive && <motion.span layoutId="place" className="absolute inset-0 border-2 border-you" transition={{ type: 'spring', stiffness: 380, damping: 32 }}><Handles /></motion.span>}
+                  {isActive && <motion.span layoutId="place" className={`absolute border-2 border-you ${to === '/interview' ? '-inset-1' : 'inset-0'}`} transition={{ type: 'spring', stiffness: 380, damping: 32 }}><Handles /></motion.span>}
+                  {to === '/interview' && <Live />}
                   <span className="relative">{title}</span>
                 </>
               )}
@@ -51,8 +53,9 @@ function Header({ roles }: { roles?: Role[] }) {
           ))}
         </nav>
         <span className="flex-1" />
+        <NavLink to="/interview" aria-label="Interview" className="btn-call relative size-10 shrink-0 p-0! md:hidden"><Icon name="phone" /><span className="absolute top-0 right-0"><Live /></span></NavLink>
         {/* Where the row of topics is hidden, this leads back. */}
-        {topic && <Link to={`/${open}`} data-note={topic.colour} className="mr-1 hidden items-center gap-1.5 rounded-full border-[1.5px] border-edge bg-note py-1.5 pr-4 pl-2.5 text-[0.94rem] font-semibold whitespace-nowrap text-pen transition-transform hover:-translate-x-1 full:flex"><Icon d="M19 12H5M11 6l-6 6 6 6" /> {topic.title}</Link>}
+        {topic && <Link to={`/${open}`} data-note={topic.colour} className="mr-1 hidden items-center gap-1.5 rounded-full border-[1.5px] border-edge bg-note py-1.5 pr-4 pl-2.5 text-[0.94rem] font-semibold whitespace-nowrap text-pen max-[22rem]:pr-2.5 max-[22rem]:pl-1.5 transition-transform hover:-translate-x-1 full:flex"><Icon name="back" /> {topic.title}</Link>}
         {roles && (
           <button popoverTarget="rack" aria-label={`You train for ${nameOf(roles)}. Change it`} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-full border-[1.5px] border-edge bg-raised px-3 text-[0.94rem] font-bold whitespace-nowrap transition-colors hover:bg-panel sm:px-3.5 ${topic ? 'max-lg:full:hidden' : ''}`}>
             <MiniBar roles={roles} /><span className="max-lg:hidden max-xl:full:hidden">{nameOf(roles)}</span>
@@ -60,7 +63,7 @@ function Header({ roles }: { roles?: Role[] }) {
         )}
         <Switches className="ml-1.5 max-md:hidden" />
         {!person && logins.length > 0 && <Link to="/profile" className="btn max-lg:hidden">Sign in</Link>}
-        <button popoverTarget="menu" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-raised md:hidden" aria-label="Menu"><Icon d="M4 7h16M4 12h16M4 17h16" /></button>
+        <button popoverTarget="menu" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-raised md:hidden" aria-label="Menu"><Icon name="menu" /></button>
       </div>
       <nav id="menu" popover="auto" aria-label="All pages" className="sheet inset-auto top-20 right-3 m-0 w-60 p-2 text-ink shadow-2xl" onClick={(e) => e.currentTarget.hidePopover()}>
         {[...PLACES, { to: '/map', title: 'The whole board' }].map(({ to, title }) => <NavLink key={to} to={to} end={to === '/'} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-raised aria-[current=page]:bg-raised">{title}</NavLink>)}
@@ -86,12 +89,12 @@ function Switches({ className }: { className: string }) {
   return (
     <div className={`flex items-center gap-1 ${className}`}>
       <button className={round} aria-pressed={calm} onClick={turnCalm} title="Calm: nothing moves" aria-label="Calm: nothing moves">
-        <Icon d={calm ? 'M4 12h16' : 'M3 14c2.5-6 5-6 6 0s3.5 6 6 0 3.5-6 6-3'} />
+        <Icon name={calm ? 'calm' : 'lively'} />
       </button>
       <button className={round} onClick={turnTheme} title={theme === 'day' ? 'Night' : 'Day'} aria-label={theme === 'day' ? 'Switch to night' : 'Switch to day'}>
-        <Icon d={theme === 'day' ? 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z' : 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'} />
+        <Icon name={theme === 'day' ? 'night' : 'day'} />
       </button>
-      <Link to="/profile" className={round} title="Your progress" aria-label="Your progress">{person ? <Avatar person={person} className="size-7 text-sm" /> : <Icon d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />}</Link>
+      <Link to="/profile" className={round} title="Your progress" aria-label="Your progress">{person ? <Avatar person={person} className="size-7 text-sm" /> : <Icon name="person" />}</Link>
     </div>
   )
 }
@@ -119,7 +122,8 @@ function Stack({ roles }: { roles?: Role[] }) {
   )
 }
 
-const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+/** Somebody is there for you. The dot rests while you solve something. */
+const Live = () => <span aria-hidden data-note="green" className="relative block size-2.5 rounded-full border-[1.5px] border-edge bg-note before:absolute before:-inset-[1.5px] before:animate-ping before:rounded-full before:bg-note full:before:hidden" />
 
 /** The page that is open is "selected", as in a drawing tool. */
 const Handles = () => ['-top-1 -left-1', '-top-1 -right-1', '-bottom-1 -left-1', '-right-1 -bottom-1'].map((place) => <i key={place} className={`absolute size-1.5 border-[1.5px] border-you bg-panel ${place}`} />)

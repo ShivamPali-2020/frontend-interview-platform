@@ -359,6 +359,20 @@ Its answer.
 - A block of code between the chapter and the answer stands next to the question. Such a question is not part of a round, because half a minute is too short for it. If the code prints something, it belongs in `output.md`.
 - The text of a question is the key under which its answer is saved, here and in `output.md`. No text may appear twice in the app, and none may change later.
 
+## Situations for the interview
+
+`src/features/interview/situations.ts` has at least forty situations for each round, products, and changes for the middle of a call. Every call draws one of each, and the interviewer bends them until they fit together. So a situation is no complete question, only the seed of one:
+
+> a queue of events that reaches the server complete and in order, although the connection drops and the tab may close
+
+- It names what people need, and one detail that makes the usual answer fail. It says neither how to solve it nor which part is hard.
+- It fits to any product and to any change in the list. If it only works for a bank, leave the bank out.
+- It is not an exercise of this site, because people could then prepare for it.
+- It stands in the middle of a sentence: a small letter at the beginning, no full stop at the end.
+- **The text is also the name under which a browser counts how often it came up.** So don't correct old ones without a reason, because a changed one counts as new.
+
+Tests check the number, the form, and that nothing comes back before all others of its round were there.
+
 ## A series of videos
 
 `brief.ts` holds the title, the author and the seasons. It appears as a folder, in "Watch" and in the library.

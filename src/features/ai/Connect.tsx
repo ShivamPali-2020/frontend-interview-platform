@@ -146,7 +146,7 @@ type ConnectProps = { problem: string; provider: Provider; broken: Provider[]; o
 
 /** What to do before the AI can answer: sign in, and then connect an AI. With `onChoose`, any of the services will do. */
 export function Connect({ problem, provider, broken, onChoose, onRetry }: ConnectProps) {
-  const { logins, person, free } = useAccount()
+  const { logins, person, free, call } = useAccount()
   const [connected, setConnected] = useState<Provider>()
   const note = (title: string, content: ReactNode) => (
     <section data-note="green" className="note max-w-prose text-sm leading-relaxed">
@@ -156,7 +156,10 @@ export function Connect({ problem, provider, broken, onChoose, onRetry }: Connec
   )
   if (!person && !atHome) {
     if (!logins.length) return note('Not on this site yet', <p>The AI needs a login, and this site does not have one yet. All problems and chapters work without it.</p>)
-    return note('Sign in first', <><p className="mb-4 text-muted">{free ? `Then hints, reviews and feedback are free, ${free} times a day. For an interview, you connect an AI of your own in the next step.` : 'In the next step, you connect an AI of your own.'}</p><SignIn /></>)
+    const gifts = !free ? 'In the next step, you connect an AI of your own.'
+      : call === 'free' ? `Then a first, short interview is free. So are hints, reviews and feedback, ${free} times a day. For more interviews, you connect an AI of your own.`
+      : `Then hints, reviews and feedback are free, ${free} times a day. For an interview, you connect an AI of your own.`
+    return note('Sign in first', <><p className="mb-4 text-muted">{gifts}</p><SignIn /></>)
   }
   if (connected) return note(`${nameOf(connected)} is connected`, <button className="btn-primary mt-3 self-start" onClick={onRetry}>Go on</button>)
   return note(onChoose ? 'Connect your AI' : `Connect ${nameOf(provider)}`, (
@@ -167,4 +170,10 @@ export function Connect({ problem, provider, broken, onChoose, onRetry }: Connec
       {!person && <button className="btn-primary mt-4 self-start" onClick={onRetry}>Check again</button>}
     </>
   ))
+}
+
+/** The same, if nobody has chosen a service yet. */
+export function ConnectAny(props: Pick<ConnectProps, 'problem' | 'onRetry'>) {
+  const [provider, choose] = useState(providers[0]!)
+  return <Connect {...props} provider={provider} broken={[]} onChoose={choose} />
 }

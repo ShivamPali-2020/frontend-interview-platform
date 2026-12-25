@@ -11,14 +11,16 @@ type FolderProps<T extends string> = {
   locked?: (tab: T) => string | undefined
   /** Buttons next to the tabs. */
   actions?: ReactNode
+  /** Its place in a `call`. */
+  part?: string
   className?: string
   children: ReactNode
 }
 
 /** A sheet with index tabs on its upper edge. */
-export function Folder<T extends string>({ label, tabs, value, onChange, show = (tab) => tab, locked, actions, className = '', children }: FolderProps<T>) {
+export function Folder<T extends string>({ label, tabs, value, onChange, show = (tab) => tab, locked, actions, part, className = '', children }: FolderProps<T>) {
   return (
-    <section aria-label={label} className={`flex min-h-0 min-w-0 flex-col ${className}`}>
+    <section aria-label={label} data-part={part} className={`flex min-h-0 min-w-0 flex-col ${className}`}>
       <div className="z-1 -mb-[1.5px] flex min-h-11 items-end justify-between gap-3 px-4">
         <div role="tablist" aria-label={label} className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
           {tabs.map((tab) => (

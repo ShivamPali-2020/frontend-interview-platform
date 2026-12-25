@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { FREE, relay } from './ai.ts'
 import type { Env } from './env.ts'
 import { openSite } from './testing.ts'
+import { BARELY, CALLS, today } from './usage.ts'
 
 const model = vi.fn()
 let gym: Awaited<ReturnType<typeof openSite>>
@@ -133,4 +134,52 @@ test('everybody gets some free answers a day, and one that fails does not count'
   expect(await ask()).toMatchObject({ status: 429, error: { message: expect.stringContaining('used up') } })
   expect(model).not.toHaveBeenCalled()
   expect((await throughRelay({ cookie: '' }, 'free/chat/completions', { body: { messages: [] } })).status).toBe(401)
+})
+
+test('everybody gets one free call, and a day has room for some of them', async () => {
+  const { DB } = gym.env
+  const stateOf = async (who: Person) => (await who.ask('GET', '/api/me')).body.call
+  const turn = (who: Person, more: object = {}) => throughRelay(who, 'call/chat/completions', { body: { messages: [{ role: 'user', content: 'I would use a map.' }], ...more } })
+  const later = (who: Person, days: number, count?: number) => DB.prepare("UPDATE usage SET day = ?, count = coalesce(?, count) WHERE user = ? AND kind = 'call'").bind(today() - days, count ?? null, who.id).run()
+  model.mockImplementation(async () => new Response('data: {"response":"Why?"}\n\n').body)
+
+  const amy = await gym.person('amy')
+  expect([(await gym.ask('GET', '/api/me')).body.call, await stateOf(amy)]).toEqual(['free', 'free'])
+  expect(await turn(amy)).toMatchObject({ status: 200, text: 'data: {"response":"Why?"}\n\n' })
+  // Quick and short, except for the report. The page cannot change that.
+  expect(model).toHaveBeenLastCalledWith('@cf/zai-org/glm-4.7-flash', { messages: [{ role: 'user', content: 'I would use a map.' }], stream: true, max_completion_tokens: 600, chat_template_kwargs: { enable_thinking: false } })
+  await turn(amy, { response_format: { type: 'json_schema' }, max_completion_tokens: 1e6 })
+  expect(model).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ max_completion_tokens: 4000 }))
+  // The free answers of the day are something else.
+  expect((await amy.ask('GET', '/api/me')).body.free).toBe(FREE)
+
+  // Who had to stop at the very beginning may start again on another day. After that, the call counts.
+  expect(await stateOf(amy)).toBe('free')
+  await later(amy, 3)
+  for (let i = 2; i <= BARELY; i++) expect((await turn(amy)).status).toBe(200)
+  expect(await stateOf(amy)).toBe('used')
+  await later(amy, 1)
+  expect((await turn(amy)).status).toBe(429)
+
+  // All places of today are taken. Whoever is in the middle of a call goes on, and nobody else can start.
+  const bea = await gym.person('bea')
+  expect((await turn(bea)).status).toBe(200)
+  const others = await Promise.all(Array.from({ length: CALLS - 1 }, (_, i) => gym.person(`caller${i}`)))
+  await Promise.all(others.map((who) => DB.prepare("INSERT INTO usage VALUES (?, 'call', ?, 1)").bind(who.id, today()).run()))
+  const cem = await gym.person('cem')
+  expect([await stateOf(cem), (await gym.ask('GET', '/api/me')).body.call, await stateOf(bea), await stateOf(amy)]).toEqual(['full', 'full', 'free', 'used'])
+  expect(await turn(cem)).toMatchObject({ status: 429, error: { message: expect.stringContaining('no free call') } })
+  expect((await turn(bea)).status).toBe(200)
+  // But not for ever.
+  await later(bea, 0, 40)
+  expect((await turn(bea)).status).toBe(429)
+  await DB.prepare("DELETE FROM usage WHERE kind = 'call'").run()
+  expect(await stateOf(cem)).toBe('free')
+  expect((await throughRelay({ cookie: '' }, 'call/chat/completions', { body: { messages: [] } })).status).toBe(401)
+})
+
+test('a site without an AI of its own says nothing about free calls', async () => {
+  const { DB } = gym.env
+  const { aiOf } = await import('./ai.ts')
+  expect(await aiOf({ DB } as Env)).toEqual({ services: [] })
 })

@@ -1,6 +1,7 @@
 import { use, useEffect, useMemo, useRef, useState } from 'react'
 import { Folder } from '@/design/Folder'
 import { List, Section } from '@/design/Text'
+import { DefendIt } from '@/features/interview/Ring'
 import { BriefPanel, type Review } from '@/lab/BriefPanel'
 import { Editor, languageOf } from '@/lab/Editor'
 import { FileEditor } from '@/lab/FileEditor'
@@ -84,7 +85,7 @@ export default function Build({ card }: { card: Card }) {
             >
               <LivePreview sandbox={sandbox} busy={state.running} sizes={isPage} />
             </Folder>
-            <Results result={state.result} running={state.running} solved={state.progress.unlocked} />
+            <Results result={state.result} running={state.running} solved={state.progress.unlocked} next={state.progress.solved && card.kind !== 'designs' && <DefendIt slug={item.slug} />} />
           </div>
         </div>
       )}

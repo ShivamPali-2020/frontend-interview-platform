@@ -16,7 +16,7 @@ export default function Privacy() {
         <Part title="After you sign in">
           {logins.length === 0 && <p>This site has no login yet. When it has one, this is how it works.</p>}
           <p>Google or GitHub tells the site your <b>name, email address and picture</b>. The site cannot do anything in your account there. A cookie keeps you signed in for about two months after your last visit, and the site uses cookies for nothing else.</p>
-          <p>Your <b>progress</b> is saved in a database, so that it is on all your devices: code, runs, reviews, notes, answers, the reports of your interviews, what you train for, and the steps that you skipped.</p>
+          <p>Your <b>progress</b> is saved in a database, so that it is on all your devices: code, runs, reviews, notes, answers, the reports of your interviews and what came up in them, what you train for, and the steps that you skipped.</p>
           <p>Your <b>résumé</b>, the job description, and the conversation, code and whiteboard of an interview stay in the browser where you had it.</p>
           <p>As on any site, the person who runs it could look into the database.</p>
         </Part>
@@ -26,12 +26,13 @@ export default function Privacy() {
         </Part>
         <Part title="AI">
           <p>An AI gets something only when you ask it, or while an interviewer watches you work. Then your words, your code and, in an interview, your résumé and the job description go to the service that you connected. This site passes them on without keeping them. What the service does with them is in its own rules.</p>
-          <p>The free answers of this site come from Cloudflare, which does not train on them and does not keep them.</p>
+          <p>The free answers of this site and your first interview come from Cloudflare, which does not train on them and does not keep them. The site counts them, and remembers on which day you had this interview.</p>
           <p>A key that you save here is encrypted, and no page ever shows it again. You can remove it on your <Link to="/profile#ai" className="font-semibold underline hover:text-accent">profile</Link>.</p>
         </Part>
         <Part title="Other companies">
           <p>The site runs at <b>Cloudflare</b>, which sees your internet address, as every host does. When something fails, a note about that request stays there for up to 7 days.</p>
-          <p>If you answer an interviewer by <b>voice</b>, your browser turns it into text. Chrome sends the sound to Google for that.</p>
+          <p>If you answer an interviewer by <b>voice</b>, your browser turns it into text. Chrome sends the sound to Google for that. The browser also reads the words of the interviewer aloud. Voices that are called “Google” or “Online” are made at Google or Microsoft, which get these words.</p>
+          <p>The picture of your <b>camera</b> stays on the page in front of you. Nobody gets it, not even the AI, and nothing is recorded.</p>
           <p><b>Videos</b> and their small pictures come from YouTube, and pages of the <b>documentation</b> from their own sites. Such a site sees your visit when a page here shows something of it.</p>
         </Part>
         <Part title="Take it with you, or delete it">

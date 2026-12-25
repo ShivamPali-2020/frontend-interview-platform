@@ -4,6 +4,8 @@ Train for your next interview the way engineers work: solve what really goes wro
 
 ![The start page, half by day and half at night](docs/board.jpg)
 
+![A mock interview: Meera asks, draws in her own colour on the whiteboard, and the task stands on a sheet next to it](docs/call.jpg)
+
 **What do you train for? Put it on the bar.** The plates decide which topics you see. Frontend is there: JavaScript, CSS, React and system design. TypeScript, Node.js, databases, testing, Playwright and Java are coming, and until then their pages lead to good ones elsewhere.
 
 ## What is inside
@@ -18,7 +20,7 @@ Practice comes first, in every topic.
 - **Chapters.** A React course, told as the story of one product. Every chapter explains the idea first, with examples that run. Then comes a problem, and then the interview questions.
 - **Designs.** Ten big frontends, from a search box to a live match: learn the ideas, break a model of it, build the hard part, draw it, and defend it. Finished ones lie next to them, below a cover.
 - **Interview questions.** Answer out loud, then turn the note over. **Rapid fire** is ten of them in five minutes.
-- **Mock interviews.** An interviewer who talks with you, shares an editor and a whiteboard, asks what your last answer left open, and writes a report.
+- **Mock interviews** that feel like a video call. Somebody says hello, asks about you, and then "okay, let's build …". You talk, write and draw, they ask what your last answer left open, and halfway something changes. The report goes through the task line by line. New questions every time, and you can [watch one first](src/features/interview/example.ts).
 - **A library.** Playlists as folders, the official docs, and your own links.
 - **A map** of everything, with your own sticky notes.
 - **Partners.** Invite a friend. You see each other's days and solved problems, send challenges, and compare your code after both of you have solved it.
@@ -61,7 +63,7 @@ Interviews, code reviews, feedback and the tutor need one. Everything else works
 
 **On your own computer**, put the key into the file `.env.local`. The profile shows the right line for each service, such as `GEMINI_API_KEY=…`. Git ignores this file. For Claude, there is a way without a key: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`
 
-**On a website with a login**, everybody connects their own on the profile. Keys are encrypted, and no page ever shows one again. For reviews, feedback and the tutor there are also a few free answers a day.
+**On a website with a login**, everybody connects their own on the profile. Keys are encrypted, and no page ever shows one again. For reviews, feedback and the tutor there are also a few free answers a day, and the first interview is free.
 
 [How the AI works](docs/ai.md) says what is sent, and what an answer costs.
 

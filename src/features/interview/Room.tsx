@@ -1,24 +1,25 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { Note, Stamp, tiltOf } from '@/design/board'
-import { Code, List, Rich } from '@/design/Text'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router'
+import { Folder } from '@/design/Folder'
+import { Pills } from '@/design/Pills'
+import { Rich } from '@/design/Text'
 import { useAsk } from '@/features/ai/ask'
-import { PROVIDERS, type Answer, type Message } from '@/features/ai/config'
-import { price, Problem, Thinking, Written } from '@/features/ai/ui'
+import type { Answer, Message } from '@/features/ai/config'
+import { ConnectAny } from '@/features/ai/Connect'
+import { Problem, Written } from '@/features/ai/ui'
 import { patience, useMic, useSpeaker } from '@/features/ai/voice'
-import { CodeBlock } from '@/lab/Editor'
-import type { Files } from '@/lib/content'
+import { useAccount } from '@/lib/account'
 import { deleteInterview, getInterview, saveInterview, type Interview } from '@/lib/db'
-import { cardOf, tracks } from '@/lib/registry'
-import { Desk } from './Desk'
-import { below, given, news, nextLook, reportQuestion, SCORES, speech, turns, withTurn, type Report } from './interview'
-import { Presence } from './Presence'
-import { interviewerName, ROUNDS, screenOf } from './rounds'
+import { Desk, type Place } from './Desk'
+import { below, given, news, nextLook, sheetOf, speech, spoken, turns, withTurn } from './interview'
+import { personOf } from './people'
+import { PLACES, ReportPage } from './ReportPage'
+import { ROUNDS, screenOf } from './rounds'
+import { Caller, Mirror, Round, useCamera, type State } from './Stage'
+import { useOnOpen } from './useOnOpen'
 import type { Drawing } from './Whiteboard'
-
-const Picture = lazy(async () => ({ default: (await import('./Whiteboard')).Picture }))
 
 export default function InterviewPage() {
   const id = Number(useParams().id)
@@ -32,18 +33,12 @@ export default function InterviewPage() {
   )
 }
 
-/** Runs once when the page opens. In development React mounts twice, and a second question would cost money. */
-function useOnOpen(start: () => void) {
-  useEffect(() => {
-    const timer = setTimeout(start)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-}
+const PLACE_NAMES = { editor: 'Editor', board: 'Board', project: 'Code' }
 
 function Room({ interview }: { interview: Interview }) {
   const { id, provider, topic, minutes, byVoice, handsFree, voice, accent, system, messages, watch } = interview
   const navigate = useNavigate()
+  const { services } = useAccount()
   // As if the call had begun `used` milliseconds ago.
   const [start] = useState(() => Date.now() - interview.used)
   const [draft, setDraft] = useState('')
@@ -62,10 +57,17 @@ function Room({ interview }: { interview: Interview }) {
   const sent = useRef(false)
   const mic = useMic(accent, hear)
   const speaker = useSpeaker(voice, () => (interrupted.current || !draft) && listen())
+  const camera = useCamera((useLocation().state as { camera?: boolean } | null)?.camera)
   const answered = messages.at(-1)!.role === 'user'
   const goesOut = handsFree && mic.listening && !answered ? due : undefined
+
+  const person = personOf(interview)
   const said = turns(messages)
-  const task = messages.flatMap((m) => given(m).task ?? []).at(-1)
+  const writing = answered ? speech(ai.text) : ''
+  const sheet = sheetOf(answered && ai.text ? [...messages, { role: 'assistant', content: ai.text }] : messages)
+  const nods = said.at(-1)?.nods
+  const state: State = ai.busy && !ai.text ? 'thinking' : speaker.speaking || ai.busy ? 'speaking' : eyes.busy ? 'looking' : nods && !draft ? 'nodding' : mic.listening || draft ? 'listening' : 'resting'
+  const question = writing || said.findLast((turn) => turn.who === 'Interviewer' && turn.text)?.text
 
   function write(text: string) {
     eyes.stop()
@@ -104,10 +106,10 @@ function Room({ interview }: { interview: Interview }) {
     return saveInterview(id, ({ code, cost }) => ({ messages: [...history, message], used: Date.now() - start, cost: cost + answer.cost, code: editor ? below(code, editor) : code }))
   }
 
-  async function reply(history: Message[]) {
+  async function reply(history: Message[], who = provider) {
     speaker.hush()
     interrupted.current = false
-    const answer = await ai.run({ provider, task: 'interview', system, messages: history }, (text) => {
+    const answer = await ai.run({ provider: who, task: 'interview', system, messages: history }, (text) => {
       if (sent.current) mic.stop()
       sent.current = false
       if (byVoice) speaker.say(speech(text), false)
@@ -116,7 +118,15 @@ function Room({ interview }: { interview: Interview }) {
     if (byVoice) speaker.say(speech(answer.text), true)
     await save(history, answer)
   }
-  useOnOpen(() => answered && void reply(messages))
+  // After hello, it is your turn. Nobody has asked an AI yet.
+  useOnOpen(() => (answered ? void reply(messages) : byVoice && messages.length === 2 && speaker.say(spoken(messages[1]!), true)))
+
+  /** The free AI has reached its end, but one of your own goes on in the same conversation. */
+  async function again() {
+    const own = provider === 'call' && services.length > 0
+    if (own) await saveInterview(id, { provider: undefined })
+    void reply(messages, own ? undefined : provider)
+  }
 
   /** The interviewer looks at your screen while you work. Mostly, they say nothing. */
   async function look() {
@@ -171,7 +181,7 @@ function Room({ interview }: { interview: Interview }) {
 
   async function end() {
     const now = live((await getInterview(id))!)
-    const worked = said.some((turn) => turn.who === 'You') || news(now).length > 0
+    const worked = said.some((turn) => turn.who === 'You') || (!now.defends && news(now).length > 0)
     if (!confirm(worked || draft.trim() ? 'End the call and get your report?' : 'You have not answered yet. Leave the call and delete it?')) return
     mic.stop()
     speaker.hush()
@@ -187,70 +197,88 @@ function Room({ interview }: { interview: Interview }) {
     await saveInterview(id, { messages: last, used, endedAt: Date.now() })
   }
 
+  const screen = screenOf(topic)
+  const [tab, setTab] = useState<'Task' | 'Conversation'>('Task')
+  const [place, setPlace] = useState<Place>('notes')
+  // How much the interviewer has added to each place, and how much of that you have seen.
+  const added: Record<Place, number> = { notes: Number(!!sheet.task) + sheet.asked.length + sheet.changes.length, work: messages.filter((message) => given(message).editor || given(message).board).length, app: 0 }
+  const [seen, setSeen] = useState(added)
+  function go(next: Place) {
+    setSeen({ ...seen, [place]: added[place], [next]: added[next] })
+    setPlace(next)
+  }
+
   return (
-    <div data-full className={`workspace ${screenOf(topic) === 'editor' ? 'lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]' : 'lg:grid-cols-[minmax(0,4fr)_minmax(0,9fr)]'}`}>
-      <section aria-label="Interview" className="sheet flex min-h-0 flex-col overflow-hidden">
-        <header className="relative flex min-h-14 shrink-0 items-center gap-4 border-b-[1.5px] border-line px-5 text-sm">
-          <h1 className="title mr-auto text-lg">{topic}</h1>
-          <Clock start={start} minutes={minutes} />
-          <button className="btn shrink-0" onClick={end}>End the call</button>
-        </header>
-        {task && (
-          <details open className="group max-h-[45%] shrink-0 overflow-auto border-b-[1.5px] border-line px-5 text-sm leading-relaxed">
-            <summary className="sticky top-0 z-1 flex bg-panel py-3 text-base font-bold marker:content-none hover:text-accent">
-              <span className="mr-auto">Your task</span>
-              <span aria-hidden className="text-faint transition-transform group-open:rotate-45">+</span>
-            </summary>
-            <div className="pb-4"><Written text={task} /></div>
-          </details>
-        )}
-        <Transcript name={interviewerName(interview)} said={said} writing={answered ? speech(ai.text) : ''} waiting={ai.busy} />
-        <div className="border-t-[1.5px] border-line px-5 py-4">
+    <div data-full className="call">
+      <h1 className="sr-only">{topic} with {person.name}</h1>
+      <div data-part="people" className="relative flex gap-3">
+        <Caller person={person} state={state} beat={messages.length} className="size-19 sm:size-26 lg:h-[clamp(6.5rem,15vh,10rem)] lg:w-auto lg:flex-1" />
+        <Mirror stream={camera.stream} hears={mic.listening} className={`lg:h-[clamp(6.5rem,15vh,10rem)] lg:flex-1 max-lg:absolute! max-lg:-right-1.5 max-lg:-bottom-1.5 max-lg:size-10 max-lg:rounded-xl sm:max-lg:size-13 ${camera.stream ? '' : 'max-lg:hidden'}`} />
+      </div>
+
+      <div data-part="controls" className="flex flex-wrap items-center gap-2 max-[24rem]:gap-1">
+        <Pills label="What you see" options={screen === 'project' ? ['notes', 'work', 'app'] : ['notes', 'work']} value={place} onChange={go} show={(part: Place) => `${part === 'notes' ? 'Notes' : part === 'app' ? 'App' : PLACE_NAMES[screen]}${part !== place && added[part] > seen[part] ? ' •' : ''}`} className="-ml-1 gap-0! max-[24rem]:*:px-2.5 lg:hidden!" />
+        <Clock start={start} minutes={minutes} />
+        <span className="flex-1" />
+        {byVoice && <Round label={mic.listening ? 'Pause the microphone' : speaker.speaking ? 'Interrupt and answer' : 'Speak'} icon={mic.listening ? 'mic' : 'micOff'} aria-pressed={mic.listening} disabled={answered} onClick={talk} />}
+        <Round label={camera.stream ? 'Turn the camera off' : 'Turn the camera on. Only you see it'} icon={camera.stream ? 'camera' : 'cameraOff'} aria-pressed={!!camera.stream} onClick={camera.turn} />
+        <Round label="End the call" icon="hangUp" className="border-fail! bg-fail! text-canvas! hover:opacity-85 lg:w-14 lg:rounded-full" onClick={end} />
+      </div>
+
+      <div data-part="words" className="max-h-28 overflow-auto overscroll-contain lg:max-h-[22vh]" aria-live="polite" aria-busy={!!writing}>
+        {nods && !writing && <p className="hand text-lg leading-none text-interviewer">{person.name} nods.</p>}
+        <p className="leading-snug font-bold tracking-[-0.01em] text-pretty lg:text-[1.15rem]">{question}</p>
+        {ai.busy && !ai.text && <Late>The AI is slow at the moment. Your answer is saved.</Late>}
+      </div>
+
+      <Folder label="Notes" tabs={['Task', 'Conversation']} value={tab} onChange={setTab} part="notes" className={place === 'notes' ? '' : 'max-lg:invisible'}>
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           {ai.error ? (
-            <Problem error={ai.error} onRetry={() => reply(messages)} />
-          ) : (
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <Presence state={ai.busy && !ai.text ? 'Thinking' : speaker.speaking || ai.busy ? 'Speaking' : mic.listening ? 'Listening' : 'Your turn'} />
-                {ai.busy && !ai.text && <Late>The AI is slow at the moment. Your answer is saved.</Late>}
-              </div>
-              <button className="btn shrink-0" disabled={answered} onClick={() => send(`${draft} Can you give me a hint?`)}>Ask for a hint</button>
+            <div className="p-4">
+              {provider === 'call' ? <><p role="alert" className="mb-4 text-sm text-fail">{ai.error.message}</p><ConnectAny problem="The call goes on where it stopped." onRetry={again} /></> : <Problem error={ai.error} onRetry={again} />}
             </div>
-          )}
-          <textarea
-            aria-label="Your answer"
-            rows={4}
-            className="field mt-3 w-full resize-y text-base"
-            placeholder={byVoice ? 'Your words appear here while you speak. You can correct them.' : 'Write as you would speak.'}
-            value={draft}
-            onChange={(e) => {
-              mic.stop()
-              write(e.target.value)
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && send()}
-          />
-          {mic.problem && <p role="alert" className="mt-1 text-sm text-fail">{mic.problem}</p>}
-          <div className="mt-2 flex flex-wrap justify-end gap-2">
-            {byVoice && <button className="btn mr-auto" disabled={answered} onClick={talk}>{mic.listening ? 'Pause the microphone' : speaker.speaking ? 'Interrupt and answer' : 'Speak'}</button>}
-            <SendButton due={goesOut} disabled={!draft.trim() || answered} onWait={() => setDue(undefined)} onSend={() => send()} />
-          </div>
+          ) : tab === 'Task' ? <Sheet sheet={sheet} screen={screen} name={person.name} /> : <Transcript name={person.name} said={said} writing={writing} />}
+        </div>
+      </Folder>
+
+      <div data-part="work" className={place === 'notes' ? 'max-lg:invisible' : ''}>
+        <Desk interview={interview} place={place} drawing={drawing} looking={eyes.busy} speaking={speaker.speaking} onOutput={(text) => void (output.current = text)} onWork={work} onRun={() => send()} />
+      </div>
+
+      <div data-part="answer">
+        <textarea
+          aria-label="Your answer"
+          rows={2}
+          className="field block max-h-40 w-full resize-y field-sizing-content"
+          placeholder={byVoice ? 'Your words appear here while you speak. You can correct them.' : 'Write as you would speak.'}
+          value={draft}
+          onChange={(e) => {
+            mic.stop()
+            write(e.target.value)
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && send()}
+        />
+        {(mic.problem || camera.problem) && <p role="alert" className="mt-1 text-sm text-fail">{mic.problem || camera.problem}</p>}
+        <div className="mt-2 flex items-center justify-end gap-2">
           {byVoice && (
-            <label className="mt-3 flex w-fit items-center gap-2 text-sm text-muted">
+            <label className="mr-auto flex w-fit items-center gap-2 text-sm font-semibold text-muted" title="Send my answer when I stop talking">
               <input
                 type="checkbox"
-                className="accent-accent"
+                className="size-4 accent-accent"
                 checked={!!handsFree}
                 onChange={(e) => {
                   setDue(undefined)
                   void saveInterview(id, { handsFree: e.target.checked })
                 }}
               />
-              Send my answer when I stop talking
+              Hands-free
             </label>
           )}
+          <SendButton due={goesOut} disabled={!draft.trim() || answered} onWait={() => setDue(undefined)} onSend={() => send()}>
+            <Round label="Ask for a hint" icon="hint" className="size-9!" disabled={answered} onClick={() => send(`${draft} Can you give me a hint?`)} />
+          </SendButton>
         </div>
-      </section>
-      <Desk interview={interview} drawing={drawing} looking={eyes.busy} speaking={speaker.speaking} onOutput={(text) => void (output.current = text)} onWork={work} onRun={() => send()} />
+      </div>
     </div>
   )
 }
@@ -262,13 +290,15 @@ function Late({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => setLate(true), 12_000)
     return () => clearTimeout(timer)
   }, [])
-  return late && <p role="status" className="text-sm text-faint">{children}</p>
+  return late && <p role="status" className="text-sm text-muted">{children}</p>
 }
 
 const COUNTDOWN = 3
 
+type SendButtonProps = { due?: number; disabled: boolean; onWait: () => void; onSend: () => void; /** What stands next to it, as long as nothing counts down. */ children: ReactNode }
+
 /** Before an answer goes out by itself, the button counts down. */
-function SendButton({ due, disabled, onWait, onSend }: { due?: number; disabled: boolean; onWait: () => void; onSend: () => void }) {
+function SendButton({ due, disabled, onWait, onSend, children }: SendButtonProps) {
   const [left, setLeft] = useState(Infinity)
   useEffect(() => {
     const tick = () => setLeft(due ? Math.max(1, Math.ceil((due - Date.now()) / 1000)) : Infinity)
@@ -279,10 +309,10 @@ function SendButton({ due, disabled, onWait, onSend }: { due?: number; disabled:
   const soon = left <= COUNTDOWN
   return (
     <>
-      {soon && <button className="btn" onClick={onWait}>Wait</button>}
-      <button className="btn-primary relative min-w-36 overflow-hidden tabular-nums" disabled={disabled} onClick={onSend}>
+      {soon ? <button className="btn" onClick={onWait}>Wait</button> : children}
+      <button className="btn-primary relative min-w-32 overflow-hidden py-2 tabular-nums" disabled={disabled} onClick={onSend}>
         {soon && <motion.span aria-hidden className="absolute inset-0 origin-left bg-canvas/25" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: COUNTDOWN, ease: 'linear' }} />}
-        <span className="relative">{soon ? `Sending in ${left}` : 'Send answer ⌘↵'}</span>
+        <span className="relative">{soon ? `Sending in ${left}` : 'Send answer'}</span>
       </button>
     </>
   )
@@ -295,223 +325,95 @@ function Clock({ start, minutes }: { start: number; minutes: number }) {
     return () => clearInterval(timer)
   }, [])
   const seconds = Math.max(0, Math.floor((now - start) / 1000))
-  const part = Math.min(1, seconds / (minutes * 60))
+  const over = seconds >= minutes * 60
   return (
-    <>
-      <span className={`font-semibold whitespace-nowrap tabular-nums ${part < 1 ? 'text-muted' : 'text-fail'}`}>
-        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} of {minutes}:00{part === 1 && ', time is up'}
-      </span>
-      <span aria-hidden className="absolute inset-x-0 -bottom-[1.5px] h-1 origin-left bg-note transition-transform duration-1000 ease-linear" style={{ transform: `scaleX(${part})` }} />
-    </>
+    <span className={`flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap tabular-nums ${over ? 'text-fail' : 'text-muted'}`} title={over ? 'Time is up' : `${minutes} minutes in total`}>
+      <svg viewBox="0 0 20 20" aria-hidden className="size-5 -rotate-90 max-sm:hidden"><circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--color-line)" strokeWidth="3" /><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" strokeWidth="3" pathLength="1" strokeDasharray={`${Math.min(1, seconds / (minutes * 60))} 1`} /></svg>
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}{over && <span className="sr-only">, time is up</span>}
+    </span>
   )
 }
 
-type Said = ReturnType<typeof turns>
-const PLACES: Record<string, string> = { editor: 'the editor', board: 'the whiteboard', task: 'your task' }
-const placesOf = (shown: Said[number]['shown']) => new Intl.ListFormat('en').format(shown.map(([name]) => PLACES[name] ?? name))
+const DO = { editor: 'write', board: 'draw', project: 'build' }
 
-function Transcript({ name, said, writing, waiting }: { name: string; said: Said; writing: string; waiting: boolean }) {
+/** What is new must not hide below the edge of the sheet. Out here, it is always the same function, so React calls it only once for each note. */
+const intoView = (note: HTMLElement | null) => note?.scrollIntoView({ block: 'nearest' })
+
+/** What lies next to your work: the task, what you asked about it, and what has changed. Until it is there, it says how the call goes. */
+export function Sheet({ sheet: { task, asked, changes }, screen, name }: { sheet: ReturnType<typeof sheetOf>; screen: keyof typeof DO; name: string }) {
+  if (!task)
+    return (
+      <div className="p-5">
+        <p className="hand mb-3 text-2xl leading-tight text-accent">How this call goes</p>
+        <ol className="space-y-2 text-[0.95rem] text-muted [counter-reset:step]">
+          {['A bit about you. Two or three minutes are enough.', `${name} shows you what to build. It lands here.`, 'Ask about everything that is unclear. The answers land here, too.', `You ${DO[screen]} and talk. ${name} asks back.`, 'Something changes, as in real life.', 'You get a report, line by line.'].map((step, i) => (
+            <li key={step} className={`grid grid-cols-[1.6rem_minmax(0,1fr)] ${i ? '' : 'font-bold text-ink'}`}><span className="hand text-xl leading-6 text-accent">{i + 1}</span>{step}</li>
+          ))}
+        </ol>
+      </div>
+    )
+  // The first line is the title, with or without stars.
+  const [, title, about = ''] = /^[#* ]*(.+?)\**\s*(?:\n([\s\S]*))?$/.exec(task) ?? []
+  return (
+    <div className="space-y-5 p-5 text-[0.95rem] leading-relaxed">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <h2 className="title mb-2 text-xl leading-tight">{title}</h2>
+        <Written text={about} />
+      </motion.div>
+      {changes.map((change) => (
+        <motion.div key={change} ref={intoView} data-note="pink" className="note scroll-mb-14 px-4 py-3" initial={{ opacity: 0, y: -30, rotate: 4 }} animate={{ opacity: 1, y: 0, rotate: -0.8 }} transition={{ type: 'spring', stiffness: 220, damping: 16 }}>
+          <p className="hand text-xl leading-tight">New</p>
+          <p><Rich text={change} /></p>
+        </motion.div>
+      ))}
+      {asked.length > 0 && (
+        <section>
+          <h2 className="hand mb-1 text-xl text-accent">You asked</h2>
+          <ul className="divide-y-[1.5px] divide-line">
+            {asked.map((line) => {
+              const [, what = '', answer = line] = /^(.+?[?:]):?\s*(\S.*)$/.exec(line) ?? []
+              return <motion.li key={line} className="py-1.5" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}><b>{what}</b> <Rich text={answer} /></motion.li>
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+const placesOf = (shown: ReturnType<typeof turns>[number]['shown']) => new Intl.ListFormat('en').format(shown.map(([name]) => PLACES[name] ?? name))
+
+/** Everything that was said. */
+export function Transcript({ name, you, said, writing = '' }: { name: string; /** Somebody else than you. */ you?: string; said: ReturnType<typeof turns>; writing?: string }) {
   const bottom = useRef<HTMLDivElement>(null)
   // While you work in silence, there is nothing to read.
   const lines = said.filter((turn) => turn.text || turn.who === 'Interviewer')
   if (writing) lines.push({ who: 'Interviewer', text: writing, shown: [], nods: false })
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: 'end' })
+    bottom.current?.scrollIntoView({ block: 'nearest' })
   }, [lines.length, writing])
   return (
-    <div className="min-h-[40vh] flex-1 space-y-6 overflow-auto overscroll-contain px-5 py-8 sm:px-8 lg:min-h-0" aria-live="polite" aria-busy={!!writing}>
-      {!lines.length && waiting && (
-        <div className="grid h-full place-content-center justify-items-center gap-3 text-muted">
-          <Presence state="Thinking" big silent />
-          Your interviewer is preparing the first question
-        </div>
-      )}
+    <div className="space-y-3.5 p-4 text-[0.95rem] leading-snug">
       {lines.map(({ who, text, shown, nods }, i) => (
-        <motion.div key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 24 }}>
+        <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           {who === 'You' ? (
-            <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-note px-4 py-2 text-pen">
+            <div className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-sm bg-note px-3.5 py-2 text-pen">
+              {you && <p className="text-xs font-bold">{you}</p>}
               <p className="whitespace-pre-wrap">{text}</p>
               {shown.length > 0 && <p className="mt-1 text-sm opacity-75">You also changed {placesOf(shown)}.</p>}
             </div>
           ) : nods ? (
             <p className="hand text-lg text-interviewer">{name} nods.</p>
           ) : (
-            <div className={`max-w-prose leading-snug text-pretty transition-[font-size,color] duration-300 ${i === lines.length - 1 ? 'text-2xl font-bold tracking-[-0.01em]' : 'text-lg font-semibold text-muted'}`}>
+            <div className="max-w-prose">
+              <p className="text-xs font-bold text-interviewer">{name}</p>
               {text}
-              {shown.length > 0 && <p className="hand mt-1 text-xl text-interviewer">Look at {placesOf(shown)}.</p>}
+              {shown.length > 0 && <p className="hand mt-0.5 text-lg text-interviewer">Look at {placesOf(shown)}.</p>}
             </div>
           )}
         </motion.div>
       ))}
       <div ref={bottom} />
     </div>
-  )
-}
-
-/** What you drew, wrote and said. */
-function Record({ interview: { topic, messages, board = [], code } }: { interview: Interview }) {
-  return (
-    <section>
-      {board.length > 0 && (
-        <>
-          <Heading>Your whiteboard</Heading>
-          <div className="sheet mb-8 overflow-hidden">
-            <Suspense fallback={<p className="p-5 text-sm text-muted">Opening the whiteboard…</p>}><Picture elements={board} /></Suspense>
-          </div>
-        </>
-      )}
-      {Object.entries(screenOf(topic) === 'project' ? (JSON.parse(code) as Files) : { 'Your editor': code }).map(([name, text]) => text.trim() && <Fold key={name} title={name}><CodeBlock code={text} /></Fold>)}
-      <Fold title="Transcript">
-        <div className="space-y-4">
-          {turns(messages).map(({ who, text, shown, nods }, i) => (
-            <div key={i} className="max-w-prose">
-              <p className="text-sm text-faint">{nods ? 'Interviewer nods' : who === 'You' && !text ? 'You worked' : who}</p>
-              <p className={`whitespace-pre-wrap ${who === 'You' ? 'text-muted' : ''}`}>{text}</p>
-              {shown.map(([name, content]) => (
-                <details key={name} className="mt-1 text-sm">
-                  <summary className="cursor-pointer text-faint hover:text-accent">{name === 'board' ? 'the whiteboard, as text' : (PLACES[name] ?? name)}</summary>
-                  <div className="mt-2"><Code>{content}</Code></div>
-                </details>
-              ))}
-            </div>
-          ))}
-        </div>
-      </Fold>
-    </section>
-  )
-}
-
-function ReportPage({ interview }: { interview: Interview }) {
-  const { id, provider, topic, level, startedAt, used, report, reporter = '', messages, cost } = interview
-  const navigate = useNavigate()
-  const ai = useAsk()
-  // On your other devices, there is only the report.
-  const here = messages.length > 0
-
-  async function write() {
-    const answer = await ai.run(reportQuestion(interview))
-    if (answer) await saveInterview(id, { report: JSON.parse(answer.text) as Report, reporter: answer.model, cost: cost + answer.cost })
-  }
-  useOnOpen(() => report || void write())
-
-  async function remove() {
-    if (!confirm('Delete this interview and its report?')) return
-    await deleteInterview(id)
-    navigate('/interview')
-  }
-
-  return (
-    <div className="mx-auto max-w-4xl space-y-14 px-5 py-12">
-      <header>
-        <p className="hand text-2xl text-accent">{topic}, {level.toLowerCase()} level</p>
-        {report ? (
-          <h1 aria-label={report.verdict} className={`mt-6 mb-10 w-fit ${/pass/i.test(report.verdict) ? 'text-pass' : 'text-fail'}`}><Stamp scraps={/pass/i.test(report.verdict)}>{report.verdict}</Stamp></h1>
-        ) : <h1 className="title mt-2 text-5xl">Your report</h1>}
-        {report && <p className="mt-4 max-w-prose text-lg leading-relaxed"><Rich text={report.summary} /></p>}
-        {here && report && PROVIDERS.gemini.backups.includes(reporter) && !ai.busy && !ai.error && (
-          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
-            Another model wrote this, because the best one was busy or used up for today. It can be less exact, or too kind.
-            <button className="btn" onClick={write}>Write it again</button>
-          </p>
-        )}
-        {ai.busy && <div className="mt-5 space-y-2"><Thinking label="Reading the whole conversation" /><p className="text-sm text-faint">This can take a minute or two. Keep the page open.</p></div>}
-        {ai.error && <div className="mt-5"><Problem error={ai.error} onRetry={write} /></div>}
-      </header>
-      {report && <Findings report={report} />}
-      {here ? <Record interview={interview} /> : <p className="text-muted">What you said, wrote and drew is only in the browser where you had this interview.</p>}
-      <footer className="flex flex-wrap items-center gap-3 border-t-[1.5px] border-dashed border-edge pt-6 text-sm">
-        <p className="mr-auto text-muted">{new Date(startedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, {Math.max(1, Math.round(used / 60_000))} min, {price(cost)}{provider === 'gemini' && ', or nothing without billing'}</p>
-        <button className="btn" onClick={remove}>Delete</button>
-        <Link to="/interview" className="btn-primary">New interview</Link>
-      </footer>
-    </div>
-  )
-}
-
-const Heading = ({ children }: { children: ReactNode }) => <h2 className="title mb-5 text-3xl">{children}</h2>
-
-const Fold = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
-  <details className="group border-t-[1.5px] border-line last:border-b-[1.5px]">
-    <summary className="flex items-baseline gap-4 py-4 text-lg font-bold marker:content-none hover:text-accent">
-      <span className="mr-auto">{title}</span>
-      <span aria-hidden className="text-faint transition-transform group-open:rotate-45">+</span>
-    </summary>
-    <div className="pb-6">{children}</div>
-  </details>
-)
-
-function Findings({ report }: { report: Report }) {
-  return (
-    <>
-      <section className="grid gap-x-10 gap-y-7 sm:grid-cols-2" aria-label="Scores">
-        {(Object.keys(SCORES) as (keyof typeof SCORES)[]).map((key, i) => {
-          const { score, why } = report.scores[key]
-          return (
-            <div key={key}>
-              <p className="flex justify-between"><span className="font-bold">{SCORES[key]}</span><span className="text-muted tabular-nums">{score} of 5</span></p>
-              <div aria-hidden className="my-2 flex gap-1">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <span key={n} className="h-3 flex-1 overflow-hidden rounded-full border-[1.5px] border-edge">
-                    {n <= Number(score) && <motion.span className="block h-full origin-left bg-note" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.15 * i + 0.1 * n, duration: 0.25 }} />}
-                  </span>
-                ))}
-              </div>
-              <p className="text-sm text-muted"><Rich text={why} /></p>
-            </div>
-          )
-        })}
-      </section>
-
-      <section>
-        <Heading>Question by question</Heading>
-        {report.questions.map((q) => (
-          <Fold key={q.question} title={<Rich text={q.question} />}>
-            <dl className="max-w-prose space-y-4 leading-relaxed">
-              {([['You said', q.said], ['What was strong', q.good], ['What was missing', q.missing]] as const).map(([label, text]) => text && (
-                <div key={label}><dt className="text-sm text-muted">{label}</dt><dd><Rich text={text} /></dd></div>
-              ))}
-              <div className="note"><dt className="hand text-xl">A stronger answer</dt><dd><Rich text={q.better} /></dd></div>
-            </dl>
-          </Fold>
-        ))}
-      </section>
-
-      {report.work && (
-        <section>
-          <Heading>How you worked</Heading>
-          <p className="max-w-prose leading-relaxed"><Rich text={report.work} /></p>
-        </section>
-      )}
-
-      {report.missed.length > 0 && (
-        <section>
-          <Heading>Concepts you missed</Heading>
-          <dl className="max-w-prose divide-y-[1.5px] divide-line border-y-[1.5px] border-line">
-            {report.missed.map((m) => (
-              <div key={m.concept} className="py-3"><dt className="font-bold"><Rich text={m.concept} /></dt><dd className="text-muted"><Rich text={m.explanation} /></dd></div>
-            ))}
-          </dl>
-        </section>
-      )}
-
-      <section>
-        <Heading>What to do next</Heading>
-        <List items={report.improve} />
-        <ul className="mt-8 grid gap-5 sm:grid-cols-2">
-          {report.revise.map((r, i) => {
-            // Reports from before the move to Engineering Gym have other paths, but the same last part.
-            const place = cardOf(r.link.split('/').at(-1))
-            return (
-              <li key={r.topic} className="grid">
-                <Note to={place?.path} colour={place && tracks[place.track]!.colour} tilt={tiltOf(r.topic)} index={i}>
-                  <span className="title text-lg leading-tight">{place?.title ?? r.topic}</span>
-                  <span className="mt-1 text-sm"><Rich text={r.why} /></span>
-                </Note>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-    </>
   )
 }

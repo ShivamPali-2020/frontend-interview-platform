@@ -1,9 +1,8 @@
-import { textsOf, type Message, type Question } from '@/features/ai/config'
+import { textsOf, type Message } from '@/features/ai/config'
 import type { Files } from '@/lib/content'
 import type { Interview } from '@/lib/db'
-import { cards } from '@/lib/registry'
 import { describe } from './board'
-import { LEVELS, screenOf } from './rounds'
+import { screenOf } from './rounds'
 
 // Notes: what the interviewer sees of the shared screen. They travel with your words, each in a block of its own.
 
@@ -26,10 +25,26 @@ function notesOf(message: Message) {
 }
 
 /** Blocks that the interviewer adds to what they say. The last one can still be growing. */
-const BLOCK = /<(editor|board|task)>\n?([\s\S]*?)(?:<\/\1>|$)/g
+type Block = 'editor' | 'board' | 'task' | 'asked' | 'change'
+const BLOCK = /<(editor|board|task|asked|change)>\n?([\s\S]*?)(?:<\/\1>|$)/g
 /** What the interviewer wrote down or drew in this turn. */
-export const given = (message: Message): { editor?: string; board?: string; task?: string } =>
-  message.role === 'assistant' ? Object.fromEntries([...textsOf(message).join('').matchAll(BLOCK)].map(([, tag, content]) => [tag, content!.trimEnd().replace(/^```\w*\n|\n?```$/g, '')])) : {}
+export function given(message: Message) {
+  const all: Partial<Record<Block, string>> = {}
+  if (message.role !== 'assistant') return all
+  for (const [, tag, content] of textsOf(message).join('').matchAll(BLOCK) as Iterable<[string, Block, string]>) {
+    const text = content.trimEnd().replace(/^```\w*\n|\n?```$/g, '')
+    all[tag] = all[tag] && tag !== 'task' ? `${all[tag]}\n${text}` : text
+  }
+  return all
+}
+
+/** The sheet next to your work: the task, what you asked about it, and what changed since then. */
+export function sheetOf(messages: Message[]) {
+  const all = messages.map(given)
+  // Some models write the whole list again each time.
+  const lines = (name: 'asked' | 'change') => [...new Set(all.flatMap((turn) => (turn[name] ?? '').split('\n').map((line) => line.replace(/^\s*[-*•]\s+/, '').trim()).filter(Boolean)))]
+  return { task: all.findLast((turn) => turn.task)?.task, asked: lines('asked'), changes: lines('change') }
+}
 
 /** The words of the interviewer, also while they arrive. An answer without a single letter means that they say nothing. */
 export function speech(answer: string) {
@@ -72,10 +87,11 @@ export function takenBack(before: string, now: string) {
 
 // Turns
 
-export const opening = ({ minutes, ...shared }: Shared & Pick<Interview, 'minutes'>): Message => ({
-  role: 'user',
-  content: [text('The candidate has joined the call.'), ...news({ ...shared, messages: [] }).map(([name, content]) => note(name, content)), clock(0, minutes)],
-})
+/** How every call begins. The app says hello for the interviewer, so nobody waits, and the first request is the one after your first words. */
+export const opening = ({ minutes, ...shared }: Shared & Pick<Interview, 'minutes'>, hello: string): Message[] => [
+  { role: 'user', content: [text('The candidate has joined the call.'), ...news({ ...shared, messages: [] }).map(([name, content]) => note(name, content)), clock(0, minutes)] },
+  { role: 'assistant', content: [text(hello)] },
+]
 
 /**
  * Adds what you said, with everything that changed on the screen since the last turn. With `quiet`, you were not talking to
@@ -101,7 +117,7 @@ export function withTurn(interview: Live, said: string, used: number, { quiet, p
     },
   ]
 }
-const picture = (data: string) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/png' as const, data } })
+export const picture = (data: string) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/png' as const, data } })
 
 const isQuiet = (message?: Message) => message?.role === 'user' && textsOf(message)[0]!.startsWith('<quiet>')
 
@@ -113,7 +129,7 @@ export const turns = (messages: Message[]) =>
   messages
     .slice(1)
     .map((m, i) => {
-      const shown = [...notesOf(m), ...Object.entries(given(m))].filter(([name]) => name !== 'deleted' && name !== 'preview')
+      const shown = [...notesOf(m), ...Object.entries(given(m))].filter(([name]) => !['deleted', 'preview', 'asked'].includes(name))
       return { who: m.role === 'user' ? 'You' : 'Interviewer', text: spoken(m), shown, nods: m.role === 'assistant' && !spoken(m) && !shown.length && !isQuiet(messages[i]) }
     })
     .filter((turn) => turn.text || turn.shown.length || turn.nods)
@@ -132,90 +148,4 @@ export function nextLook(interview: Live, since: number) {
   if (news(interview).length) return Math.max(PAUSE, (minutes * 60_000) / LOOKS - since)
   const last = messages.at(-2)
   return last && isQuiet(last) && !notesOf(last).length ? undefined : SILENCE
-}
-
-// Report
-
-type Shape = { enum: readonly unknown[] } | { type: 'string' } | { type: 'array'; items: unknown } | { type: 'object'; properties: unknown }
-/** The TypeScript type of a schema, so that the two cannot differ. */
-type Of<S> = S extends { enum: readonly (infer V)[] } ? V
-  : S extends { type: 'string' } ? string
-  : S extends { type: 'array'; items: infer I } ? Of<I>[]
-  : S extends { type: 'object'; properties: infer P } ? { [K in keyof P]: Of<P[K]> }
-  : never
-
-const words = (description: string) => ({ type: 'string', description }) as const
-const list = <T extends Shape>(description: string, items: T) => ({ type: 'array', description, items }) as const
-const object = <T extends Record<string, Shape>>(properties: T) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false }) as const
-// Text, because OpenAI does not say whether a strict schema may list numbers.
-const score = object({ score: { type: 'string', enum: ['1', '2', '3', '4', '5'] } as const, why: words('One or two sentences, with an example from the transcript.') })
-
-export const reportSchema = object({
-  verdict: { type: 'string', enum: ['Strong pass', 'Pass', 'Borderline', 'Not yet'] } as const,
-  summary: words('Two to four sentences: the decision, the main reason for it, and what would change it.'),
-  scores: object({ correctness: score, depth: score, problemSolving: score, communication: score }),
-  questions: list(
-    'The main questions in order. Follow-ups belong to the question they came from. If the whole call was about one problem, one entry for each part of it, such as requirements, flow of data, conflicts, failures.',
-    object({
-      question: words('The question in one sentence.'),
-      said: words('What they answered, in one or two sentences.'),
-      good: words('What was strong. Empty if nothing was.'),
-      missing: words('What was wrong or missing. Empty if nothing was.'),
-      better: words('How a strong candidate at this level would answer: two to four sentences to say out loud.'),
-    }),
-  ),
-  work: words('What stood out in how they wrote and drew, in two to four sentences: where they began, what they took back, whether they tried it out, what they left unfinished. Empty if they neither wrote nor drew.'),
-  missed: list('Concepts that were wrong or missing.', object({ concept: words('Its name.'), explanation: words('What it is and why it matters, in one or two sentences.') })),
-  improve: list('Two to four things to do next, each a concrete exercise or habit.', words('One sentence.')),
-  revise: list(
-    'What to read or solve next, most useful first.',
-    object({ topic: words('Its name.'), why: words('One sentence.'), link: words('The path from <material> that fits best. Empty if none fits.') }),
-  ),
-})
-type Complete = Of<typeof reportSchema>
-/** Older reports don't have `work`. */
-export type Report = Omit<Complete, 'work'> & Partial<Pick<Complete, 'work'>>
-
-export const SCORES = { correctness: 'Technical correctness', depth: 'Depth', problemSolving: 'Problem solving', communication: 'Communication' } as const
-
-/** Everything in this app that a report can send you to. */
-export const material = cards.filter((card) => card.concepts).map(({ kind, path, title, concepts }) => ({ path, title, about: kind === 'chapters' ? undefined : concepts!.join(', ') }))
-
-const REPORTER = `You assess practice interviews of frontend engineers. You read the transcript and write the report for the candidate. They decide with it what to learn next, so it must be true and precise.
-
-The transcript shows everything that the interviewer had:
-- <clock> is the time. <editor>, <board>, <file> and <preview> show the shared screen whenever it changed: a text editor, a whiteboard with one line for each thing, and the files and the output of an app. <deleted> holds lines that the candidate wrote and took back.
-- <quiet> means that nobody talked. The candidate was working, or thinking, and it holds what they said to themselves. If the interviewer answers with …, they said nothing.
-- <pause> is the silence after which the words of the candidate went out by themselves.
-- The interviewer writes and draws, too: <task>, <editor>, <board>, and lines of the board that end with (yours). That is not the work of the candidate.
-
-How you judge:
-- Judge against the given level, as an interviewer at a good product company would. The questions are difficult on purpose, so a good answer may be incomplete.
-- Use only the transcript, and refer to what they said, wrote and drew. What never came up does not count against them.
-- Give credit only for what the candidate said, wrote or drew. A number or an idea that the interviewer brought up is not their merit. Before you praise something, find the line where they said it.
-- Don't soften a weak answer, and don't search for faults in a strong one.
-- Read their code and their drawing as closely as their words. Name the exact line, box or missing arrow. Check whether the code would work, and follow the data through the drawing, there and back.
-- A hint is fine, but say it where they needed one.
-- <job> is the job that they want, if they gave one. Say in the summary whether this call would take them to the next round there. What the job asks for and the call showed as weak belongs into \`improve\`.
-- If they could not back up a claim from their résumé, name it. A real interviewer will ask about it, too.
-- Software wrote down the answers and misheard technical words. Judge what they meant. Ignore spelling, grammar and filler words. For communication, judge whether they answered the question that was asked, in an order one can follow, and whether they thought out loud and checked their assumptions.
-- Name a gap precisely: "did not see that a new arrow function on every render defeats memo", not "should study performance".
-- Write to them as "you", in simple words and short sentences. Use **bold** and \`code\` where it helps, and no other formatting.
-
-Scores: 1 no useful answer, 2 below the level, 3 close to the level with clear gaps, 4 at the level, 5 above the level.`
-
-export function reportQuestion({ provider, topic, level, minutes, used, messages, sketch, job }: Interview): Question {
-  const words = `Round: ${topic}
-Level: ${level}. ${LEVELS[level]}
-Time: ${minutesOf(used)} of ${minutes} minutes${minutesOf(used) < minutes / 2 ? '. The call ended early, so begin the summary with how little it can show.' : ''}
-${job ? `\n<job>\n${job}\n</job>\n` : ''}
-<transcript>
-${messages.slice(1).map((m) => `${m.role === 'user' ? 'Candidate' : 'Interviewer'}: ${textsOf(m).join('\n')}`).join('\n\n')}
-</transcript>
-
-<material>
-${material.map((m) => `${m.path}: ${m.title}${m.about ? ` (${m.about})` : ''}`).join('\n')}
-</material>`
-  // The board as it was at the end, if something on it was drawn by hand.
-  return { provider, task: 'report', system: REPORTER, schema: reportSchema, messages: [{ role: 'user', content: [text(words), ...(sketch ? [picture(sketch)] : [])] }] }
 }

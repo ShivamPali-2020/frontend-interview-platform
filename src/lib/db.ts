@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import type { Drawn } from '@/features/interview/board'
 import type { Message } from '@/features/ai/config'
-import type { Report } from '@/features/interview/interview'
+import type { Report } from '@/features/interview/report'
 import type { Setup } from '@/features/interview/rounds'
 import type { Change } from './api'
 import { isPrivate, notBefore, now, track, type Unsent } from './changes'
@@ -54,7 +54,12 @@ export type Interview = Setup & {
 /** A sticky note of your own on the map. */
 export type Sticky = { id: string; text: string; x: number; y: number; colour: Colour }
 /** What the app remembers about you, apart from progress. */
-export type Settings = { support: { solved: number; distance: number; at: number; ended?: boolean }; roles: Role[] }
+export type Settings = {
+  support: { solved: number; distance: number; at: number; ended?: boolean }
+  roles: Role[]
+  /** The day on which you said "Later" to an interviewer who called. */
+  later: number
+}
 export type Rating = 'shaky' | 'okay' | 'solid'
 /** How far this browser is with the server (`sync.ts`), and whose progress it has. `summary` is the last one it sent. */
 export type SyncState = { user: string; cursor: number; version: number; latest: number; summary?: string }
@@ -75,6 +80,8 @@ const db = new Dexie('casework') as Dexie & {
 }
 /** Each skipped step is a setting of its own, so that two devices can skip at the same time. */
 const SKIP = 'skip/'
+/** The same for everything that an interview has drawn by chance: how often it came up. */
+const DREW = 'drew/'
 /** Everything that you made. It goes into a backup, and to your other devices. */
 const YOURS = ['drafts', 'attempts', 'revisions', 'episodes', 'lessons', 'answers', 'docs', 'interviews', 'notes', 'settings']
 db.use(track(YOURS))
@@ -175,6 +182,8 @@ export const getInterview = (id: number) => db.interviews.get(id)
 export const getNotes = () => db.notes.toArray()
 /** What you skipped on a path: slugs of exercises, and ids of videos. */
 export const getSkipped = async () => (await db.settings.where('key').startsWith(SKIP).primaryKeys()).map((key) => key.slice(SKIP.length))
+/** How often each situation, product and twist came up in your interviews. */
+export const getDrawn = async () => new Map((await db.settings.where('key').startsWith(DREW).toArray()).map(({ key, value }) => [key.slice(DREW.length), value as number]))
 export const getSetting = async <K extends keyof Settings>(key: K) => (await db.settings.get(key))?.value as Settings[K] | undefined
 
 // Writes
@@ -235,11 +244,15 @@ export const saveNote = (note: Sticky) => db.notes.put(note)
 export const deleteNote = (id: string) => db.notes.delete(id)
 export const saveSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => db.settings.put({ key, value })
 export const skip = (step: string, on: boolean) => (on ? db.settings.put({ key: SKIP + step, value: true }) : db.settings.delete(SKIP + step))
+export const countDrawn = (texts: string[]) =>
+  db.transaction('rw', db.settings, async () => {
+    for (const text of texts) await db.settings.put({ key: DREW + text, value: (((await db.settings.get(DREW + text))?.value as number | undefined) ?? 0) + 1 })
+  })
 
 // Your other devices
 
 /** From an interview, only this leaves the browser: how it was set up, and the report. */
-const REPORT = ['id', 'topic', 'level', 'minutes', 'byVoice', 'voice', 'accent', 'provider', 'watch', 'handsFree', 'startedAt', 'endedAt', 'used', 'report', 'reporter', 'cost'] as const
+const REPORT = ['id', 'topic', 'level', 'minutes', 'defends', 'byVoice', 'who', 'voice', 'accent', 'provider', 'watch', 'handsFree', 'startedAt', 'endedAt', 'used', 'report', 'reporter', 'cost'] as const
 const NO_CALL = { system: '', messages: [], code: '' }
 
 /** The row as the server gets it: `null` if it is gone, and `undefined` if it stays here. */

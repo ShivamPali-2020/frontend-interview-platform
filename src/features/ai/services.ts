@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import OpenAI from 'openai'
-import { AiError, PROVIDERS, TASKS, textsOf, type Answer, type Message, type Provider, type Question, type Service } from './config'
+import { AiError, nameOf, PROVIDERS, TASKS, textsOf, type Answer, type Message, type Provider, type Question, type Service } from './config'
 
 // The libraries of the services run in the browser, but they talk to our relay (`server/relay.ts`), which adds the key.
 // They are large, so `ask.ts` loads this file only when somebody asks something.
@@ -14,26 +14,32 @@ type Line = {
 }
 
 const NO_COST = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }
+const ofThisSite = (service: Service): service is 'free' | 'call' => service === 'free' || service === 'call'
 
 /** Asks one service. `onText` receives every new piece. An answer that was refused or cut off does not count. */
 export async function answer(service: Service, question: Question, onText: (more: string) => void, signal: AbortSignal): Promise<Answer> {
-  const { name, price } = service === 'free' ? { name: 'The free AI', price: NO_COST } : PROVIDERS[service]
+  const name = nameOf(service)
+  const price = ofThisSite(service) ? NO_COST : PROVIDERS[service].price
   try {
-    const { text, content, model, end = '', tokens } = await connect(service).ask(question, onText, signal)
+    const reply = await connect(service).ask(question, onText, signal)
+    const { content, model, end = '', tokens } = reply
+    // Some free models put words around the object that you asked for.
+    const text = question.schema ? reply.text.slice(Math.max(0, reply.text.indexOf('{')), reply.text.lastIndexOf('}') + 1) : reply.text
     if (['refusal', 'content_filter'].includes(end)) throw new AiError(`${name} declined to answer this.`)
     if (!['end_turn', 'stop'].includes(end) || !text) throw new AiError('The answer was cut off.')
     if (question.schema) JSON.parse(text)
+    question.check?.(text)
     const cost = (['input', 'cacheWrite', 'cacheRead', 'output'] as const).reduce((sum, kind) => sum + tokens[kind] * price[kind], 0) / 1e6
     return { text, content, cost, model }
   } catch (error) {
-    throw explain(error, service, name)
+    throw explain(error, service)
   }
 }
 
 /** Free. It fails if the service cannot be reached, or does not accept your key. */
 export const check = (provider: Provider) =>
   connect(provider).check().catch((error) => {
-    throw explain(error, provider, PROVIDERS[provider].name)
+    throw explain(error, provider)
   })
 
 function connect(service: Service): Line {
@@ -41,14 +47,15 @@ function connect(service: Service): Line {
   if (service === 'claude') return claude(new Anthropic(way), PROVIDERS.claude.model)
   // `null`, or a test would send the OpenAI account that the library finds in the environment.
   const client = new OpenAI({ ...way, organization: null, project: null })
-  if (service === 'free') return openai(client, ['free'])
+  if (ofThisSite(service)) return openai(client, [service])
   return openai(client, service === 'gemini' ? [PROVIDERS.gemini.model, ...PROVIDERS.gemini.backups] : [PROVIDERS[service].model], service)
 }
 
 /** What went wrong, in words that help. */
-function explain(error: unknown, service: Service, name: string) {
+function explain(error: unknown, service: Service) {
   if (error instanceof AiError) return error
-  const provider = service === 'free' ? undefined : service
+  const name = nameOf(service)
+  const provider = ofThisSite(service) ? undefined : service
   const { status, words, gym } = reply(error)
   // The relay itself has no key for this service, or does not know you.
   if (gym) return new AiError(words, gym === 412 || gym === 401 ? provider : undefined)
@@ -162,16 +169,21 @@ const openai = (client: OpenAI, models: string[], provider?: Provider): Line => 
       await Promise.race([someoneSpoke, reply.catch(() => {}), new Promise((done) => setTimeout(done, PATIENCE[effort]))])
       if (speaker !== undefined || signal.aborted) break
     }
-    await Promise.race([someoneSpoke, Promise.allSettled(calls.map((call) => call.reply))])
-    return calls[speaker ?? 0]!.reply
+    const all = Promise.allSettled(calls.map((call) => call.reply))
+    await Promise.race([someoneSpoke, all])
+    // If nobody can answer, one that is only overloaded is worth another try, so its reason counts.
+    const busy = speaker === undefined ? (await all).findIndex((call) => call.status === 'rejected' && call.reason instanceof OpenAI.APIError && call.reason.status === 503) : 0
+    return calls[speaker ?? Math.max(0, busy)]!.reply
   },
 })
 
 async function complete(client: OpenAI, model: string, provider: Provider | undefined, { task, system, messages, schema }: Question, onText: (more: string) => void, signal: AbortSignal): Promise<Reply> {
   const blind = provider === 'groq' || !provider
+  // Nobody says whether the model of this site follows a schema, so it gets the schema to read.
+  const told = schema && !provider ? `${system}\n\nAnswer with one JSON object and nothing else. This is its schema:\n${JSON.stringify(schema)}` : system
   const request = {
     model,
-    messages: [{ role: provider === 'openai' ? ('developer' as const) : ('system' as const), content: system }, ...messages.map((message) => translate(message, blind))],
+    messages: [{ role: provider === 'openai' ? ('developer' as const) : ('system' as const), content: told }, ...messages.map((message) => translate(message, blind))],
     reasoning_effort: TASKS[task].effort,
     response_format: schema && { type: 'json_schema' as const, json_schema: { name: task, strict: true, schema } },
     // Among the free models, only some can follow a schema.

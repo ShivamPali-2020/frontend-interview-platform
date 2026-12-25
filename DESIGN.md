@@ -24,6 +24,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `note`, `pen` | the colour of the note, dark ink | the same | sticky notes keep their colour at night |
 
 - **A track owns a colour.** `track.ts` names it, `data-note="blue"` on an element sets it, and then `bg-note`, `.marker` and the tabs inside follow. There are seven: yellow, blue, pink, green, violet, orange, teal. Interviews are green.
+- **The strong green (`pass`) as a button means a call**: the way to the interview in the bar, "Pick up" and "Join the call". Nothing else looks like this, so that it stands out on every page.
 - **A role has the colour of its plate**, through `data-plate="backend"`: strong yellow, blue and green. It is only for the bar and the rack, never for a note.
 - On a note, all pens are dark, in both themes. The class `note` takes care of it.
 - `src/design/styles.test.ts` measures the contrast of every pen on every ground, in both themes. Text needs at least 4.5 to 1.
@@ -51,6 +52,9 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Strip` | A row of links that may be wider than a phone. It scrolls to the one that is open |
 | `Pills` | One choice out of a few. The dark part glides to it |
 | `workspace` | A page that fills the window with one or more sheets. Put `data-full` on it: the footer and the row of topics hide, and the bar shows the way back |
+| `call` | The whole window for a video call. People, words and notes have a column of their own, so nothing lies on the work next to it. On a small screen, notes and work take turns. The bar at the top hides |
+| `Caller`, `Mirror` | The people on a call, as tiles with a name (`features/interview/Stage.tsx`). The tile of the interviewer says what they do, in words and with their face |
+| `Face` | The drawn head of an interviewer. All of them have the same lines, and differ in hair, colours and details. They are invented, and the page about interviews says so |
 | `Diagram` | Boxes and arrows that you can drag. Requests travel along the lines |
 | `Phone`, `Place`, `Road`, `Packet`, `Gauge`, `Words` | The parts of a simulator, on a stage of 600 by 400 (`stage.tsx`). They are drawn anew at every moment, so they take a time and not an animation |
 | `Drawn`, `Arrow`, `Tick`, `Cross`, `Tally` | Lines that a pen draws |
@@ -58,11 +62,14 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Stamp` | "Solved", or "Called it" for a right guess. Once, for something you earned. It covers no text |
 | `.marker` | A text marker behind one or two key words |
 | `btn`, `btn-primary`, `field`, `slider` | Buttons and fields. One primary button in each place |
+| `btn-call`, `Round` | The green button of a call, and the round ones below a picture |
+| `Icon` | A small sign in a button. The button needs a name for people who cannot see it |
 
 ## Motion
 
 - Plates slide onto the bar from outside, topics drop from it, notes stick on one after the other, ticks are drawn one by one, dropped notes bounce, and the new theme spreads from its switch.
-- Springs for things that you move or trigger. Loops only in the small pictures of the exercises (`scene.tsx`), which rest while you do not see them, and at the top of the start page.
+- Springs for things that you move or trigger. Loops only in the small pictures of the exercises (`scene.tsx`), which rest while you do not see them, at the top of the start page, and where somebody is there for you: faces blink and move their mouth, circles spread around a person who calls (`ringing`), and a dot pulses on the green button. That dot rests while you solve something.
+- `data-state` on a tile moves the face in it: resting, listening, speaking, thinking, looking, nodding.
 - **Everything can stand still.** The "Calm" switch and the setting of your system turn all motion off. In CSS that happens by itself. In a component, ask `useCalm()` and pass `initial={calm ? false : …}`. A page must make sense without motion.
 
 ## Words
@@ -76,6 +83,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 
 - Look at the page by day and at night, on 1440, 820 and 390 pixels, and once with "Calm".
 - Nothing scrolls sideways, except the map, long lines of code, and rows of tabs on a phone.
-- The bar at the top has room for three plates and for the button "Sign in", from 320 pixels on.
+- The bar at the top has room for three plates, the way to the interview, and the button "Sign in", from 320 pixels on.
+- On a call, draw and type yourself while the interviewer talks, on every size.
 - Everything works with the keyboard, and the focus is visible.
 - Colour is never the only sign.
