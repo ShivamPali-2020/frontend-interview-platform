@@ -50,7 +50,7 @@ Three places stand in the bar at the top. **The topics hang below it, so that ev
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
 4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them: after you have solved the exercise or given up, or when you lift the cover of a solved example.
 
-The start page needs about 248 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview and every single exercise load when they are opened. If it gets too heavy, the pictures of the exercises (`scene.tsx`) are the next thing that can load on its own.
+The start page needs about 244 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview, the page of a topic, every single exercise and each small picture (`scene.tsx`) load when they are shown. If it gets too heavy, look at the lists of videos: they are almost half of all cards.
 
 A kind (`src/kinds/<kind>/index.ts`) says:
 

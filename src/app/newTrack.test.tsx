@@ -24,7 +24,7 @@ test.each<[string, string, () => Promise<ComponentType>]>([
   ['the library', 'How models read', async () => (await import('@/features/library/Library')).default],
   ['the map', 'What a token is', async () => (await import('@/features/map/LearningMap')).default],
   ['the profile', 'AI learning', async () => (await import('@/features/profile/Profile')).default],
-  ['its own page', 'What a token is', async () => { const { TrackPage } = await import('./TrackPage'); return () => <TrackPage slug="ai" /> }],
+  ['its own page', 'What a token is', async () => { const { default: TrackPage } = await import('./TrackPage'); return () => <TrackPage slug="ai" /> }],
 ])('a new track appears on %s without other changes', async (_, words, load) => {
   const Page = await load()
   const place = document.body.appendChild(document.createElement('div'))

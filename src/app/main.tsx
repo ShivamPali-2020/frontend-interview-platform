@@ -11,7 +11,6 @@ import { TABS } from '@/lib/tabs'
 import { broke, countVisits, opened } from '@/lib/visits'
 import { Home } from './Home'
 import { Rescue, Shell } from './Shell'
-import { TrackPage } from './TrackPage'
 
 const Admin = lazy(() => import('@/features/admin/Admin'))
 const Connected = lazy(() => import('@/features/ai/Connected'))
@@ -25,6 +24,7 @@ const LearningMap = lazy(() => import('@/features/map/LearningMap'))
 const Privacy = lazy(() => import('@/features/account/Privacy'))
 const Profile = lazy(() => import('@/features/profile/Profile'))
 const Support = lazy(() => import('@/features/support/SupportPage'))
+const TrackPage = lazy(() => import('./TrackPage'))
 
 // Asks the browser not to evict our data when disk space runs low.
 void navigator.storage?.persist?.()

@@ -16,7 +16,7 @@ const Rapid = lazy(() => import('@/features/questions/Rapid'))
 const Output = lazy(() => import('@/features/output/Output'))
 
 /** Everything in one topic. If it is not ready yet, what will be there. */
-export function TrackPage({ slug, tab }: { slug: string; tab?: string }) {
+export default function TrackPage({ slug, tab }: { slug: string; tab?: string }) {
   const { title, colour, promise, doodle, soon, resources = [] } = tracks[slug]!
   return (
     <div data-note={colour} className="mx-auto max-w-6xl px-5 pt-7 pb-20">
