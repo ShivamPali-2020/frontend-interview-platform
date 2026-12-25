@@ -25,6 +25,9 @@
   --color-interviewer: light-dark(#c93066, #ff86ae);
   --color-pass: light-dark(#08744f, #63d6a8);
   --color-fail: light-dark(#c0214c, #ff93ab);
+  /* Two series in a chart. People who see colours differently can tell them apart, too. */
+  --color-back: light-dark(#7759f7, #8f78ff);
+  --color-fresh: light-dark(#d9730d, #d97a1a);
   /* A sticky note keeps its colour at night, with dark ink. `data-note` sets it. */
   --color-note: #ffe27a;
   --color-pen: #17161c;
@@ -190,6 +193,11 @@
 
 .rise { animation: rise 0.6s calc(var(--i, 0) * 60ms) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+/* Bars of a chart grow from their line. */
+.raise { transform-origin: bottom; animation: raise 0.6s calc(var(--i, 0) * 12ms) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.widen { transform-origin: left; animation: widen 0.7s calc(var(--i, 0) * 70ms) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes raise { from { transform: scaleY(0); } }
+@keyframes widen { from { transform: scaleX(0); } }
 
 /* A note grows into its page. Everything else only fades. */
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: cubic-bezier(0.3, 0.9, 0.3, 1); }

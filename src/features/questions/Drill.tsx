@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Blocks } from '@/design/Blocks'
+import { Wrong } from '@/features/support/SupportNote'
 import type { Answer } from '@/lib/db'
 import { tracks } from '@/lib/registry'
 import { parseAnswer } from '@/lib/teaching'
@@ -37,6 +38,7 @@ export function Drill({ pool, answers }: { pool: Asked[]; answers: Answer[] }) {
         <span className="text-muted">{at + 1} of {queue.length}</span>
         <button className="btn" onClick={() => go(-1)}>Back</button>
         <button className="btn" onClick={() => go(1)}>Skip</button>
+        <div className="basis-full"><Wrong what={question.q} /></div>
       </div>
     </div>
   )

@@ -4,13 +4,16 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router'
 import { useCalm } from '@/design/look'
 import '@/design/styles.css'
+import { useAccount } from '@/lib/account'
 import { cardOf, cards, kinds, tracks } from '@/lib/registry'
 import { keepInSync } from '@/lib/sync'
 import { TABS } from '@/lib/tabs'
+import { broke, countVisits, opened } from '@/lib/visits'
 import { Home } from './Home'
 import { Rescue, Shell } from './Shell'
 import { TrackPage } from './TrackPage'
 
+const Admin = lazy(() => import('@/features/admin/Admin'))
 const Connected = lazy(() => import('@/features/ai/Connected'))
 const Docs = lazy(() => import('@/features/docs/DocsPage'))
 const Join = lazy(() => import('@/features/partners/Join'))
@@ -21,10 +24,12 @@ const Room = lazy(() => import('@/features/interview/Room'))
 const LearningMap = lazy(() => import('@/features/map/LearningMap'))
 const Privacy = lazy(() => import('@/features/account/Privacy'))
 const Profile = lazy(() => import('@/features/profile/Profile'))
+const Support = lazy(() => import('@/features/support/SupportPage'))
 
 // Asks the browser not to evict our data when disk space runs low.
 void navigator.storage?.persist?.()
 keepInSync()
+countVisits()
 
 // After an update of the site, the old files are gone. Loading the page again gets the new ones.
 window.addEventListener('vite:preloadError', (event) => {
@@ -48,6 +53,9 @@ function Exercise() {
   const { Page } = kinds[card.kind]!
   return <div data-note={tracks[card.track]!.colour}><Page key={card.path} card={card} /></div>
 }
+
+/** Only for people who help with the site. For everybody else, there is no such page. */
+const FrontDesk = () => (useAccount().staff ? <Admin /> : <Missing />)
 
 /** An old address of a page. What was chosen there stays. */
 const Moved = ({ to }: { to: string }) => <Navigate to={to + useLocation().search} replace />
@@ -73,6 +81,8 @@ function App() {
   const clicked = useNavigationType() === 'PUSH'
   // A new page begins at its top. After "back", the browser finds the old place by itself.
   useLayoutEffect(() => { if (clicked && !hash) scrollTo(0, 0) }, [page])
+  // Not in an effect that waits for the end of the animation, because some leave before it.
+  useLayoutEffect(() => opened(pathname), [pathname])
   return (
     <Shell>
       {/* Outside of the key, so that the old page stays until the new one is ready. */}
@@ -86,6 +96,8 @@ function App() {
             <Route path="/docs" element={<Docs />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/support" element={<Support />} />
+            <Route path="/admin/:tab?" element={<FrontDesk />} />
             <Route path="/connect" element={<Connected />} />
             <Route path="/join/:token" element={<Join />} />
             {['/interview', '/interview/quick', '/interview/day', '/interview/friend'].map((path) => <Route key={path} path={path} element={<Interview />} />)}
@@ -108,4 +120,9 @@ const Root = () => (
   </MotionConfig>
 )
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>)
+// A page that breaks is caught by `Rescue`. Then the browser itself says nothing any more.
+const onCaughtError = (error: unknown) => {
+  console.error(error)
+  broke(error)
+}
+createRoot(document.getElementById('root')!, { onCaughtError }).render(<StrictMode><Root /></StrictMode>)

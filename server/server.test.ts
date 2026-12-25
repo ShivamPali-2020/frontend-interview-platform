@@ -26,7 +26,7 @@ test('the tables fit to the login library, also after an update of it', async ()
 
 test('without a login, only the question who you are gets an answer', async () => {
   const { ask } = gym
-  expect((await ask('GET', '/api/me')).body).toEqual({ logins: ['test'], services: [], partners: [], challenges: [] })
+  expect((await ask('GET', '/api/me')).body).toEqual({ logins: ['test'], messages: true, services: [], partners: [], challenges: [] })
   expect(await ask('POST', '/api/sync', { body: { since: 0, changes: [] } })).toMatchObject({ status: 401, body: { error: 'Sign in first.' } })
   expect((await ask('POST', '/api/partners/invites')).status).toBe(401)
   expect((await ask('GET', '/api/nothing')).status).toBe(404)
@@ -81,7 +81,7 @@ test('the login with GitHub works on the internet, and keeps no address, no brow
   const { env } = gym
   const host = 'gym-with-github.example.workers.dev'
   const site = `https://${host}`
-  const secrets = { ...env, AUTH_SECRET: 'x'.repeat(40), GITHUB_CLIENT_ID: 'a', GITHUB_CLIENT_SECRET: 'b' }
+  const secrets = { ...env, AUTH_SECRET: 'x'.repeat(40), GITHUB_CLIENT_ID: 'a', GITHUB_CLIENT_SECRET: 'b', OWNER: 'Octo@example.com ' }
   const auth = (path: string, init: RequestInit) => authOf(secrets, host).handler(new Request(`${site}/api/auth${path}`, { ...init, headers: { origin: site, 'cf-connecting-ip': '203.0.113.7', 'user-agent': 'Chrome', ...init.headers } }))
   const cookieOf = (answer: Response) => answer.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
   // GitHub, as its documentation describes it.
@@ -97,8 +97,14 @@ test('the login with GitHub works on the internet, and keeps no address, no brow
     const back = await auth(`/callback/github?code=c&state=${state}`, { headers: { cookie: cookieOf(start) } })
     expect([back.status, back.headers.get('location')]).toEqual([302, '/profile'])
     expect(back.headers.getSetCookie().find((c) => c.startsWith('__Secure-better-auth.session_token='))).toMatch(/Max-Age=5184000;.*HttpOnly; Secure; SameSite=Lax/)
-    const { id, name, image } = await personOf(secrets, new Headers({ host, cookie: cookieOf(back) }))
-    expect({ name, image }).toEqual({ name: 'Octo Cat', image: 'https://avatars.githubusercontent.com/u/7' })
+    const headers = new Headers({ host, cookie: cookieOf(back) })
+    const { id, name, image, staff } = await personOf(secrets, headers)
+    expect({ name, image, staff }).toEqual({ name: 'Octo Cat', image: 'https://avatars.githubusercontent.com/u/7', staff: 'owner' })
+    // Only with a confirmed address, and only if it is the one in the secret.
+    expect((await personOf({ ...secrets, OWNER: undefined }, headers)).staff).toBeUndefined()
+    expect((await personOf({ ...secrets, OWNER: 'octo@example.co' }, headers)).staff).toBeUndefined()
+    await env.DB.prepare('UPDATE user SET emailVerified = 0 WHERE id = ?').bind(id).run()
+    expect((await personOf(secrets, headers)).staff).toBeUndefined()
     expect(await env.DB.prepare('SELECT ipAddress, userAgent FROM session WHERE userId = ?').bind(id).first()).toEqual({ ipAddress: null, userAgent: null })
     expect(await env.DB.prepare('SELECT providerId, accountId, accessToken, refreshToken, idToken FROM account WHERE userId = ?').bind(id).first()).toEqual({ providerId: 'github', accountId: '7', accessToken: null, refreshToken: null, idToken: null })
   } finally {
@@ -214,9 +220,10 @@ test('you can change your name, and a deleted account leaves nothing behind', as
   await max.ask('PUT', `/api/partners/${kay.id}/challenges/retry`)
   await kay.ask('POST', '/api/partners/invites')
   await env.DB.prepare('INSERT INTO ai_key VALUES (?, ?, ?)').bind(kay.id, 'gemini', 'locked').run()
+  await kay.ask('POST', '/api/messages', { kind: 'idea', text: 'More about grids' })
 
   expect((await kay.ask('DELETE', '/api/me')).status).toBe(200)
-  expect((await kay.ask('GET', '/api/me')).body).toEqual({ logins: ['test'], services: [], partners: [], challenges: [] })
+  expect((await kay.ask('GET', '/api/me')).body).toEqual({ logins: ['test'], messages: true, services: [], partners: [], challenges: [] })
   const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'").all<{ name: string }>()
   expect(results.map((r) => r.name)).toContain('progress')
   for (const { name } of results) {

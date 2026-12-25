@@ -59,6 +59,8 @@ export type Settings = {
   roles: Role[]
   /** The day on which you said "Later" to an interviewer who called. */
   later: number
+  /** The note at the entrance that you took down. */
+  news: number
 }
 export type Rating = 'shaky' | 'okay' | 'solid'
 /** How far this browser is with the server (`sync.ts`), and whose progress it has. `summary` is the last one it sent. */
@@ -82,6 +84,8 @@ const db = new Dexie('casework') as Dexie & {
 const SKIP = 'skip/'
 /** The same for everything that an interview has drawn by chance: how often it came up. */
 const DREW = 'drew/'
+/** What you wrote to the team, by the id that only you have. The value says whether you have read the answer. */
+const LETTER = 'letter/'
 /** Everything that you made. It goes into a backup, and to your other devices. */
 const YOURS = ['drafts', 'attempts', 'revisions', 'episodes', 'lessons', 'answers', 'docs', 'interviews', 'notes', 'settings']
 db.use(track(YOURS))
@@ -184,6 +188,7 @@ export const getNotes = () => db.notes.toArray()
 export const getSkipped = async () => (await db.settings.where('key').startsWith(SKIP).primaryKeys()).map((key) => key.slice(SKIP.length))
 /** How often each situation, product and twist came up in your interviews. */
 export const getDrawn = async () => new Map((await db.settings.where('key').startsWith(DREW).toArray()).map(({ key, value }) => [key.slice(DREW.length), value as number]))
+export const getLetters = async () => (await db.settings.where('key').startsWith(LETTER).toArray()).map(({ key, value }) => ({ id: key.slice(LETTER.length), read: value as boolean }))
 export const getSetting = async <K extends keyof Settings>(key: K) => (await db.settings.get(key))?.value as Settings[K] | undefined
 
 // Writes
@@ -244,6 +249,7 @@ export const saveNote = (note: Sticky) => db.notes.put(note)
 export const deleteNote = (id: string) => db.notes.delete(id)
 export const saveSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => db.settings.put({ key, value })
 export const skip = (step: string, on: boolean) => (on ? db.settings.put({ key: SKIP + step, value: true }) : db.settings.delete(SKIP + step))
+export const saveLetter = (id: string, read: boolean) => db.settings.put({ key: LETTER + id, value: read })
 export const countDrawn = (texts: string[]) =>
   db.transaction('rw', db.settings, async () => {
     for (const text of texts) await db.settings.put({ key: DREW + text, value: (((await db.settings.get(DREW + text))?.value as number | undefined) ?? 0) + 1 })

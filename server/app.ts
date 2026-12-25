@@ -2,12 +2,15 @@ import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import express, { json, type ErrorRequestHandler, type RequestHandler } from 'express'
 import type { Me } from '../src/lib/api.ts'
 import { aiKeys, aiOf } from './ai.ts'
-import { AUTH_PATHS, authOf, loginsOf, personOf, renew, siteOf } from './auth.ts'
+import { AUTH_PATHS, authOf, loginsOf, nobody, personOf, renew, siteOf } from './auth.ts'
+import { desk } from './desk.ts'
 import type { Env } from './env.ts'
+import { messages } from './messages.ts'
 import { migrate } from './migrate.ts'
 import { partners, partnersOf } from './partners.ts'
 import { progress } from './progress.ts'
 import { isForeign } from './relay.ts'
+import { siteFor } from './site.ts'
 import { Stop } from './stop.ts'
 
 /** The server without anything of Cloudflare around it, so that the tests can run it, too. */
@@ -27,11 +30,17 @@ export function createApp(env: Env) {
 
   app.get('/api/me', async (req, res) => {
     const headers = fromNodeHeaders(req.headers)
-    const person = await personOf(env, headers).catch(nobody)
-    const [ai, friends, cookies] = await Promise.all([aiOf(env, person?.id), person ? partnersOf(env, person.id) : { partners: [], challenges: [] }, person ? renew(env, headers, person.until) : []])
+    const [person, { rules, news }] = await Promise.all([personOf(env, headers).catch(nobody), siteFor(env)])
+    const [ai, friends, cookies, waiting] = await Promise.all([
+      aiOf(env, rules, person?.id),
+      person ? partnersOf(env, person.id) : { partners: [], challenges: [] },
+      person ? renew(env, headers, person.until) : [],
+      person?.staff && env.DB.prepare('SELECT count(*) AS count FROM message WHERE done = 0').first<number>('count'),
+    ])
     if (cookies.length) res.set('set-cookie', cookies)
     const logins = loginsOf(env, req.headers.host!)
-    res.json({ logins, person: person && { id: person.id, name: person.name, image: person.image }, ...ai, ...friends } satisfies Me)
+    const { id, name, image, staff } = person ?? {}
+    res.json({ logins, person: person && { id: id!, name: name!, image }, staff, waiting: waiting ?? undefined, news, messages: rules.messages, ...ai, ...friends } satisfies Me)
   })
   app.put('/api/me', json(), async (req, res) => {
     const { id } = await personOf(env, fromNodeHeaders(req.headers))
@@ -50,16 +59,13 @@ export function createApp(env: Env) {
   app.use('/api/sync', progress(env))
   app.use('/api/partners', partners(env))
   app.use('/api/ai', aiKeys(env))
+  app.use('/api/messages', messages(env))
+  app.use('/api/desk', desk(env))
   app.use(() => {
     throw new Stop(404, 'There is nothing here.')
   })
   app.use(answerError)
   return app
-}
-
-function nobody(error: unknown) {
-  if (error instanceof Stop && error.status === 401) return undefined
-  throw error
 }
 
 /** Only the pages of this site may change something. Practice code runs in a frame without an address, so it may not. */

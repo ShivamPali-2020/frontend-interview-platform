@@ -6,6 +6,7 @@ import { Footer, Lesson, Page, Title } from '@/design/Lesson'
 import { Pills } from '@/design/Pills'
 import { Scene } from '@/design/Scene'
 import { Tutor } from '@/features/ai/Tutor'
+import { Wrong } from '@/features/support/SupportNote'
 import { Player } from '@/kinds/videos/Player'
 import { thumbnail } from '@/kinds/videos/youtube'
 import { Lab } from '@/lab/Lab'
@@ -42,6 +43,7 @@ export function Learn({ design, onDone }: { design: Design; onDone: () => void }
             </ViewTransition>
           </Lesson>
           <Footer><button className="btn-primary px-5 py-2.5 text-base" onClick={onDone}>I get it. Let me break something</button></Footer>
+          <Wrong />
         </Page>
       </Folder>
       <div id="side" className="flex min-h-0 min-w-0 scroll-mt-(--header) flex-col gap-1">

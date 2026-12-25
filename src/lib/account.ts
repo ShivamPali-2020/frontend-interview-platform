@@ -7,7 +7,7 @@ export const atHome = globalThis.location?.hostname === 'localhost'
 
 /** `services` has every AI that can answer here, and `local` those with a key in `.env.local`. */
 type Account = Me & { local: Provider[] }
-const NOBODY: Account = { logins: [], services: [], partners: [], challenges: [], local: [] }
+const NOBODY: Account = { logins: [], services: [], partners: [], challenges: [], messages: false, local: [] }
 const saved = () => {
   try {
     return { ...NOBODY, ...JSON.parse(localStorage.getItem('account') ?? '{}') } as Account

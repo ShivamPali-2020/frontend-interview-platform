@@ -7,7 +7,8 @@ import { Icon } from '@/design/Icon'
 import { turnCalm, turnTheme, useCalm, useTheme } from '@/design/look'
 import { Strip } from '@/design/Tabs'
 import { Avatar } from '@/features/account/Avatar'
-import { Reminder, SupportButton } from '@/features/support/SupportNote'
+import { News } from '@/features/news/News'
+import { Reminder } from '@/features/support/SupportNote'
 import { useAccount } from '@/lib/account'
 import { tracks } from '@/lib/registry'
 import { nameOf, stackOf, useRoles, type Role } from '@/lib/roles'
@@ -22,6 +23,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Header roles={roles} />
       <Stack roles={roles} />
       <Failure />
+      <News />
       <main className="min-h-[calc(100dvh-13.25rem)] overflow-x-clip has-data-full:[&+footer]:hidden">{children}</main>
       <Footer />
       <Reminder />
@@ -34,7 +36,7 @@ const useOpenTopic = () => useLocation().pathname.split('/')[1]!
 function Header({ roles }: { roles?: Role[] }) {
   const open = useOpenTopic()
   const topic = tracks[open]
-  const { person, logins } = useAccount()
+  const { person, logins, staff, waiting } = useAccount()
   return (
     <header className="bar sticky top-0 z-30 h-(--header) px-3 pt-3 sm:px-5">
       <div className="sheet flex h-14 items-center gap-1 rounded-full! pr-2.5 pl-3">
@@ -63,10 +65,16 @@ function Header({ roles }: { roles?: Role[] }) {
         )}
         <Switches className="ml-1.5 max-md:hidden" />
         {!person && logins.length > 0 && <Link to="/profile" className="btn max-lg:hidden">Sign in</Link>}
+        {staff && (
+          <NavLink to="/admin" title="Front desk" aria-label={waiting ? `Front desk, ${waiting} waiting` : 'Front desk'} className="relative grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-accent max-md:hidden">
+            <Icon name="desk" />
+            {!!waiting && <span aria-hidden className="absolute -top-0.5 -right-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[0.7rem] leading-none font-bold text-canvas">{waiting > 99 ? '99+' : waiting}</span>}
+          </NavLink>
+        )}
         <button popoverTarget="menu" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-raised md:hidden" aria-label="Menu"><Icon name="menu" /></button>
       </div>
       <nav id="menu" popover="auto" aria-label="All pages" className="sheet inset-auto top-20 right-3 m-0 w-60 p-2 text-ink shadow-2xl" onClick={(e) => e.currentTarget.hidePopover()}>
-        {[...PLACES, { to: '/map', title: 'The whole board' }].map(({ to, title }) => <NavLink key={to} to={to} end={to === '/'} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-raised aria-[current=page]:bg-raised">{title}</NavLink>)}
+        {[...PLACES, { to: '/map', title: 'The whole board' }, ...(staff ? [{ to: '/admin', title: `Front desk${waiting ? ` (${waiting})` : ''}` }] : [])].map(({ to, title }) => <NavLink key={to} to={to} end={to === '/'} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-raised aria-[current=page]:bg-raised">{title}</NavLink>)}
         <Switches className="mt-1 justify-between border-t-[1.5px] border-line px-3 pt-2" />
       </nav>
       {roles && (
@@ -148,7 +156,7 @@ const Footer = () => (
   <footer className="mx-auto max-w-6xl px-5">
     <div className="flex flex-wrap items-center justify-between gap-4 border-t-[1.5px] border-dashed border-edge py-7">
       <p>Made with hard work & love by <a href="https://www.linkedin.com/in/shivam-pali/" target="_blank" rel="noreferrer" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Shivam Pali</a> ❤️</p>
-      <div className="flex gap-6"><Link to="/privacy" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Privacy</Link><SupportButton /></div>
+      <div className="flex gap-6"><Link to="/privacy" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Privacy</Link><Link to="/support" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Support me if it helped you</Link></div>
     </div>
   </footer>
 )

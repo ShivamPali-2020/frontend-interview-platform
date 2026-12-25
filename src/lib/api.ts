@@ -9,7 +9,21 @@ export type Person = { id: string; name: string; image?: string | null }
  * free answers are left today, or would be after signing in. `call` says the same about the one interview that everybody gets
  * for free: it is there, you had it, or all of today are taken (`full`). Both are missing if this site has no AI of its own.
  */
-export type Me = { logins: Login[]; person?: Person; services: Provider[]; free?: number; call?: 'free' | 'used' | 'full'; partners: Partner[]; challenges: Challenge[] }
+export type Me = {
+  logins: Login[]
+  person?: Person
+  services: Provider[]
+  free?: number
+  call?: 'free' | 'used' | 'full'
+  partners: Partner[]
+  challenges: Challenge[]
+  news?: News
+  /** Whether people can write to the team at the moment. */
+  messages: boolean
+  /** Only if you help at the front desk, together with how many messages are waiting there. */
+  staff?: Staff
+  waiting?: number
+}
 
 /** One row that changed. `value` is the row in the browser as JSON, or null if it was deleted. */
 export type Change = { kind: string; key: string; value: string | null; at: number }
@@ -20,6 +34,53 @@ export type Synced = { changes: Change[]; cursor: number; more: boolean }
 export type Partner = Person & { since: number; summary: string | null }
 /** `sender` and `receiver` are the ids of two partners. */
 export type Challenge = { sender: string; receiver: string; slug: string; at: number }
+
+// The front desk (`server/desk.ts`)
+
+/** A member sees the numbers, answers messages and writes news. An admin does everything else, too. Nobody can change the owner. */
+export type Staff = 'member' | 'admin' | 'owner'
+/** What is switched on. `calls` is how many people can have their free interview on one day. */
+export type Rules = { free: boolean; calls: number; messages: boolean; accounts: boolean }
+/** A note at the entrance, for everybody. `to` is an address of this site or a whole one. */
+export type News = { id: number; text: string; to?: string; until: number }
+/** What somebody wrote to the team. The first five are what the writer sees. */
+export type Letter = {
+  id: string
+  kind: 'mistake' | 'idea' | 'thanks'
+  text: string
+  at: number
+  answer: string | null
+  name: string | null
+  page: string | null
+  /** Whether it may hang on the wall, and whether it does. */
+  wall: 0 | 1
+  pinned: 0 | 1
+  done: 0 | 1
+}
+export type Thanks = Pick<Letter, 'text' | 'name'>
+/** Somebody with an account, as an admin sees them. The dates are texts. */
+export type Member = Person & { email: string; staff?: Staff | null; since: string; seen: string | null; summary: string | null; called: 0 | 1 }
+
+type Sum = { count: number }
+/**
+ * What was counted since the day `from`. Days are numbered since 1970, and begin at midnight in UTC. In `days`, there are also
+ * the days before, as many again. `people` are those who came for the first time in their part, so their sum is how many
+ * different people there were.
+ */
+export type Numbers = {
+  from: number
+  days: { day: number; fresh: number; back: number; people: number }[]
+  names: ({ kind: 'page' | 'corner' | 'from' | 'country' | 'hour' | 'device' | 'error'; name: string; last: number } & Sum)[]
+  /** Accounts: all of them, the new ones, and those who practised in this time. */
+  people: { total: number; fresh: number; active: number }
+  /** How many people with an account ever solved an exercise, or solved or revealed it. */
+  solved: ({ slug: string } & Sum)[]
+  open: ({ slug: string } & Sum)[]
+  interviews: ({ topic: string; verdict: string | null } & Sum)[]
+  /** The free interviews: today, and on how many days all of them were taken. */
+  calls: { today: number; limit: number }
+  fullDays: number
+}
 
 /** `status` is 0 if the server could not be reached. */
 export class ApiError extends Error {

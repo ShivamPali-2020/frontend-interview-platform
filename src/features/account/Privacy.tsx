@@ -18,7 +18,11 @@ export default function Privacy() {
           <p>Google or GitHub tells the site your <b>name, email address and picture</b>. The site cannot do anything in your account there. A cookie keeps you signed in for about two months after your last visit, and the site uses cookies for nothing else.</p>
           <p>Your <b>progress</b> is saved in a database, so that it is on all your devices: code, runs, reviews, notes, answers, the reports of your interviews and what came up in them, what you train for, and the steps that you skipped.</p>
           <p>Your <b>résumé</b>, the job description, and the conversation, code and whiteboard of an interview stay in the browser where you had it.</p>
-          <p>As on any site, the person who runs it could look into the database.</p>
+          <p>The people who run this site see your name, picture and email address, when you were here last, and how much you solved. As on any site, they could also look into the rest of the database.</p>
+        </Part>
+        <Part title="Messages">
+          <p>What you write on the page <Link to="/support#write" className="font-semibold underline hover:text-accent">Support</Link> is saved in the database, with the name that you type and the page that it is about. If you are signed in, it belongs to your account. Whoever helps with this site can read it. A thank-you hangs on the wall for everybody only if you allowed that.</p>
+          <p>Your browser remembers which messages are yours, so that you find the answers. If one of them should be deleted, write to us again.</p>
         </Part>
         <Part title="Partners">
           <p>If you practise with somebody, they see your name, your picture, your days in a row, and which problems you solved and when. They can open your code for a problem after they have solved it, too, or have given up. Notes, answers, failed runs and reports stay private.</p>

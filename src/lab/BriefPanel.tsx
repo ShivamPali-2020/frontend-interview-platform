@@ -7,6 +7,7 @@ import { reviewQuestion } from '@/features/ai/prompts'
 import { Ask } from '@/features/ai/ui'
 import { Together } from '@/features/partners/Together'
 import { GoOn } from '@/features/path/GoOn'
+import { Wrong } from '@/features/support/SupportNote'
 import { isStagePass, rate, reveal, saveReview, type Attempt, type Rating } from '@/lib/db'
 import type { Card } from '@/lib/registry'
 import type { CaseBrief, CaseState } from './useCase'
@@ -77,6 +78,7 @@ function SolvePanel({ item: m, twistOpen, due, contract }: { item: Case; twistOp
       {contract}
       <Section title="Constraints"><List items={m.constraints} /></Section>
       <Section title="Think about"><List items={m.edgeCases} /></Section>
+      <Wrong />
     </article>
   )
 }

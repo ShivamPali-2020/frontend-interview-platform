@@ -34,6 +34,8 @@ test.each([['day', 0], ['night', 1]] as const)('text is easy to read by %s', (_,
   expect(hard([...on('canvas'), ...on('panel'), ...on('raised')])).toEqual([])
   // Lines around sheets and buttons, and the frame of the selection, are no text.
   expect(hard([['edge', theme.edge!, theme.canvas!], ['you', theme.you!, theme.canvas!]], 3)).toEqual([])
+  // Neither are the bars of a chart.
+  expect(hard(['back', 'fresh'].flatMap((bar) => ['canvas', 'panel'].map((ground): [string, string, string] => [`${bar} on ${ground}`, theme[bar]!, theme[ground]!])), 3)).toEqual([])
 })
 
 test('dark ink is easy to read on every note, in both themes', () => {

@@ -20,7 +20,7 @@ A **track** is a topic, a **kind** is a type of exercise, and every exercise is 
 | exercises, chapters, designs, questions, a new topic | `docs/content.md`, and the skills `add-problem`, `add-chapter`, `add-design`, `add-track` |
 | anything you can see | `DESIGN.md`, and the skill `board-design` |
 | interviews, reviews, the tutor | `docs/ai.md` |
-| signing in, sync, partners, the database of the server | `docs/backend.md` |
+| signing in, sync, partners, the front desk (`/admin`), messages, visits, the database of the server | `docs/backend.md` |
 | going online, headers, secrets | `docs/deploy.md`, and the skill `deploy` |
 
 These documents are part of the code. If you change how something works, change its document in the same commit.
@@ -37,7 +37,9 @@ These documents are part of the code. If you change how something works, change 
 **Data**
 - Only `src/lib/db.ts` touches IndexedDB. New tables need a new `db.version(n)`. Slugs, the keys of rows and the database name `casework` never change, or people lose their progress.
 - The browser stays in charge: save there first, and never wait for the server. The server never saves the résumé, the job description or the conversation of an interview.
-- `/privacy` is a promise. If you change what is saved, sent or shown to partners, change that page in the same commit.
+- `/privacy` is a promise. If you change what is saved, sent, or shown to partners or the team, change that page in the same commit.
+- Visits are counted without knowing anybody: no id, no cookie, no address. What people solve without an account is never sent.
+- The owner is whoever has the confirmed email address in the secret `OWNER`. Never write that address into the code.
 - Practice code runs only in the locked frame (`src/lab/frame/`), never in the page.
 - A new outside address (picture, frame, voice) has to be allowed in `public/_headers`. `pnpm dev` does not show that, `pnpm preview` does.
 

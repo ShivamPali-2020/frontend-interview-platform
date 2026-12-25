@@ -19,6 +19,7 @@ export default function Profile() {
   const progress = useProgress()
   const roles = useRoles()
   const { hash, search } = useLocation()
+  const error = new URLSearchParams(search).get('error')
   const ready = !!(progress && roles)
   // What your partners did since the page was loaded.
   useEffect(() => void refresh(), [])
@@ -42,7 +43,7 @@ export default function Profile() {
         <p className="hand text-2xl text-accent">{days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'The next run starts a new streak'}</p>
       </div>
 
-      {new URLSearchParams(search).has('error') && <p role="alert" className="mt-6 text-fail">The sign-in did not work. Please try it once more.</p>}
+      {error && <p role="alert" className="mt-6 text-fail">{error === 'unable_to_create_user' ? 'New accounts are switched off at the moment. You can use the site without one.' : 'The sign-in did not work. Please try it once more.'}</p>}
       <Account />
 
       <div className="mt-14 grid gap-x-8 gap-y-14 lg:grid-cols-2">

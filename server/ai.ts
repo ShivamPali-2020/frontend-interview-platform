@@ -1,29 +1,30 @@
 import { fromNodeHeaders } from 'better-auth/node'
 import { json, Router } from 'express'
 import type { Provider } from '../src/features/ai/config.ts'
-import type { Me } from '../src/lib/api.ts'
+import type { Me, Rules } from '../src/lib/api.ts'
 import { personOf, secretOf, siteOf } from './auth.ts'
 import type { Env } from './env.ts'
 import { lock, unlock } from './lock.ts'
 import { forward, isForeign, isService, loginFor, refuse } from './relay.ts'
+import { siteFor } from './site.ts'
 import { Stop } from './stop.ts'
-import { BARELY, CALLS, callsToday, count, goOn, today } from './usage.ts'
+import { BARELY, callsToday, count, goOn, today } from './usage.ts'
 
 /** Answers that a person gets for free each day. The website pays for them with the free quota of Cloudflare, which all visitors share. */
 export const FREE = 10
 const FREE_MODEL = '@cf/zai-org/glm-4.7-flash'
 
 /** What somebody has connected, how many free answers are left today, and whether there is a free call for them. */
-export async function aiOf({ DB, AI }: Env, user = ''): Promise<Pick<Me, 'services' | 'free' | 'call'>> {
+export async function aiOf({ DB, AI }: Env, rules: Rules, user = ''): Promise<Pick<Me, 'services' | 'free' | 'call'>> {
   const [keys, usage, calls] = await DB.batch([
     DB.prepare('SELECT service FROM ai_key WHERE user = ?').bind(user),
     DB.prepare('SELECT kind, day, count FROM usage WHERE user = ?').bind(user),
     callsToday(DB),
   ])
   const services = (keys!.results as { service: Provider }[]).map((row) => row.service)
-  if (!AI) return { services }
+  if (!AI || !rules.free) return { services }
   const used = Object.fromEntries((usage!.results as { kind: string; day: number; count: number }[]).map((row) => [row.kind, row]))
-  const full = (calls!.results as { count: number }[])[0]!.count >= CALLS && used.call?.day !== today()
+  const full = (calls!.results as { count: number }[])[0]!.count >= rules.calls && used.call?.day !== today()
   return {
     services,
     free: FREE - (used.free?.day === today() ? used.free.count : 0),
@@ -90,11 +91,12 @@ export async function relay(request: Request, env: Env) {
 
 /** One of the short answers of a day, or a turn in the free call. The browser can choose neither the model nor the length. */
 async function freeAnswer(request: Request, env: Env, user: string, kind: 'free' | 'call') {
-  if (!env.AI) throw new Stop(404, 'This site has no free answers yet.')
+  const { rules } = await siteFor(env)
+  if (!env.AI || !rules.free) throw new Stop(404, 'This site has no free answers at the moment. Connect an AI of your own.')
   const { messages, response_format } = (await request.json().catch(() => ({}))) as { messages?: { role: string; content: string }[]; response_format?: object }
   if (!Array.isArray(messages) || !messages.every((m) => typeof m?.content === 'string') || JSON.stringify(messages).length > 60_000) throw new Stop(400, 'This is too long for a free answer. Connect an AI of your own.')
   if (kind === 'free' && !(await count(env, user, 'free', FREE).first())) throw new Stop(429, `Your ${FREE} free answers for today are used up. Tomorrow there are new ones, and with an AI of your own you can go on now.`)
-  if (kind === 'call' && !(await goOn(env, user).first())) throw new Stop(429, 'There is no free call for you at the moment. With an AI of your own you can go on now.')
+  if (kind === 'call' && !(await goOn(env, user, rules.calls).first())) throw new Stop(429, 'There is no free call for you at the moment. With an AI of your own you can go on now.')
   // On a call, nobody wants to wait until somebody has thought. Only the report is long.
   const call = kind === 'call' && { chat_template_kwargs: { enable_thinking: false } }
   try {

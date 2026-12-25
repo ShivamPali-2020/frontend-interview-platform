@@ -19,6 +19,8 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 | A topic `/<track>` | Practice, Output-based magic, Advanced practice, Rapid fire, Path, Watch, Learn, Solved examples |
 | Interview `/interview` | Mock interview, Quick questions, Interview day, With a friend. The last two only say what is coming. `?round=`, `?design=` and `?defend=` open the room in front of a call, and `/interview/example` plays one ([ai.md](ai.md#the-interview)) |
 | Library `/library` | All playlists, the official docs, your own links, and the people we thank |
+| Support `/support` | Ways to help the site, with money or without, and a form to write to us. The answers appear there, too |
+| Front desk `/admin` | Only for the team: numbers, messages, people, switches ([backend.md](backend.md#the-front-desk)). For everybody else, this page does not exist |
 
 **Practice comes first, everywhere.** It is what this site has and others do not. Who would rather learn first finds the way to the path next to it.
 
@@ -31,7 +33,7 @@ Three places stand in the bar at the top. **The topics hang below it, so that ev
 | `src/app/` | Start, routes, the frame around each page, Today and the first visit, the page of a topic |
 | `src/tracks/` | The content |
 | `src/kinds/` | One folder for each type of exercise |
-| `src/features/` | Parts that belong to no single exercise: `path`, `output`, `questions`, `interview`, `library`, `ai`, `map`, `profile`, `account`, `partners`, `docs`, `support` |
+| `src/features/` | Parts that belong to no single exercise: `path`, `output`, `questions`, `interview`, `library`, `ai`, `map`, `profile`, `account`, `partners`, `docs`, `support`, `news` (the note at the entrance), `admin` |
 | `src/lab/` | The editors, the live preview and the results. `Lab.tsx` puts them together for lessons and questions. `lab/frame/` runs inside the locked frame |
 | `src/design/` | Colours, sticky notes, drawings, motion |
 | `src/lib/` | The local database, the way to the server, the registry, roles, paths, progress, today's plan, reading `learn.md` |
@@ -117,7 +119,7 @@ Everything that you make is saved in your browser, in IndexedDB. `src/lib/db.ts`
 | `lessons`, `answers` | chapters, and your answers to interview questions |
 | `episodes`, `docs` | videos and pages of the React docs that you marked |
 | `interviews` | whole conversations with their reports |
-| `notes`, `settings` | your sticky notes on the map, and what the app remembers about you, such as your plates, the steps that you skip, and what came up in your interviews |
+| `notes`, `settings` | your sticky notes on the map, and what the app remembers about you, such as your plates, the steps that you skip, what came up in your interviews, and the ids of the messages that you wrote to us |
 | `changes`, `sync` | what the server does not know yet, and how far this browser is with it |
 
 - **Rows are found by the slug of an exercise.** So a slug must stay what it is, while titles, addresses and folders above it may change. Old addresses lead to the new ones by the slug.

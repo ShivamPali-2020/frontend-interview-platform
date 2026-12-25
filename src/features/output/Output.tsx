@@ -5,6 +5,7 @@ import { Blocks } from '@/design/Blocks'
 import { Cross, Stamp, Tick } from '@/design/board'
 import { useCalm } from '@/design/look'
 import { Rich } from '@/design/Text'
+import { Wrong } from '@/features/support/SupportNote'
 import { getAnswers, saveAnswer } from '@/lib/db'
 import { parseAnswer } from '@/lib/teaching'
 import { Console } from './Console'
@@ -118,6 +119,7 @@ function Question({ puzzle, counts, onNext, onAgain }: { puzzle: Puzzle; /** Som
             {draws && <p className="hand mt-3 text-2xl text-accent">{puzzle.right}</p>}
             <div className="mt-5 leading-relaxed"><Blocks items={parseAnswer(why)} /></div>
             <p className="mt-5 text-sm text-muted">Read more: <Link to={more.to} {...(more.to.startsWith('https:') && { target: '_blank', rel: 'noreferrer' })} className="font-semibold underline underline-offset-3 hover:text-ink">{more.title}</Link></p>
+            <Wrong what={q} />
             <div className="mt-6 flex flex-wrap gap-2.5">
               <button className="btn-primary px-6 py-3 text-base" onClick={onNext}>Next question</button>
               <button className="btn px-5" onClick={onAgain}>Try again</button>

@@ -21,6 +21,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `accent` | violet | light violet | links, handwriting, whatever is selected |
 | `you`, `interviewer` | violet, red | violet, pink | the selection, and the pen of the interviewer |
 | `pass`, `fail` | green, red | light green, light red | results, always with a word or a sign next to them |
+| `back`, `fresh` | violet, orange | lighter violet, orange | the two parts of a chart: who came back, and who is new. They are told apart also by people who see colours differently |
 | `note`, `pen` | the colour of the note, dark ink | the same | sticky notes keep their colour at night |
 
 - **A track owns a colour.** `track.ts` names it, `data-note="blue"` on an element sets it, and then `bg-note`, `.marker` and the tabs inside follow. There are seven: yellow, blue, pink, green, violet, orange, teal. Interviews are green.
@@ -59,6 +60,8 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Phone`, `Place`, `Road`, `Packet`, `Gauge`, `Words` | The parts of a simulator, on a stage of 600 by 400 (`stage.tsx`). They are drawn anew at every moment, so they take a time and not an animation |
 | `Drawn`, `Arrow`, `Tick`, `Cross`, `Tally` | Lines that a pen draws |
 | `Pointer` | The cursor of somebody, with a name |
+| `Columns`, `Bars` | Charts of the front desk (`features/admin/chart.tsx`). Columns for days or hours, bars for a list with names. Each has its numbers as a text or a table, too |
+| `Paper` | The note at the entrance, below the topics (`features/news/News.tsx`). At most one at a time |
 | `Stamp` | "Solved", or "Called it" for a right guess. Once, for something you earned. It covers no text |
 | `.marker` | A text marker behind one or two key words |
 | `btn`, `btn-primary`, `field`, `slider` | Buttons and fields. One primary button in each place |

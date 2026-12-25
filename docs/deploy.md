@@ -53,6 +53,16 @@ for name in AUTH_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GOOGLE_CLIENT_ID G
 done
 ```
 
+**You are the owner**
+
+The site has a front desk at `<site>/admin`, with the numbers, the messages of visitors, all accounts and some switches ([backend.md](backend.md#the-front-desk)). It opens only for you, and for people to whom you give a role there. One more secret says who you are: the email address of the Google or GitHub account that you sign in with.
+
+```sh
+pnpm exec cf workers secrets update OWNER --type secret_text
+```
+
+It is a secret, because this code is public and your address is nobody's business. At GitHub, take the primary email address, and it has to be confirmed.
+
 A login appears on the site as soon as its two values and `AUTH_SECRET` are there. Do not change `AUTH_SECRET` later without a reason: it signs all logins and locks the AI keys of everybody, so all people would have to sign in and connect their AI again.
 
 ## Every other time
@@ -85,7 +95,7 @@ People who have the site open keep the old version. When they need a part of it 
 
 | | Free each day | Then |
 | --- | --- | --- |
-| Requests to the server | 100,000. Opening the site is one, saving progress is one | Login and saving pause until midnight (UTC). Practising goes on |
+| Requests to the server | 100,000. Opening the site is one, leaving it is one (it counts the visit), saving progress is one | Login and saving pause until midnight (UTC). Practising goes on |
 | Database | 5 million rows read, 100,000 written, 500 MB in total | Saving pauses. Progress waits in the browser |
 | Free AI answers | 10,000 units of Workers AI for all visitors together. By estimate, an interview needs 440 of them, and a short answer 40 to 125. So 20 interviews leave room for some dozen answers | The site says so and offers to connect an AI, or to watch the example |
 | Computing time | 10 ms for each request | Error 1102, if it happens often |
@@ -104,6 +114,7 @@ Servers are slower than that computer. So after the first deployment, look at th
 
 | You see | Try |
 | --- | --- |
+| No front desk | `OWNER` must be exactly the email address on your profile. Reload the page after you have changed it |
 | No "Sign in" | A secret is missing. `pnpm exec cf workers secrets list` shows the names of all that are there |
 | "The sign-in did not work" | The callback address at Google or GitHub must be the one above, letter by letter. Google may need some hours for a change |
 | "Something failed on the server" | The error is in the dashboard: *Workers & Pages → engineering-gym → Observability* |

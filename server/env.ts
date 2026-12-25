@@ -5,6 +5,8 @@ import type config from '../cloudflare.config.ts'
 export type Env = InferEnv<UnwrapConfig<typeof config>['worker']> & {
   /** Any long random text. It signs the logins and locks the AI keys. */
   AUTH_SECRET?: string
+  /** The email address of the owner, who opens the front desk and gives roles to others. */
+  OWNER?: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
   GITHUB_CLIENT_ID?: string

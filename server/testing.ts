@@ -17,7 +17,7 @@ export async function openSite(more: Partial<Env> = {}) {
   async function ask(method: string, path: string, { cookie = '', origin = site, body }: Options = {}) {
     const response = await fetch(site + path, { method, headers: { origin, cookie, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' })
     const text = await response.text()
-    return { status: response.status, headers: response.headers, body: text.startsWith('{') ? JSON.parse(text) : text }
+    return { status: response.status, headers: response.headers, body: /^[{[]/.test(text) ? JSON.parse(text) : text }
   }
 
   /** Signs somebody up. */

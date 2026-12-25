@@ -1,8 +1,9 @@
 import { betterAuth } from 'better-auth'
 import { getSessionCookie } from 'better-auth/cookies'
-import type { Login, Person } from '../src/lib/api.ts'
+import type { Login, Person, Staff } from '../src/lib/api.ts'
 import type { Env } from './env.ts'
 import { isSigned } from './lock.ts'
+import { siteFor } from './site.ts'
 import { Stop } from './stop.ts'
 
 const DAY = 24 * 60 * 60
@@ -39,6 +40,7 @@ const create = (env: Env, host: string) =>
     session: { expiresIn: STAY, updateAge: DAY },
     account: { updateAccountOnSignIn: false },
     databaseHooks: {
+      user: { create: { before: async () => ((await siteFor(env)).rules.accounts ? undefined : false) } },
       // With these tokens, somebody could act for you at Google or GitHub. Nothing here needs them.
       account: { create: { before: async (account) => ({ data: { ...account, accessToken: null, refreshToken: null, idToken: null } }) } },
       // Where you are and which browser you use is nobody's business.
@@ -64,6 +66,13 @@ export function authOf(env: Env, host: string) {
   return auth
 }
 
+type Known = { email: string; emailVerified: number; staff?: Staff | null }
+/** The owner has the email address that is in the secret `OWNER`, and no table can change that. On your own computer, it is the test login with the name "Owner". */
+export function staffOf(env: Env, host: string, { email, emailVerified, staff }: Known): Staff | undefined {
+  const owner = isLocal(host) ? email === 'owner@example.com' : !!emailVerified && email.toLowerCase() === env.OWNER?.trim().toLowerCase()
+  return owner ? 'owner' : (staff ?? undefined)
+}
+
 /**
  * Who is asking? The login library can tell, too, but it needs more computing time for that than a request has for free.
  * So this checks the signature of its cookie, and asks the database once. `until` is when the login ends.
@@ -73,11 +82,18 @@ export async function personOf(env: Env, headers: Headers) {
   const secret = secretOf(env, headers.get('host')!)
   const person =
     secret && token && (await isSigned(secret, token, signature!)) &&
-    (await env.DB.prepare('SELECT user.id, user.name, user.image, session.expiresAt AS until FROM session JOIN user ON user.id = session.userId WHERE session.token = ? AND session.expiresAt > ?')
+    (await env.DB.prepare('SELECT user.id, user.name, user.image, user.email, user.emailVerified, user.staff, session.expiresAt AS until FROM session JOIN user ON user.id = session.userId WHERE session.token = ? AND session.expiresAt > ?')
       .bind(token, new Date().toISOString())
-      .first<Person & { until: string }>())
+      .first<Person & Known & { until: string }>())
   if (!person) throw new Stop(401, 'Sign in first.')
-  return person
+  const { id, name, image, until } = person
+  return { id, name, image, until, staff: staffOf(env, headers.get('host')!, person) }
+}
+
+/** For addresses that work without an account, too. */
+export function nobody(error: unknown) {
+  if (error instanceof Stop && error.status === 401) return undefined
+  throw error
 }
 
 /** Once a day, a visit makes the login last longer. That is rare enough for the library. Returns the new cookie. */

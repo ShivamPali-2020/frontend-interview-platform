@@ -6,7 +6,7 @@ It is one small [Express](https://expressjs.com) app. It runs as a [Cloudflare W
 
 | File in `server/` | What it does |
 | --- | --- |
-| `index.ts` | The start. Everything goes to Express, except the answers of an AI |
+| `index.ts` | The start. Everything goes to Express, except the answers of an AI and the counting of visits |
 | `app.ts` | Express: who may ask, who you are, errors |
 | `auth.ts` | Signing in, and who is asking |
 | `progress.ts` | Your progress, from and to your devices |
@@ -14,6 +14,10 @@ It is one small [Express](https://expressjs.com) app. It runs as a [Cloudflare W
 | `ai.ts`, `relay.ts` | Keys, free answers, and the way to the AI services ([ai.md](ai.md)) |
 | `lock.ts` | Encrypts keys, checks signatures |
 | `usage.ts` | Counts what is limited for each day |
+| `desk.ts` | The front desk: numbers, messages, people, switches |
+| `visits.ts` | Counts visits |
+| `messages.ts` | What visitors write to the team |
+| `site.ts` | What the team decided for the whole site: the switches, and the note at the entrance |
 | `migrate.ts`, `migrations/` | Creates and changes the tables |
 | `testing.ts` | The whole server with an empty database, for tests |
 
@@ -57,21 +61,47 @@ The browser writes a summary of what partners may see (`src/lib/summary.ts`), be
 
 A challenge is only a row: from whom, to whom, which problem. It disappears from the board when it is solved.
 
+## The front desk
+
+`/admin` is where the team sees what happens. For everybody else, the page and its addresses do not exist (404).
+
+| | Numbers | Messages, note at the entrance | People, switches |
+| --- | --- | --- | --- |
+| Student: everybody, by default | | | |
+| Team member | yes | yes | |
+| Admin | yes | yes | yes |
+| Owner | yes | yes | yes, and nobody can change them |
+
+- **The owner stands in no table.** It is whoever signs in with the confirmed email address in the secret `OWNER` ([deploy.md](deploy.md)). So nobody can become the owner, or take it away, through the site or the database. On `localhost`, it is the test login "Owner".
+- Admins give the other roles, in the column `staff`. Nobody can change themselves, so there is always somebody left.
+- Members see how many people solved something, but not who. They see names only below messages, and never an email address.
+
+**Visits** (`visits.ts`, `src/lib/visits.ts`). We want to know how many people come and what they open, but not who they are. So a page sends only words to count: "page /react", "device phone", "hour 21". The table `visit` has sums for each day, and nothing in it belongs together. To count people and not only pages, the browser itself remembers the day of its last visit, and says "new" or "I was here 3 days ago". Nobody gets a number or a cookie for this.
+
+- Each word counts once a day for each browser. It is sent when somebody leaves the page or turns to another tab.
+- What people without an account solve is not sent at all, because [the privacy page](../src/features/account/Privacy.tsx) promises that. The numbers about solving come from the saved progress of people with an account.
+- `/?from=friend` in a link names its source. An invitation counts only as `/join`, and texts in quotes are taken out of errors, because they could be somebody's.
+- The team does not count. Neither do robots that say what they are. A day has room for 1,000 different words of each kind, in case somebody makes some up.
+
+**Messages** (`messages.ts`). Anybody can write from `/support`, also without an account. The browser keeps the id of the message, and whoever knows the id can read the answer. There is no email, because sending some costs money. A thank-you hangs on the wall only if its writer allowed it and somebody of the team chose it.
+
+**Switches** (`site.ts`). An admin can turn off the free AI, messages and new accounts, and set how many free interviews a day has. The server asks for them where it matters, so turning off works at once and for everybody.
+
 ## Rules for every address
 
 - **Only pages of this site may change something.** The server compares the `Origin` that the browser sends. Other websites fail, and so does practice code, because its frame has no address (`onlyThisSite`).
 - `throw new Stop(status, message)` ends a request. The message is shown to people, so write a sentence that helps. Any other error is written into the log, and people see only that something failed.
-- What costs something is limited for each person and day, with `count` in `usage.ts`: 5,000 saved rows, 20 invitations, 50 challenges, 10 free answers. The free interview has a rule of its own (`goOn`): one for each person, with at most 40 requests, and 20 a day for everybody.
+- What costs something is limited for each person and day, with `count` in `usage.ts`: 5,000 saved rows, 20 invitations, 50 challenges, 10 free answers. The free interview has a rule of its own (`goOn`): one for each person, with at most 40 requests, and 20 a day for everybody, unless the front desk says another number. Messages are 100 a day for everybody together.
 - Everything about a person hangs on their row in `user` with `ON DELETE CASCADE`. So "Delete my account" is one line, and a test looks into every table afterwards.
 
 ## Changing the tables
 
-Add a file `server/migrations/0003_<what>.sql`. Never edit an old one, because it has already run. The server runs new files by itself with the first request after a deployment. Until all servers are new, the old version works with the new tables, and it has to be able to.
+Add a file with the next number: `server/migrations/0004_<what>.sql`. Never edit an old one, because it has already run. The server runs new files by itself with the first request after a deployment. Until all servers are new, the old version works with the new tables, and it has to be able to.
 
 A table with something about people needs `REFERENCES user (id) ON DELETE CASCADE`.
 
 ## Tests
 
-`server/*.test.ts` run the real server against the real implementation of D1 on your computer: two people who must not see each other's data, forged cookies, requests from other sites, a complete login with a pretend GitHub, limits, deleting an account.
+`server/*.test.ts` run the real server against the real implementation of D1 on your computer: two people who must not see each other's data, forged cookies, requests from other sites, a complete login with a pretend GitHub, limits, deleting an account, who may do what at the front desk.
 
-To see it yourself, start `pnpm dev`, and sign in with two names in two windows, one of them private.
+To see it yourself, start `pnpm dev`, and sign in with two names in two windows, one of them private. With the name "Owner", you see the front desk.

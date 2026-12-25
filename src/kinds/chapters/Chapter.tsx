@@ -13,6 +13,7 @@ import { docTitle } from '@/features/docs/docs'
 import { DocsFrame } from '@/features/docs/DocsFrame'
 import { GoOn } from '@/features/path/GoOn'
 import { QuestionCard } from '@/features/questions/Question'
+import { Wrong } from '@/features/support/SupportNote'
 import { Lab } from '@/lab/Lab'
 import { getAnswers, getLessons, saveLesson, type LessonProgress } from '@/lib/db'
 import { cardOf, tracks, type Card } from '@/lib/registry'
@@ -101,6 +102,7 @@ export default function Chapter({ card }: { card: Card }) {
               </Footer>
             </>
           )}
+          <Wrong />
         </Page>
       </Folder>
 

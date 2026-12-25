@@ -1,8 +1,9 @@
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { FREE, relay } from './ai.ts'
 import type { Env } from './env.ts'
+import { USUAL } from './site.ts'
 import { openSite } from './testing.ts'
-import { BARELY, CALLS, today } from './usage.ts'
+import { BARELY, today } from './usage.ts'
 
 const model = vi.fn()
 let gym: Awaited<ReturnType<typeof openSite>>
@@ -164,7 +165,7 @@ test('everybody gets one free call, and a day has room for some of them', async 
   // All places of today are taken. Whoever is in the middle of a call goes on, and nobody else can start.
   const bea = await gym.person('bea')
   expect((await turn(bea)).status).toBe(200)
-  const others = await Promise.all(Array.from({ length: CALLS - 1 }, (_, i) => gym.person(`caller${i}`)))
+  const others = await Promise.all(Array.from({ length: USUAL.calls - 1 }, (_, i) => gym.person(`caller${i}`)))
   await Promise.all(others.map((who) => DB.prepare("INSERT INTO usage VALUES (?, 'call', ?, 1)").bind(who.id, today()).run()))
   const cem = await gym.person('cem')
   expect([await stateOf(cem), (await gym.ask('GET', '/api/me')).body.call, await stateOf(bea), await stateOf(amy)]).toEqual(['full', 'full', 'free', 'used'])
@@ -178,8 +179,10 @@ test('everybody gets one free call, and a day has room for some of them', async 
   expect((await throughRelay({ cookie: '' }, 'call/chat/completions', { body: { messages: [] } })).status).toBe(401)
 })
 
-test('a site without an AI of its own says nothing about free calls', async () => {
+test('a site without free answers says nothing about free calls', async () => {
   const { DB } = gym.env
   const { aiOf } = await import('./ai.ts')
-  expect(await aiOf({ DB } as Env)).toEqual({ services: [] })
+  expect(await aiOf({ DB } as Env, USUAL)).toEqual({ services: [] })
+  // The same when the team has switched the free answers off.
+  expect(await aiOf(gym.env, { ...USUAL, free: false })).toEqual({ services: [] })
 })
