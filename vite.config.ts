@@ -20,7 +20,11 @@ export default defineConfig({
   worker: { format: 'es' },
   // Found only when a whiteboard opens. Preparing it then would reload the page, in the middle of a call.
   optimizeDeps: { include: ['@excalidraw/excalidraw'] },
-  build: { chunkSizeWarningLimit: 5000 },
+  build: {
+    chunkSizeWarningLimit: 5000,
+    // The first versions that know `light-dark()`. For older ones, the build replaces it, and then notes lose their light colours at night.
+    cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'],
+  },
   test: {
     // Written for bundlers: Node alone cannot import its parser.
     server: { deps: { inline: ['sucrase'] } },
