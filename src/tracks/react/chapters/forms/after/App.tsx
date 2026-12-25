@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 
 const fields = [
   { name: 'phone', label: 'Phone', autoComplete: 'tel' },
@@ -19,7 +19,7 @@ export default function App() {
   const [done, setDone] = useState(false)
   const errors = validate(values)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const wrong = fields.find(({ name }) => errors[name])
     if (!wrong) return setDone(true)

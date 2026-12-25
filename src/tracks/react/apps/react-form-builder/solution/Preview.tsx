@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import { answerTo, errorOf, optionsOf, titleOf, visibleQuestions } from './questions'
 import type { Answers, Question } from './types'
 
@@ -8,7 +8,7 @@ export function Preview({ questions }: { questions: Question[] }) {
   const [submitted, setSubmitted] = useState<{ id: string; line: string }[] | null>(null)
   const visible = visibleQuestions(questions, answers)
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     const valid = visible.every((question) => !errorOf(question, answers))
     setShowErrors(!valid)

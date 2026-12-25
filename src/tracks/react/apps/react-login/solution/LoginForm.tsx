@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type SubmitEvent } from 'react'
 import { login, type User } from './api'
 import { Field } from './Field'
 
@@ -16,7 +16,7 @@ export function LoginForm({ onSuccess }: { onSuccess: (user: User) => void }) {
   const emailError = /^\S+@\S+\.\S+$/.test(email.trim()) ? '' : 'Enter a valid email'
   const passwordError = password ? '' : 'Enter your password'
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault()
     if (pending) return
     setSubmitted(true)

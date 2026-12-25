@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 
 export default function App() {
   const [phone, setPhone] = useState('')
@@ -8,7 +8,7 @@ export default function App() {
   const phoneError = /^\d{10}$/.test(phone) ? '' : 'Enter a phone number with 10 digits'
   const pincodeError = /^\d{6}$/.test(pincode) ? '' : 'Enter a pincode with 6 digits'
 
-  function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
     if (phoneError || pincodeError) return
     setDone(true)

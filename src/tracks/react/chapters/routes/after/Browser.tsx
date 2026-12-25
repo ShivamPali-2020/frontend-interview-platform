@@ -1,4 +1,4 @@
-import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useState, type SubmitEvent, type ReactNode } from 'react'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 
 /** Plays the browser, because this lab has no address bar of its own. You do not need to change it. */
@@ -21,7 +21,7 @@ function Bar({ onLoad }: { onLoad: () => void }) {
   const navigate = useNavigate()
   const address = pathname + search
 
-  function open(event: FormEvent<HTMLFormElement>) {
+  function open(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     navigate(String(new FormData(event.currentTarget).get('address')))
     onLoad()

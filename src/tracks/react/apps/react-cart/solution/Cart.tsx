@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { useCart } from './CartContext'
 import { discountOf, findCoupon, formatPrice } from './money'
 
@@ -50,7 +50,7 @@ function CouponForm({ onApply }: { onApply: (percent: number) => void }) {
   const [code, setCode] = useState('')
   const [unknown, setUnknown] = useState(false)
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     const percent = findCoupon(code)
     setUnknown(!percent)

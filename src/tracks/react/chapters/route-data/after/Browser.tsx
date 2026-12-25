@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useState, useSyncExternalStore, type SubmitEvent } from 'react'
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
 
 /** Plays the browser, because this lab has no address bar of its own. You do not need to change it. */
@@ -8,7 +8,7 @@ export function Browser({ routes, start }: { routes: RouteObject[]; start: strin
   const { pathname, search } = useSyncExternalStore(router.subscribe, () => router.state.location)
   const address = pathname + search
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setVisit(open(String(new FormData(event.currentTarget).get('address'))))
   }
