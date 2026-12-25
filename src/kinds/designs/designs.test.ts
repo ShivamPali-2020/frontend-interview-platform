@@ -18,6 +18,8 @@ beforeAll(() => {
   // Broken examples ignore promises and log warnings on purpose.
   process.removeAllListeners('unhandledRejection').on('unhandledRejection', () => {})
   console.error = console.warn = console.log = () => {}
+  // jsdom cannot paint. With a pen that does nothing, an example with a canvas runs anyway.
+  HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: () => () => {}, set: () => true })) as never
 })
 stopTimers()
 
