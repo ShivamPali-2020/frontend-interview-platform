@@ -79,10 +79,10 @@ export function Tally({ count, className = '' }: { count: number; className?: st
 const SCRAPS = ['#ffd84d', '#7b5cff', '#ffb8d2', '#a7e58f', '#8fc6ff', '#ff8a5c']
 
 /** A rubber stamp comes down, and scraps of paper fly. */
-export function Stamp({ children, scraps = true, className = '' }: { children: ReactNode; scraps?: boolean; className?: string }) {
+export function Stamp({ children, scraps = true, className = 'relative' }: { children: ReactNode; scraps?: boolean; className?: string }) {
   const calm = useCalm()
   return (
-    <span aria-hidden className={`pointer-events-none relative block ${className}`}>
+    <span aria-hidden className={`pointer-events-none block w-fit ${className}`}>
       <motion.span
         className="block rounded-xl border-4 border-double border-current px-5 py-1.5 text-3xl font-black tracking-wide uppercase"
         initial={calm ? false : { scale: 3, opacity: 0, rotate: -22 }}

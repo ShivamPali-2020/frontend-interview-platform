@@ -66,7 +66,7 @@ function Nudge() {
     <>
       <AnimatePresence>
         {!quiet && isTime(solved, saved) && (
-          <motion.aside data-note="yellow" aria-label="Support" className="note fixed right-5 bottom-5 z-20 w-72" initial={{ opacity: 0, y: 90, rotate: 6 }} animate={{ opacity: 1, y: 0, rotate: -1.5 }} exit={{ opacity: 0, y: 90, rotate: 6 }} transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 1.2 }}>
+          <motion.aside data-note="yellow" aria-label="Support" className="note fixed right-5 bottom-5 z-20 w-72" initial={{ opacity: 0, y: 90, rotate: 6 }} animate={{ opacity: 1, y: 0, rotate: -1.5 }} exit={{ opacity: 0, y: 90, rotate: 6, transition: { duration: 0.25 } }} transition={{ type: 'spring', stiffness: 160, damping: 16, delay: 1.2 }}>
             <p className="title text-lg leading-tight">{solved - saved.solved} more solved. Well done!</p>
             <p className="mt-1 text-sm">If the Gym helps you, you can buy its maker a coffee.</p>
             <div className="mt-3 flex gap-2">
