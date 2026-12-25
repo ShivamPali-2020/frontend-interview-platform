@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import { runMission, sleep } from '@/lab/frame/harness'
 import { cardsOf } from '@/lib/registry'
+import { mine } from '../../../build/parts'
 import { loadProblem, loadSolution } from './load'
 
-describe.each(cardsOf('problems'))('$slug', (card) => {
+describe.each(mine(cardsOf('problems')))('$slug', (card) => {
   const run = async (code: string, stage: 1 | 2) => runMission({ ...(await loadProblem(card)), code, stage })
 
   test('the solution passes every check', async () => {

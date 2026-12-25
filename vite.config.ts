@@ -2,12 +2,12 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { cards } from './build/cards.ts'
+import { inParts } from './build/parts.ts'
 import { ai } from './src/features/ai/server.ts'
 
 // IndexedDB is tied to the exact address. A different port would look like lost progress.
 // `null` is the frame without rights that runs practice code. It may load the scripts of this site, but not use the AI.
 const server = { host: 'localhost', port: Number(process.env.PORT ?? 5173), strictPort: true, cors: { origin: 'null' } }
-const SHARES = 6
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), cards(), ai()],
@@ -22,9 +22,10 @@ export default defineConfig({
     // Written for bundlers: Node alone cannot import its parser.
     server: { deps: { inline: ['sucrase'] } },
     projects: [
-      { extends: true, test: { name: 'unit', include: ['{src,build,server}/**/*.test.ts'], exclude: ['src/kinds/chapters/**'] } },
-      // Chapters mostly wait, so several shares at once finish sooner.
-      ...Array.from({ length: SHARES }, (_, i) => ({ extends: true as const, test: { name: `chapters-${i + 1}`, include: ['src/kinds/chapters/**/*.test.ts'], env: { SHARE: `${i}/${SHARES}` } } })),
+      { extends: true, test: { name: 'unit', include: ['{src,build,server}/**/*.test.{ts,tsx}'], exclude: ['src/kinds/**'] } },
+      ...inParts('problems', 3),
+      ...inParts('apps', 4),
+      ...inParts('chapters', 6),
     ],
   },
 })

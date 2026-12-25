@@ -4,10 +4,9 @@ import { docs as docSections } from '@/features/docs/docs'
 import { check, compile, show } from '@/lab/frame/sandbox'
 import { stopTimers } from '@/lab/frame/stop-timers'
 import { cardOf, cards, cardsOf, tracks } from '@/lib/registry'
+import { firstPart, mine } from '../../../build/parts'
 import { loadChapter } from './load'
 
-// Chapters wait for timers and pages, so `vite.config.ts` runs this file several times at once, each with its own share.
-const [share = 0, shares = 1] = (process.env.SHARE ?? '0/1').split('/').map(Number)
 const chapters = cardsOf('chapters')
 
 beforeAll(() => {
@@ -17,7 +16,7 @@ beforeAll(() => {
 })
 stopTimers()
 
-test.runIf(share === 0)('the data of the chapters fits together', async () => {
+test.runIf(firstPart)('the data of the chapters fits together', async () => {
   for (const [name, { parts }] of Object.entries(tracks)) {
     const own = cardsOf('chapters', name).map((c) => c.part)
     expect(own, name).toEqual(own.toSorted())
@@ -55,7 +54,7 @@ test.runIf(share === 0)('the data of the chapters fits together', async () => {
   }
 })
 
-describe.each(chapters.filter((_, i) => i % shares === share))('$slug', (card) => {
+describe.each(mine(chapters))('$slug', (card) => {
   test('teaches in the same order, with examples that run', async () => {
     const { title, intro, steps } = await loadChapter(card)
     expect(title && intro).toBeTruthy()

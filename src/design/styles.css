@@ -21,8 +21,8 @@
   /* The violet pen: links, handwriting, whatever is selected. */
   --color-accent: light-dark(#6a48f5, #b8a6ff);
   /* The selection, and the pen of the interviewer. */
-  --color-you: #7b5cff;
-  --color-interviewer: light-dark(#cf3169, #ff86ae);
+  --color-you: #7759f7;
+  --color-interviewer: light-dark(#c93066, #ff86ae);
   --color-pass: light-dark(#08744f, #63d6a8);
   --color-fail: light-dark(#c0214c, #ff93ab);
   /* A sticky note keeps its colour at night, with dark ink. `data-note` sets it. */

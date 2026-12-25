@@ -60,7 +60,8 @@ export function useView(start: (width: number) => Area) {
 
   function fitted(area: Area): View {
     const { width, height } = board.current!.getBoundingClientRect()
-    const scale = Math.min(1.1, (width - 60) / area.width, (height - 60) / area.height)
+    // Never zero or less, not even while the board has no size yet.
+    const scale = Math.max(0.02, Math.min(1.1, (width - 60) / area.width, (height - 60) / area.height))
     return { x: (width - area.width * scale) / 2 - area.x * scale, y: (height - area.height * scale) / 2 - area.y * scale, scale }
   }
 

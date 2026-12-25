@@ -34,7 +34,7 @@ export const Selected = ({ children, className = '' }: { children: ReactNode; cl
   </div>
 )
 
-export const CURSORS = { You: '#7b5cff', Friend: '#0a7d5d', Interviewer: '#cf3169' }
+export const CURSORS = { You: '#7759f7', Friend: '#0a7d5d', Interviewer: '#c93066' }
 
 /** The arrow of somebody on the board, with their name. */
 export const Pointer = ({ name, colour }: { name: string; colour: string }) => (
