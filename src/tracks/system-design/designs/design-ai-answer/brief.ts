@@ -1,7 +1,7 @@
 import type { DesignBrief } from '@/kinds/designs'
 
 export default {
-  order: 5,
+  order: 6,
   setting: 'A tenant asks an AI about the deposit, looks at an empty page for fifteen seconds, and leaves.',
   difficulty: 'Intermediate',
   concepts: ['streaming', 'drawing less', 'stopping'],

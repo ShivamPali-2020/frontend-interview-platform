@@ -1,7 +1,7 @@
 import type { DesignBrief } from '@/kinds/designs'
 
 export default {
-  order: 1,
+  order: 2,
   setting: 'A pharmacy goes online. People type three letters, expect the rest, and sometimes the list belongs to another medicine.',
   difficulty: 'Refresher',
   concepts: ['requirements', 'caching', 'late answers'],

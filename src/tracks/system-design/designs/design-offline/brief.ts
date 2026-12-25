@@ -1,7 +1,7 @@
 import type { DesignBrief } from '@/kinds/designs'
 
 export default {
-  order: 6,
+  order: 7,
   setting: 'A tablet says “Saved”. In the evening, fifteen vaccinated children are missing in the system.',
   difficulty: 'Advanced',
   concepts: ['working offline', 'service workers', 'conflicts'],

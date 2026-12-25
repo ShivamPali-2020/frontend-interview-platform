@@ -1,7 +1,7 @@
 import type { DesignBrief } from '@/kinds/designs'
 
 export default {
-  order: 4,
+  order: 5,
   setting: 'A doctor writes “Stop the old medicine” and sees a tick. The patient never gets the message.',
   difficulty: 'Intermediate',
   concepts: ['WebSockets and SSE', 'reconnecting', 'order'],

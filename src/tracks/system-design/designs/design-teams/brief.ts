@@ -1,7 +1,7 @@
 import type { DesignBrief } from '@/kinds/designs'
 
 export default {
-  order: 10,
+  order: 11,
   setting: 'One team changes a price tag. For forty minutes, nobody in the whole shop can buy anything.',
   difficulty: 'Advanced',
   concepts: ['independent teams', 'small releases', 'one broken part'],

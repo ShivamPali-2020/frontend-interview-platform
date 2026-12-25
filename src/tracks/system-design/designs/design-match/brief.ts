@@ -1,7 +1,7 @@
 import type { DesignBrief } from '@/kinds/designs'
 
 export default {
-  order: 9,
+  order: 10,
   setting: 'The last ball. On your phone, the bowler is still running. Behind the wall, the neighbours are cheering already.',
   difficulty: 'Advanced',
   concepts: ['video that adapts', 'behind the live moment', 'canvas and workers'],

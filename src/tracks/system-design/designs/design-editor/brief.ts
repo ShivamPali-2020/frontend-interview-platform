@@ -1,7 +1,7 @@
 import type { DesignBrief } from '@/kinds/designs'
 
 export default {
-  order: 8,
+  order: 9,
   setting: 'Two minutes to midnight, four people in one headline. In the printed newspaper, the typing mistake is back.',
   difficulty: 'Advanced',
   concepts: ['editing together', 'order without a clock', 'undo'],
