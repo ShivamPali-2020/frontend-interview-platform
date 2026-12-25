@@ -2,6 +2,7 @@ import type { DesignBrief } from '@/kinds/designs'
 
 export default {
   order: 1,
+  roles: ['frontend'],
   setting: 'Somebody says: “Please design a page for the bus stop.” Then it is quiet, and you hold the pen.',
   difficulty: 'Refresher',
   concepts: ['the seven stops', 'questions', 'time'],

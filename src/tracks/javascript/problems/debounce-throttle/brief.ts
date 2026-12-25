@@ -2,7 +2,7 @@ import type { ProblemBrief } from '@/kinds/problems'
 
 export default {
   order: 2,
-  title: 'Eleven requests for "headphones"',
+  title: 'Eleven requests for ‘headphones’',
   setting: 'A shopper types one word and the search service receives eleven requests. The sale starts tonight.',
   difficulty: 'Intermediate',
   minutes: 45,

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { EventLoop } from './EventLoop'
 import { scripts, type Script } from './scripts'
 
-export default function Page() {
+export default function Page({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0)
   return (
     <div className="mx-auto max-w-6xl px-5 pt-8 pb-16">
@@ -17,12 +17,12 @@ export default function Page() {
           </button>
         ))}
       </div>
-      <Round key={index} script={scripts[index]!} />
+      <Round key={index} script={scripts[index]!} onDone={onDone} />
     </div>
   )
 }
 
-function Round({ script }: { script: Script }) {
+function Round({ script, onDone }: { script: Script; onDone: () => void }) {
   const [guess, setGuess] = useState<string[]>([])
   const [running, setRunning] = useState(false)
   const [ended, setEnded] = useState(false)
@@ -65,7 +65,7 @@ function Round({ script }: { script: Script }) {
         )}
       </section>
       {running ? (
-        <div className="rise"><EventLoop script={script} onEnd={() => setEnded(true)} /></div>
+        <div className="rise"><EventLoop script={script} onEnd={() => { setEnded(true); onDone() }} /></div>
       ) : (
         <pre className="sheet overflow-x-auto p-6 font-mono text-sm leading-8">{script.code.join('\n')}</pre>
       )}

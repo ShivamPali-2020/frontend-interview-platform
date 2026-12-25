@@ -7,6 +7,7 @@ export default {
   title: 'Frontend System Design',
   author: 'Learnersbucket',
   order: 1,
+  roles: ['frontend'],
   setting: 'From how a page renders to how BookMyShow sells tickets to 15 lakh people at once.',
   seasons: [
     {

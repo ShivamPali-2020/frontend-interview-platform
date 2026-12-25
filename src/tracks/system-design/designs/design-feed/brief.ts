@@ -2,6 +2,7 @@ import type { DesignBrief } from '@/kinds/designs'
 
 export default {
   order: 4,
+  roles: ['frontend'],
   setting: 'People scroll through photos of birds for twenty minutes. The phone gets warm, and the same kingfisher comes back again and again.',
   difficulty: 'Intermediate',
   concepts: ['cursors', 'virtual lists', 'instant likes'],

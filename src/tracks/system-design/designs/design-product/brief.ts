@@ -2,6 +2,7 @@ import type { DesignBrief } from '@/kinds/designs'
 
 export default {
   order: 3,
+  roles: ['frontend'],
   setting: 'An advertisement sends thousands of people to one sari. Most of them leave before its photo has arrived.',
   difficulty: 'Refresher',
   concepts: ['rendering', 'images and CDN', 'Core Web Vitals'],

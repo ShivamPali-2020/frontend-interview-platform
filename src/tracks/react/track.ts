@@ -2,7 +2,8 @@ import type { Track } from '@/lib/registry'
 
 export default {
   title: 'React',
-  order: 2,
+  order: 4,
+  roles: ['frontend'],
   colour: 'blue',
   promise: 'From the first component to the architecture of a whole company, told as the story of one product.',
   doodle: ['M100 8v20', 'M82 28h36a6 6 0 0 1 6 6v14a6 6 0 0 1 -6 6h-36a6 6 0 0 1 -6 -6v-14a6 6 0 0 1 6 -6z', 'M100 54v14M36 84V68H164V84', 'M20 82h32a6 6 0 0 1 6 6v12a6 6 0 0 1 -6 6h-32a6 6 0 0 1 -6 -6v-12a6 6 0 0 1 6 -6z', 'M84 82h32a6 6 0 0 1 6 6v12a6 6 0 0 1 -6 6h-32a6 6 0 0 1 -6 -6v-12a6 6 0 0 1 6 -6z', 'M148 82h32a6 6 0 0 1 6 6v12a6 6 0 0 1 -6 6h-32a6 6 0 0 1 -6 -6v-12a6 6 0 0 1 6 -6z'],

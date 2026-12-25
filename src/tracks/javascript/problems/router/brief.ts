@@ -2,7 +2,7 @@ import type { ProblemBrief } from '@/kinds/problems'
 
 export default {
   order: 15,
-  title: 'The product called "new"',
+  title: 'The product called ‘new’',
   setting: 'Sellers click "New product" and land on a page saying product "new" was not found.',
   difficulty: 'Advanced',
   minutes: 50,

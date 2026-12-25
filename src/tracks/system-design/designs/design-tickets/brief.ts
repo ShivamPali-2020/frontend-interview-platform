@@ -2,6 +2,7 @@ import type { DesignBrief } from '@/kinds/designs'
 
 export default {
   order: 8,
+  roles: ['frontend'],
   setting: 'At twelve o’clock, fifteen lakh people want one of forty thousand seats. At eleven seconds past twelve, the shop is down.',
   difficulty: 'Advanced',
   concepts: ['waiting room', 'holding a seat', 'paying once'],
