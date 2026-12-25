@@ -28,7 +28,7 @@ export type Simulation<K extends Knobs, R extends { end: number }> = {
   clock: (t: number) => string
   meters: Meter<R>[]
   goals: Record<string, Goal<Settings<K>, R>>
-  /** Moments worth a look. You can jump to them. */
+  /** Moments worth a look, in their order. You can jump to them. */
   moments?: (run: R) => { at: number; name: string }[]
   /** What the model assumes and leaves out. */
   model: string

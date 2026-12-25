@@ -70,7 +70,8 @@ describe.each(mine(designs))('$slug', (card) => {
       const about = JSON.stringify(settings)
       expect(run(settings), `${about} again`).toEqual(it)
       expect(it.end > 0 && Number.isFinite(it.end), about).toBe(true)
-      expect((moments?.(it) ?? []).filter(({ at }) => !(at >= 0 && at <= it.end)), about).toEqual([])
+      const times = [0, ...(moments?.(it) ?? []).map(({ at }) => at), it.end]
+      expect(times, about).toEqual(times.toSorted((a, b) => a - b))
       for (const share of [0, 0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 1]) {
         const t = it.end * share
         for (const { label, at, show = String } of meters) expect(Number.isFinite(at(it, t)) && show(at(it, t)), `${label} with ${about}`).toBeTruthy()

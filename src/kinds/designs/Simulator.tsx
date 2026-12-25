@@ -23,6 +23,8 @@ export function Simulator({ simulation, Stage, reached, onReach }: SimulatorProp
   const t = Math.min(time, run.end)
   const over = t === run.end
   const moments = useMemo(() => simulation.moments?.(run) ?? [], [simulation, run])
+  // Names that would stand on top of each other are left out.
+  const names = moments.filter(({ at }, i) => !i || at - moments[i - 1]!.at > run.end * 0.11)
 
   useAnimationFrame((_, delta) => {
     if (!playing) return
@@ -69,7 +71,7 @@ export function Simulator({ simulation, Stage, reached, onReach }: SimulatorProp
           <div className="flex items-center gap-3">
             <button className="btn-primary w-24" onClick={play}>{calm ? (over ? 'Back' : 'Go on') : playing ? 'Pause' : over ? 'Again' : 'Play'}</button>
             <div className="relative min-w-0 flex-1 pt-4">
-              {moments.map(({ at, name }) => (
+              {names.map(({ at, name }) => (
                 <button key={name} onClick={() => go(at)} className={`hand absolute top-0 -translate-x-1/2 text-base leading-none whitespace-nowrap max-sm:hidden ${at <= t ? 'text-accent' : 'text-muted'} hover:text-ink`} style={{ left: `${(at / run.end) * 100}%` }}>{name}</button>
               ))}
               <Slider aria-label="Time" aria-valuetext={clock(t)} min={0} max={run.end} step={run.end / 400} value={t} onChange={(e) => go(Number(e.target.value))} />
