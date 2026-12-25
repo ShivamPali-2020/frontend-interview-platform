@@ -90,6 +90,7 @@ Some of it looks strange until you know the reason:
 | After a hang, `useSandbox` replaces the frame up to 8 times | Chrome likes to put the next frame into the process that hangs. This still happens, because a regular expression can hang without any loop |
 | `allow="focus-without-user-activation *"`, but only during checks | Checks type into fields and need the focus. While you write code, the preview must not steal it |
 | `cors: { origin: 'null' }` in `vite.config.ts`, and `Access-Control-Allow-Origin` in `public/_headers` | The frame has no origin, and its scripts are modules. They have to be allowed for it |
+| `build/frame.ts` builds the frame on its own | Practice code needs the development version of React, also online: with warnings, full error messages and Strict Mode. The page has the small version |
 | The frame opens `/frame`, not `/frame.html` | Cloudflare leaves out the ending, and would only send the browser on |
 | Types are not checked | A mistake in a type should not stop you from running your code |
 

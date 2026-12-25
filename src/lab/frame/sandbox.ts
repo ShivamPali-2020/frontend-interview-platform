@@ -42,7 +42,7 @@ export function compile(files: Files): Files {
   return Object.fromEntries(
     Object.entries(files).map(([path, source]) => {
       try {
-        const options = { transforms: ['typescript' as const, 'jsx' as const, 'imports' as const], jsxRuntime: 'automatic' as const, production: !import.meta.env.DEV }
+        const options = { transforms: ['typescript' as const, 'jsx' as const, 'imports' as const], jsxRuntime: 'automatic' as const }
         // Sucrase turns `export const { a } = b` into `({ … } = b)`. Without a semicolon, the line before would call it.
         const safe = source.replace(/^export (const|let|var) (?=[{[])/gm, ';$&')
         return [path, guardLoops(transform(safe, options).code, '__tick')]

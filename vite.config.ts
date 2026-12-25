@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 import { localAi } from './build/ai.ts'
 import { cards } from './build/cards.ts'
 import { whiteboardFonts } from './build/fonts.ts'
+import { practiceFrame } from './build/frame.ts'
 import { inParts } from './build/parts.ts'
 
 // IndexedDB is tied to the exact address. A different port would look like lost progress.
@@ -12,7 +13,7 @@ import { inParts } from './build/parts.ts'
 const server = { host: 'localhost', port: Number(process.env.PORT ?? 5173), strictPort: true, cors: { origin: 'null' } }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), cards(), whiteboardFonts(), localAi(), !process.env.VITEST && cloudflare({ types: { generate: false }, inspectorPort: false })],
+  plugins: [react(), tailwindcss(), cards(), whiteboardFonts(), practiceFrame(), localAi(), !process.env.VITEST && cloudflare({ types: { generate: false }, inspectorPort: false })],
   resolve: { tsconfigPaths: true },
   server,
   preview: server,
@@ -20,7 +21,6 @@ export default defineConfig({
   // Found only when a whiteboard opens. Preparing it then would reload the page, in the middle of a call.
   optimizeDeps: { include: ['@excalidraw/excalidraw'] },
   build: { chunkSizeWarningLimit: 5000 },
-  environments: { client: { build: { rolldownOptions: { input: ['index.html', 'frame.html'] } } } },
   test: {
     // Written for bundlers: Node alone cannot import its parser.
     server: { deps: { inline: ['sucrase'] } },
