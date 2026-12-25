@@ -1,5 +1,5 @@
-import { startOfDay } from '@/lib/db'
-import type { Row } from '@/lib/useProgress'
+import { startOfDay } from './db'
+import type { Row } from './useProgress'
 
 const DAY = 86_400_000
 

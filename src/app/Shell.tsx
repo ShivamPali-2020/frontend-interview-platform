@@ -13,6 +13,8 @@ const PLACES = [
   { to: '/watch', title: 'Watch' },
   { to: '/docs', title: 'Docs' },
 ]
+/** With more topics, the row needs a wider window. Below that, everything is behind a button. */
+const MENU = PLACES.length > 7 ? { row: 'max-xl:hidden', button: 'xl:hidden' } : { row: 'max-lg:hidden', button: 'lg:hidden' }
 
 /** The frame of every page. Pages with `data-full` fill the window and hide the footer. */
 export const Shell = ({ children }: { children: ReactNode }) => (
@@ -33,7 +35,7 @@ function Header() {
     <header className="bar sticky top-0 z-30 h-(--header) px-3 pt-3 sm:px-5">
       <div className="sheet flex h-14 items-center gap-1 rounded-full! pr-2.5 pl-3">
         <Link to="/" className="group title mr-auto flex items-center gap-2.5 pr-3 text-lg whitespace-nowrap"><Logo className="size-8" /> Engineering Gym</Link>
-        <nav aria-label="Main" className="flex max-lg:hidden">
+        <nav aria-label="Main" className={`flex ${MENU.row}`}>
           {PLACES.map(({ to, title }) => (
             <NavLink key={to} to={to} className="group relative px-3 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink">
               {({ isActive }) => (
@@ -45,7 +47,7 @@ function Header() {
             </NavLink>
           ))}
         </nav>
-        <span aria-hidden className="mx-2 h-6 w-[1.5px] bg-line max-lg:hidden" />
+        <span aria-hidden className={`mx-2 h-6 w-[1.5px] bg-line ${MENU.row}`} />
         <button className={round} aria-pressed={calm} onClick={turnCalm} title="Calm: nothing moves" aria-label="Calm: nothing moves">
           <Icon d={calm ? 'M4 12h16' : 'M3 14c2.5-6 5-6 6 0s3.5 6 6 0 3.5-6 6-3'} />
         </button>
@@ -53,7 +55,7 @@ function Header() {
           <Icon d={theme === 'day' ? 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z' : 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'} />
         </button>
         <Link to="/profile" className={round} title="Your progress" aria-label="Your progress"><Icon d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" /></Link>
-        <button popoverTarget="menu" className={`${round} lg:hidden`} aria-label="Menu"><Icon d="M4 7h16M4 12h16M4 17h16" /></button>
+        <button popoverTarget="menu" className={`${round} ${MENU.button}`} aria-label="Menu"><Icon d="M4 7h16M4 12h16M4 17h16" /></button>
       </div>
       <nav id="menu" popover="auto" aria-label="All pages" className="sheet inset-auto top-20 right-3 m-0 w-60 p-2 text-ink shadow-2xl sm:right-5" onClick={(e) => e.currentTarget.hidePopover()}>
         {PLACES.map(({ to, title }) => <NavLink key={to} to={to} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-raised aria-[current=page]:bg-raised">{title}</NavLink>)}

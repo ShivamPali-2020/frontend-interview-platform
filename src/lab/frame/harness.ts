@@ -4,7 +4,6 @@ type Test = Required<TestOptions> & { name: string; fn: () => unknown }
 
 export type RunInput = { code: string; tests: string; exports: string[]; stage: 1 | 2 }
 
-
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 export function format(value: unknown): string {

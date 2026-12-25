@@ -1,8 +1,8 @@
 import { Drawn } from '@/design/board'
+import { CardNote } from '@/design/CardNote'
 import { tracks } from '@/lib/registry'
 import { counts, sectionsOf } from '@/lib/sections'
 import { useProgress } from '@/lib/useProgress'
-import { CardNote } from './CardNote'
 
 /** Everything in one topic. A new kind of exercise appears here by itself. */
 export function TrackPage({ slug }: { slug: string }) {

@@ -51,6 +51,8 @@ export type Card = {
   intro?: string
   docs?: string[]
   questionCount?: number
+  /** A photo for its note, if it has no `scene.tsx`. */
+  picture?: string
   /** Series of videos. */
   author?: string
   seasons?: Season[]

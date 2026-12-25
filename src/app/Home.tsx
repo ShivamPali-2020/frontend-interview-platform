@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
 import { Drawn, Frame, Note, Selected, Tally, tiltOf } from '@/design/board'
+import { CardNote } from '@/design/CardNote'
 import { streak } from '@/lib/db'
 import { kinds, tracks } from '@/lib/registry'
+import { today } from '@/lib/today'
 import { useProgress, type Row } from '@/lib/useProgress'
-import { CardNote } from './CardNote'
 import { Hero } from './Hero'
-import { today } from './today'
 
 const WARM_UP = 5
 const SPEECH = ['M30 20h82a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H70L50 88V68H30a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z', 'M136 44h40a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-6v16l-16-16h-18a6 6 0 0 1-6-6V50a6 6 0 0 1 6-6z']

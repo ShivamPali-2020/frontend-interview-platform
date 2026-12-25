@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import type { Row } from '@/lib/useProgress'
 import { today } from './today'
+import type { Row } from './useProgress'
 
 const row = (slug: string, more: Partial<Row> = {}): Row => ({ track: 'javascript', kind: 'problems', slug, path: `/${slug}`, title: slug, order: 1, difficulty: 'Intermediate', label: 'New', started: false, open: false, done: false, ...more })
 const chapter = (slug: string, more: Partial<Row> = {}) => row(slug, { kind: 'chapters', difficulty: undefined, part: 1, ...more })

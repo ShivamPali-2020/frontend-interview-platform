@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { CardNote } from '@/design/CardNote'
+import { videoUrl } from '@/kinds/videos/youtube'
 import { addEpisodes, deleteEpisode, saveEpisode, type Episode } from '@/lib/db'
 import { useProgress } from '@/lib/useProgress'
-import { videoUrl } from '@/kinds/videos/youtube'
-import { CardNote } from '@/app/CardNote'
 
 /** Every series of videos, and the links that you added yourself. */
 export default function Watch() {
