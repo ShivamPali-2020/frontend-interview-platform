@@ -49,7 +49,7 @@ test('tabs keep their order, and an empty one does not show', () => {
 
 test('every topic that is there begins with practice', () => {
   for (const [track, { soon }] of Object.entries(tracks)) if (!soon) expect(tabsOf(track, rowsOf())[0]!.tab, track).toBe('practice')
-  expect(tabsOf('javascript', rowsOf()).map((t) => t.tab)).toEqual(['practice', 'output', 'advanced', 'path', 'watch', 'learn'])
+  expect(tabsOf('javascript', rowsOf()).map((t) => t.tab)).toEqual(['practice', 'output', 'advanced', 'rapid', 'path', 'watch', 'learn'])
 })
 
 test('questions and links to other pages are enough for a tab', () => {
