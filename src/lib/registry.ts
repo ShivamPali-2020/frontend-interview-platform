@@ -1,0 +1,76 @@
+import type { ComponentType, LazyExoticComponent } from 'react'
+import type { Progress, Saved } from './progress'
+
+/** A topic, such as React. `src/tracks/<track>/track.ts` */
+export type Track = {
+  title: string
+  order: number
+  /** The colour of its sticky notes. */
+  colour: Colour
+  /** What you can do after it, in one sentence. */
+  promise: string
+  /** A drawing in ink for its note on the start page: the `d` of each line, on 200 by 110. */
+  doodle: string[]
+  /** The chapters of a long course come in parts. `stage` says where the story is. */
+  parts?: { title: string; stage: string }[]
+}
+export type Colour = 'yellow' | 'blue' | 'pink' | 'green' | 'violet' | 'orange' | 'teal'
+
+/** A type of exercise, such as problems. `src/kinds/<kind>/index.ts` */
+export type Kind = {
+  title: string
+  /** The position on the page of a track. */
+  order: number
+  /** One sentence below the title. */
+  about: string
+  /** What one of them is called, for counting. */
+  unit: string
+  /** What the button says: Solve, Read, Watch. */
+  verb: string
+  /** How far you are. */
+  progress: (card: Card, saved: Saved) => Progress
+  Page: LazyExoticComponent<ComponentType<{ card: Card }>>
+}
+
+/** What a list knows about an exercise. `src/tracks/<track>/<kind>/<slug>/` holds the rest, and `content.ts` loads it. */
+export type Card = {
+  track: string
+  kind: string
+  slug: string
+  /** Its address. */
+  path: string
+  title: string
+  order: number
+  setting?: string
+  difficulty?: 'Refresher' | 'Intermediate' | 'Advanced'
+  minutes?: number
+  concepts?: string[]
+  part?: number
+  /** Chapters: the title of the practice, the first lines, the official pages, and the number of questions. */
+  practiceTitle?: string
+  intro?: string
+  docs?: string[]
+  questionCount?: number
+  /** Series of videos. */
+  author?: string
+  seasons?: Season[]
+}
+/** `ep` is missing for extras, which do not count. */
+export type Video = { id: string; title: string; length: string; ep?: number }
+export type Season = { title: string; playlist: string; videos: Video[] }
+
+/** The files of a glob, by the name of their folder, in order. */
+function byFolder<T extends { order: number }>(files: Record<string, T>) {
+  const all = Object.entries(files).map(([path, file]) => [path.split('/').at(-2)!, file] as const)
+  return Object.fromEntries(all.toSorted(([, a], [, b]) => a.order - b.order)) as Record<string, T>
+}
+
+export const tracks = byFolder(import.meta.glob<Track>('/src/tracks/*/track.ts', { eager: true, import: 'default' }))
+export const kinds = byFolder(import.meta.glob<Kind>('/src/kinds/*/index.ts', { eager: true, import: 'default' }))
+
+const position = ({ track, kind, order }: Card) => tracks[track]!.order * 1e6 + kinds[kind]!.order * 1e3 + order
+export const cards = Object.values(import.meta.glob<Card>('/src/tracks/*/*/*/brief.ts', { eager: true, query: '?card', import: 'default' })).toSorted((a, b) => position(a) - position(b))
+
+/** Slugs are unique, because your progress is saved by them. */
+export const cardOf = (slug?: string) => cards.find((card) => card.slug === slug)
+export const cardsOf = (kind: string, track?: string) => cards.filter((card) => card.kind === kind && (!track || card.track === track))

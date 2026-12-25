@@ -3,12 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%23f2a93b'/></svg>" />
-    <title>Casework</title>
+    <meta name="description" content="Practise like an engineer: real JavaScript, React and system design problems, chapters that teach first, and mock interviews out loud." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'><rect width='30' height='30' rx='8' fill='%23ffd84d'/><path d='M7 15h16M9 9v12M21 9v12' stroke='%2317161c' stroke-width='3' stroke-linecap='round'/></svg>" />
+    <title>Engineering Gym</title>
+    <script>
+      // Before the first paint, so that a dark room stays dark. `src/design/look.ts` changes it later.
+      const look = JSON.parse(localStorage.getItem('look') ?? '{}')
+      document.documentElement.dataset.theme = look.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day')
+      document.documentElement.toggleAttribute('data-calm', look.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches)
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

@@ -2,3 +2,5 @@ node_modules
 dist
 .DS_Store
 *.local
+# Your own permissions for Claude Code. The skills next to them belong to the project.
+.claude/settings*.json

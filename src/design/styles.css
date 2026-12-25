@@ -1,0 +1,187 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/caveat';
+@import '@fontsource-variable/geist-mono';
+
+/* Both themes in one place. `data-theme` on <html> chooses, see `look.ts`. */
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-hand: 'Caveat Variable', 'Figtree Variable', cursive;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --color-canvas: light-dark(#ffffff, #1c1b22);
+  --color-dot: light-dark(#d5d4dc, #3b3946);
+  --color-panel: light-dark(#ffffff, #282732);
+  --color-raised: light-dark(#f3f2f7, #353341);
+  --color-line: light-dark(#dedde5, #45424f);
+  --color-edge: light-dark(#17161c, #8d8a9c);
+  --color-ink: light-dark(#17161c, #f6f5fa);
+  --color-muted: light-dark(#5b5a66, #b9b7c5);
+  --color-faint: light-dark(#6d6b78, #a19eaf);
+  /* The violet pen: links, handwriting, whatever is selected. */
+  --color-accent: light-dark(#6a48f5, #b8a6ff);
+  /* The selection, and the pen of the interviewer. */
+  --color-you: #7b5cff;
+  --color-interviewer: light-dark(#cf3169, #ff86ae);
+  --color-pass: light-dark(#08744f, #63d6a8);
+  --color-fail: light-dark(#c0214c, #ff93ab);
+  /* A sticky note keeps its colour at night, with dark ink. `data-note` sets it. */
+  --color-note: #ffe27a;
+  --color-pen: #17161c;
+
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+}
+
+@property --fold { syntax: '<length>'; inherits: true; initial-value: 0px; }
+
+@layer base {
+  html { --header: 5.25rem; scroll-padding-top: calc(var(--header) + 1rem); scrollbar-color: var(--color-faint) transparent; }
+  [data-theme='day'] { color-scheme: light; }
+  [data-theme='night'] { color-scheme: dark; }
+  body { @apply dots text-ink font-sans antialiased; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+  h1, h2, h3 { text-wrap: balance; }
+
+  [data-note='yellow'] { --color-note: #ffe27a; }
+  [data-note='blue'] { --color-note: #bfe0ff; }
+  [data-note='pink'] { --color-note: #ffc2d8; }
+  [data-note='green'] { --color-note: #cdf0bd; }
+  [data-note='violet'] { --color-note: #d9ccff; }
+  [data-note='orange'] { --color-note: #ffd2a8; }
+  [data-note='teal'] { --color-note: #b3ebe2; }
+}
+
+/* The board. */
+@utility dots { background: var(--color-canvas) radial-gradient(var(--color-dot) 1.3px, transparent 1.6px) 0 0 / 26px 26px; }
+
+@utility title { @apply font-extrabold tracking-[-0.03em]; }
+@utility hand { @apply font-hand font-bold; }
+
+/* A white sheet or a window on the board. */
+@utility sheet { border: 1.5px solid var(--color-edge); border-radius: 18px; background: var(--color-panel); }
+
+/* An index tab on the edge of a sheet. The open one belongs to the page. */
+@utility tab {
+  @apply mt-1.5 shrink-0 rounded-t-xl border-[1.5px] border-edge bg-note px-3.5 py-1 text-sm font-semibold whitespace-nowrap text-pen transition-[margin,padding] duration-300 ease-spring disabled:opacity-45;
+  &:hover:not(:disabled) { @apply mt-0.5 pb-2; }
+  &[aria-selected='true'] { @apply mt-0 border-b-panel bg-panel pb-2.5 text-ink; }
+}
+
+/* A page that fills the window, with one or more sheets. */
+@utility workspace { @apply grid grid-cols-[minmax(0,1fr)] gap-4 px-3 pb-4 sm:px-5 lg:h-[calc(100dvh-var(--header))] lg:min-h-[34rem]; }
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-edge bg-panel px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-ink transition-[translate,background-color,color] duration-200 active:translate-y-px enabled:hover:bg-ink enabled:hover:text-canvas disabled:opacity-40 [a&]:hover:bg-ink [a&]:hover:text-canvas;
+}
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-canvas transition-[translate,background-color] duration-200 active:translate-y-px enabled:hover:bg-accent disabled:opacity-40 [a&]:hover:bg-accent;
+}
+@utility field {
+  @apply rounded-xl border-[1.5px] border-line bg-panel px-3 py-2 text-ink placeholder:text-faint hover:border-faint focus:border-accent focus:outline-none;
+}
+
+/* ---- Sticky notes ---- */
+
+/* The shadow belongs to the wrapper, because the note itself is cut where the corner folds. */
+@utility note {
+  position: relative; display: flex; flex-direction: column; padding: 1.25rem; color: var(--color-pen); background: var(--color-note);
+  border-radius: 3px 3px 26px 3px; rotate: var(--tilt, 0deg); box-shadow: 0 12px 18px -14px #0009;
+  transition: rotate 0.5s var(--ease-spring), translate 0.5s var(--ease-spring), box-shadow 0.3s;
+  /* Marks and links on a note are written with a dark pen in both themes. */
+  --color-ink: var(--color-pen); --color-muted: #45434d; --color-faint: #55535e; --color-accent: #4a2bd6; --color-pass: #075c3f; --color-fail: #a11340; --color-line: #17161c2e;
+  color-scheme: light;
+}
+@utility note-link {
+  clip-path: polygon(-20% -20%, 120% -20%, 120% calc(100% - var(--fold)), calc(100% - var(--fold)) 100%, calc(100% - var(--fold)) 130%, -20% 130%);
+  transition: rotate 0.5s var(--ease-spring), translate 0.5s var(--ease-spring), box-shadow 0.3s, --fold 0.35s ease-out;
+  &::after {
+    content: ''; position: absolute; right: 0; bottom: 0; width: var(--fold); height: var(--fold); border-top-left-radius: 9px;
+    background: linear-gradient(135deg, color-mix(in oklab, var(--color-note), #000 7%), color-mix(in oklab, var(--color-note), #000 26%));
+  }
+  &:hover, &:focus-visible { rotate: 0deg; translate: 0 -8px; box-shadow: 0 26px 24px -20px #000a; --fold: 30px; }
+}
+/* Notes are stuck on the board one after the other. */
+.stick { animation: stick 0.7s calc(var(--i, 0) * 55ms) var(--ease-spring) backwards; }
+@keyframes stick { from { opacity: 0; transform: translateY(-46px) rotate(7deg) scale(1.12); } 40% { opacity: 1; } }
+
+/* A note that you drop bounces a little. */
+.dropped { animation: drop 0.55s var(--ease-spring); }
+@keyframes drop { from { transform: translateY(-16px) scale(1.07); } }
+
+/* ---- Pens ---- */
+
+/* A text marker behind words. It draws while the words come into view. */
+.marker {
+  padding-inline: 0.12em; margin-inline: -0.12em; border-radius: 0.3em 0.1em 0.35em 0.15em; box-decoration-break: clone;
+  background: linear-gradient(100deg, light-dark(var(--color-note), color-mix(in oklab, var(--color-note) 34%, transparent)) 98%, transparent) no-repeat 0 78% / 100% 62%;
+}
+@supports (animation-timeline: view()) {
+  .marker { animation: mark linear both; animation-timeline: view(); animation-range: entry 60% cover 38%; }
+}
+@keyframes mark { from { background-size: 0 62%; } }
+
+/* The frame around the thing you selected, with a handle on each corner. */
+.selected { position: relative; outline: 2px solid var(--color-you); outline-offset: 14px; animation: select 0.5s ease-out backwards; }
+.selected > i { position: absolute; width: 11px; height: 11px; border: 2px solid var(--color-you); background: var(--color-canvas); }
+.selected > i:nth-of-type(1) { left: -20px; top: -20px; }
+.selected > i:nth-of-type(2) { right: -20px; top: -20px; }
+.selected > i:nth-of-type(3) { left: -20px; bottom: -20px; }
+.selected > i:nth-of-type(4) { right: -20px; bottom: -20px; }
+@keyframes select { from { outline-offset: 34px; outline-color: transparent; } }
+@media (width < 40rem) { .selected { outline-offset: 8px; } .selected > i { display: none; } }
+
+/* ---- Pages ---- */
+
+.rise { animation: rise 0.6s calc(var(--i, 0) * 60ms) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+
+/* A note grows into its page. Everything else only fades. */
+::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: cubic-bezier(0.3, 0.9, 0.3, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+.bar { view-transition-name: bar; }
+::view-transition-group(bar) { z-index: 1; }
+
+/* Day and night spread from the switch. */
+[data-turning] .bar { view-transition-name: none; }
+[data-turning]::view-transition-old(root) { animation: none; }
+[data-turning]::view-transition-new(root) { animation: spread 0.75s cubic-bezier(0.5, 0, 0.2, 1); }
+@keyframes spread { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(150vmax at var(--x) var(--y)); } }
+
+/* ---- Code ---- */
+
+.changed-line { background: color-mix(in oklab, var(--color-accent) 16%, transparent); box-shadow: inset 2px 0 var(--color-accent); }
+
+/* The library of the whiteboard is on another website. */
+.excalidraw .sidebar-trigger.default-sidebar-trigger { display: none; }
+
+/* ---- Pictures of the exercises. Each part of the drawing sets its own delay and distance. ---- */
+@keyframes fly {
+  0% { transform: translate(0, 0); opacity: 0; }
+  8%, 45% { opacity: 1; }
+  55%, 100% { transform: translate(var(--x), var(--y)); opacity: 0; }
+}
+@keyframes blink {
+  0%, 100% { opacity: 0.16; }
+  6%, 34% { opacity: 1; }
+  60% { opacity: 0.16; }
+}
+@keyframes grow {
+  0% { transform: scaleX(0); }
+  60%, 90% { transform: scaleX(1); }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes expire { to { stroke-dashoffset: 1; } }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+.scene :is(.fly, .grow) { transform-box: fill-box; }
+.scene .fly { animation: fly 3s cubic-bezier(0.4, 0, 0.2, 1) infinite both; }
+.scene .blink { animation: blink var(--t, 3.6s) ease-out infinite both; }
+.scene .grow { animation: grow 3.6s cubic-bezier(0.3, 0, 0.2, 1) infinite both; transform-origin: left; }
+.scene .expire { stroke-dasharray: 1; stroke-dashoffset: 0; animation: expire 4s linear infinite; }
+/* Many pictures on one page: they move only while you see them. */
+.scene { content-visibility: auto; contain-intrinsic-size: 240px 120px; }
+
+/* The "Calm" switch, or the setting of your system. */
+[data-calm] :is(*, ::before, ::after) { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+[data-calm]::view-transition-group(*), [data-calm]::view-transition-old(*), [data-calm]::view-transition-new(*) { animation: none !important; }

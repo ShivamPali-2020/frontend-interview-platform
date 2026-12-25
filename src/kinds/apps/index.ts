@@ -1,0 +1,22 @@
+import { lazy } from 'react'
+import type { CaseBrief } from '@/lab/useCase'
+import { solving } from '@/lib/progress'
+import type { Kind } from '@/lib/registry'
+
+/** `starter/`, `solution/` and `tests.js` are next to it. */
+export type AppBrief = CaseBrief & {
+  /** Roles, labels and texts the checks look for. Everything they rely on must be listed. */
+  screen: string[]
+  /** Starter files that cannot be edited. The checks may replace what they export. */
+  locked: string[]
+}
+
+export default {
+  title: 'Build it',
+  order: 3,
+  about: 'Small apps with several files, as in a machine coding round. The app runs while you type.',
+  unit: 'app',
+  verb: 'Build',
+  progress: solving,
+  Page: lazy(() => import('./Build')),
+} satisfies Kind
