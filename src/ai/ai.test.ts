@@ -335,7 +335,7 @@ describe('interview', () => {
     return { messages: [opening({ ...call, code: changes.topic === 'Machine coding' ? JSON.stringify(STARTER) : '', board: [] }), says('What is a key?')], ...call }
   }
   /** The same call, one turn later. */
-  const after = (call: Interview, said: string, answer: string, quiet = false) => ({ ...call, messages: [...withTurn(call, said, 0, quiet), says(answer)] })
+  const after = <T extends Interview>(call: T, said: string, answer: string, quiet = false) => ({ ...call, messages: [...withTurn(call, said, 0, quiet), says(answer)] })
   const textOf = (message: Message) => (message.content as { text?: string }[]).map((block) => block.text)
 
   test('answers carry the clock, and the editor only when it changed', () => {

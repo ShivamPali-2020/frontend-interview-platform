@@ -47,7 +47,9 @@ function shown({ topic, code, board = [], output = '' }: Shared): Record<string,
   if (screen === 'project') return { ...(JSON.parse(code) as Files), preview: output }
   return { editor: code, ...(screen === 'board' && { board: describe(board) }) }
 }
-type Shared = Pick<Interview, 'topic' | 'code' | 'board' | 'output'>
+/** With the errors and the console of the app that you build. They are not saved: they can change many times a second, and after a reload the app runs again. */
+type Live = Interview & { output?: string }
+type Shared = Pick<Live, 'topic' | 'code' | 'board' | 'output'>
 
 /** What is on the screen, and the interviewer has not seen yet. A file that is gone counts as empty. */
 export function news(interview: Shared & Pick<Interview, 'messages'>) {
@@ -77,7 +79,7 @@ export const opening = ({ minutes, ...shared }: Shared & Pick<Interview, 'minute
 })
 
 /** Adds what you said, with everything that changed on the screen since the last turn. With `quiet`, you were not talking to them. */
-export function withTurn(interview: Interview, said: string, used: number, quiet = false): Message[] {
+export function withTurn(interview: Live, said: string, used: number, quiet = false): Message[] {
   const { messages, minutes, sketch, deleted = [] } = interview
   const changes = news(interview)
   const told = messages.flatMap((m) => notesOf(m).flatMap(([name, content]) => (name === 'deleted' ? content.split('\n') : [])))
@@ -119,7 +121,7 @@ export const LOOKS = 15
  * time since they last looked or spoke. They wait for a pause after new work, and look at most fifteen times in a call,
  * because every look is a request. When nothing is new, they ask once what you are thinking.
  */
-export function nextLook(interview: Interview, since: number) {
+export function nextLook(interview: Live, since: number) {
   const { messages, minutes } = interview
   if (news(interview).length) return Math.max(PAUSE, (minutes * 60_000) / LOOKS - since)
   const last = messages.at(-2)

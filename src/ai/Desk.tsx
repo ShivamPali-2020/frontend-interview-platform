@@ -12,7 +12,7 @@ import type { Drawing } from './Whiteboard'
 
 const Whiteboard = lazy(() => import('./Whiteboard'))
 
-type DeskProps = { interview: Interview; drawing?: Drawing; looking: boolean; speaking: boolean; onRun: () => void }
+type DeskProps = { interview: Interview; drawing?: Drawing; looking: boolean; speaking: boolean; onOutput: (output: string) => void; onRun: () => void }
 
 /** The screen that you and the interviewer share. */
 export const Desk = (props: DeskProps) => (
@@ -85,7 +85,7 @@ function Pad({ interview, drawing, looking, speaking, onRun }: DeskProps) {
 }
 
 /** A small app that runs while you type. */
-function Project({ interview, looking, onRun }: DeskProps) {
+function Project({ interview, looking, onOutput, onRun }: DeskProps) {
   const [initial] = useState(() => JSON.parse(interview.code) as Files)
   const linesOf = (files: Files) => Object.values(files).join('\n')
   const save = useSaving(interview, linesOf(initial))
@@ -98,9 +98,7 @@ function Project({ interview, looking, onRun }: DeskProps) {
     return () => clearTimeout(typing.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  useEffect(() => {
-    void saveInterview(interview.id, { output })
-  }, [interview.id, output])
+  useEffect(() => onOutput(output), [onOutput, output])
 
   function change(files: Files) {
     save(JSON.stringify(files), linesOf(files))

@@ -34,8 +34,6 @@ export type Interview = Setup & {
   code: string
   /** Lines that you wrote and took back. */
   deleted?: string[]
-  /** Errors and console of the app that you build. */
-  output?: string
   /** The whiteboard, and a picture of it if something was drawn by hand. */
   board?: Drawn[]
   sketch?: string

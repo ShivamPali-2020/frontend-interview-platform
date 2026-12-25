@@ -52,6 +52,8 @@ function Room({ interview }: { interview: Interview }) {
   const eyes = useAsk()
   const lastTurn = useRef(Date.now())
   const interrupted = useRef(false)
+  const output = useRef('')
+  const live = (now: Interview) => ({ ...now, output: output.current })
   const mic = useMic(accent, write)
   const speaker = useSpeaker(voice, () => (interrupted.current || !draft) && mic.start(draft))
   const answered = messages.at(-1)!.role === 'user'
@@ -85,7 +87,7 @@ function Room({ interview }: { interview: Interview }) {
   /** The interviewer looks at your screen while you work. Mostly, they say nothing. */
   async function look() {
     // Without waiting for anything first, so that an answer of yours always stops it.
-    const history = withTurn(interview, draft, Date.now() - start, true)
+    const history = withTurn(live(interview), draft, Date.now() - start, true)
     const answer = await eyes.run({ provider, task: 'interview', system, messages: history })
     if (!answer) return
     const remark = speech(answer.text)
@@ -100,7 +102,7 @@ function Room({ interview }: { interview: Interview }) {
   // Every key, line and word renders this again, so the time runs only while nothing happens.
   useEffect(() => {
     if (!watch || answered || ai.busy || speaker.speaking || eyes.busy || eyes.error || Date.now() - start > minutes * 60_000) return
-    const wait = nextLook(interview, Date.now() - lastTurn.current)
+    const wait = nextLook(live(interview), Date.now() - lastTurn.current)
     if (wait === undefined) return
     const timer = setTimeout(look, wait)
     return () => clearTimeout(timer)
@@ -114,7 +116,7 @@ function Room({ interview }: { interview: Interview }) {
     const used = Date.now() - start
     let history: Message[] | undefined
     // A second click finds your answer at the end, and adds nothing.
-    await saveInterview(id, (now) => (now.messages.at(-1)!.role === 'user' ? {} : { messages: (history = withTurn(now, text, used)), used }))
+    await saveInterview(id, (now) => (now.messages.at(-1)!.role === 'user' ? {} : { messages: (history = withTurn(live(now), text, used)), used }))
     if (history) void reply(history)
   }
 
@@ -125,7 +127,7 @@ function Room({ interview }: { interview: Interview }) {
   }
 
   async function end() {
-    const now = (await getInterview(id))!
+    const now = live((await getInterview(id))!)
     const worked = said.some((turn) => turn.who === 'You') || news(now).length > 0
     if (!confirm(worked || draft.trim() ? 'End the call and get your report?' : 'You have not answered yet. Leave the call and delete it?')) return
     mic.stop()
@@ -188,7 +190,7 @@ function Room({ interview }: { interview: Interview }) {
           </div>
         </div>
       </section>
-      <Desk interview={interview} drawing={drawing} looking={eyes.busy} speaking={speaker.speaking} onRun={() => send()} />
+      <Desk interview={interview} drawing={drawing} looking={eyes.busy} speaking={speaker.speaking} onOutput={(text) => void (output.current = text)} onRun={() => send()} />
     </div>
   )
 }
