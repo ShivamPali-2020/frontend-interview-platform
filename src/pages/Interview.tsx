@@ -7,9 +7,9 @@ import type { Answer, Message } from '../ai/config'
 import { Desk } from '../ai/Desk'
 import { below, given, material, news, nextLook, reportQuestion, SCORES, speech, turns, withTurn, type Report } from '../ai/interview'
 import { Presence } from '../ai/Presence'
-import { screenOf } from '../ai/rounds'
+import { interviewerName, screenOf } from '../ai/rounds'
 import { price, Problem, Thinking, Written } from '../ai/ui'
-import { useMic, useSpeaker } from '../ai/voice'
+import { patience, useMic, useSpeaker } from '../ai/voice'
 import type { Drawing } from '../ai/Whiteboard'
 import { Code, List, Rich } from '../Case'
 import { deleteInterview, getInterview, saveInterview, type Interview } from '../db'
@@ -41,7 +41,7 @@ function useOnOpen(start: () => void) {
 }
 
 function Room({ interview }: { interview: Interview }) {
-  const { id, provider, topic, minutes, byVoice, voice, accent, system, messages, watch } = interview
+  const { id, provider, topic, minutes, byVoice, handsFree, voice, accent, system, messages, watch } = interview
   const navigate = useNavigate()
   // As if the call had begun `used` milliseconds ago.
   const [start] = useState(() => Date.now() - interview.used)
@@ -54,9 +54,15 @@ function Room({ interview }: { interview: Interview }) {
   const interrupted = useRef(false)
   const output = useRef('')
   const live = (now: Interview) => ({ ...now, output: output.current })
-  const mic = useMic(accent, write)
-  const speaker = useSpeaker(voice, () => (interrupted.current || !draft) && mic.start(draft))
+  // Hands-free: when your answer goes out by itself, and whether you worked on the screen since the last question.
+  const [due, setDue] = useState<number>()
+  const working = useRef(false)
+  /** Your answer is on its way, and the interviewer has not said anything yet. */
+  const sent = useRef(false)
+  const mic = useMic(accent, hear)
+  const speaker = useSpeaker(voice, () => (interrupted.current || !draft) && listen())
   const answered = messages.at(-1)!.role === 'user'
+  const goesOut = handsFree && mic.listening && !answered ? due : undefined
   const said = turns(messages)
   const task = messages.flatMap((m) => given(m).task ?? []).at(-1)
 
@@ -65,19 +71,46 @@ function Room({ interview }: { interview: Interview }) {
     setDraft(text)
   }
 
+  function hear(text: string) {
+    // You went on before the interviewer said anything, so it is still your turn.
+    if (sent.current) {
+      sent.current = false
+      ai.stop()
+      void saveInterview(id, ({ messages }) => (messages.at(-1)!.role === 'user' ? { messages: messages.slice(0, -1) } : {}))
+    }
+    write(text)
+    setDue(Date.now() + 1000 * patience(text, working.current))
+  }
+
+  function listen() {
+    setDue(undefined)
+    mic.start(draft)
+  }
+
+  /** Nobody is done while they draw or type. The mouse reports every step, so the time moves only now and then. */
+  function work() {
+    working.current = true
+    setDue((due) => (due && due < Date.now() + 7500 ? Date.now() + 8000 : due))
+  }
+
   /** Nothing may wait between the arrival of an answer and this, or an answer of yours could get lost. */
   function save(history: Message[], answer: Answer, quiet = false) {
     const message: Message = { role: 'assistant', content: answer.content }
     const { board, editor } = quiet || screenOf(topic) === 'project' ? {} : given(message)
     if (board) setDrawing({ text: board })
     lastTurn.current = Date.now()
+    if (!quiet) working.current = false
     return saveInterview(id, ({ code, cost }) => ({ messages: [...history, message], used: Date.now() - start, cost: cost + answer.cost, code: editor ? below(code, editor) : code }))
   }
 
   async function reply(history: Message[]) {
     speaker.hush()
     interrupted.current = false
-    const answer = await ai.run({ provider, task: 'interview', system, messages: history }, (text) => byVoice && speaker.say(speech(text), false))
+    const answer = await ai.run({ provider, task: 'interview', system, messages: history }, (text) => {
+      if (sent.current) mic.stop()
+      sent.current = false
+      if (byVoice) speaker.say(speech(text), false)
+    })
     if (!answer) return speaker.hush()
     if (byVoice) speaker.say(speech(answer.text), true)
     await save(history, answer)
@@ -87,7 +120,7 @@ function Room({ interview }: { interview: Interview }) {
   /** The interviewer looks at your screen while you work. Mostly, they say nothing. */
   async function look() {
     // Without waiting for anything first, so that an answer of yours always stops it.
-    const history = withTurn(live(interview), draft, Date.now() - start, true)
+    const history = withTurn(live(interview), draft, Date.now() - start, { quiet: true })
     const answer = await eyes.run({ provider, task: 'interview', system, messages: history })
     if (!answer) return
     const remark = speech(answer.text)
@@ -101,29 +134,38 @@ function Room({ interview }: { interview: Interview }) {
   }
   // Every key, line and word renders this again, so the time runs only while nothing happens.
   useEffect(() => {
-    if (!watch || answered || ai.busy || speaker.speaking || eyes.busy || eyes.error || Date.now() - start > minutes * 60_000) return
+    if (!watch || answered || goesOut || ai.busy || speaker.speaking || eyes.busy || eyes.error || Date.now() - start > minutes * 60_000) return
     const wait = nextLook(live(interview), Date.now() - lastTurn.current)
     if (wait === undefined) return
     const timer = setTimeout(look, wait)
     return () => clearTimeout(timer)
   })
 
-  async function send(text = draft) {
+  async function send(text = draft, pause?: number) {
     if (!text.trim() || answered) return
     eyes.stop()
-    mic.stop()
+    // After a pause, the microphone stays on until the interviewer talks, in case you go on.
+    if (!pause) mic.stop()
+    setDue(undefined)
     setDraft('')
+    sent.current = true
     const used = Date.now() - start
     let history: Message[] | undefined
     // A second click finds your answer at the end, and adds nothing.
-    await saveInterview(id, (now) => (now.messages.at(-1)!.role === 'user' ? {} : { messages: (history = withTurn(live(now), text, used)), used }))
-    if (history) void reply(history)
+    await saveInterview(id, (now) => (now.messages.at(-1)!.role === 'user' ? {} : { messages: (history = withTurn(live(now), text, used, { pause })), used }))
+    if (history && sent.current) void reply(history)
   }
+  useEffect(() => {
+    if (!goesOut) return
+    const timer = setTimeout(() => send(draft, patience(draft, working.current)), goesOut - Date.now())
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goesOut, draft])
 
   function talk() {
     if (mic.listening) return mic.stop()
     speaker.hush()
-    mic.start(draft)
+    listen()
   }
 
   async function end() {
@@ -140,7 +182,7 @@ function Room({ interview }: { interview: Interview }) {
     }
     // Whatever you said or changed last belongs into the report, too.
     const used = Date.now() - start
-    const last = draft.trim() || news(now).length ? withTurn(now, draft, used, !draft.trim()) : now.messages
+    const last = draft.trim() || news(now).length ? withTurn(now, draft, used, { quiet: !draft.trim() }) : now.messages
     await saveInterview(id, { messages: last, used, endedAt: Date.now() })
   }
 
@@ -161,21 +203,24 @@ function Room({ interview }: { interview: Interview }) {
             <div className="pb-4"><Written text={task} /></div>
           </details>
         )}
-        <Transcript said={said} writing={answered ? speech(ai.text) : ''} waiting={ai.busy} />
+        <Transcript name={interviewerName(interview)} said={said} writing={answered ? speech(ai.text) : ''} waiting={ai.busy} />
         <div className="border-t border-line bg-panel px-5 py-4">
           {ai.error ? (
             <Problem error={ai.error} onRetry={() => reply(messages)} />
           ) : (
-            <div className="flex items-center justify-between">
-              <Presence state={ai.busy && !ai.text ? 'Thinking' : speaker.speaking || ai.busy ? 'Speaking' : mic.listening ? 'Listening' : 'Your turn'} />
-              <button className="btn" disabled={answered} onClick={() => send(`${draft} Can you give me a hint?`)}>Ask for a hint</button>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Presence state={ai.busy && !ai.text ? 'Thinking' : speaker.speaking || ai.busy ? 'Speaking' : mic.listening ? 'Listening' : 'Your turn'} />
+                {ai.busy && !ai.text && <Late>The AI is slow at the moment. Your answer is saved.</Late>}
+              </div>
+              <button className="btn shrink-0" disabled={answered} onClick={() => send(`${draft} Can you give me a hint?`)}>Ask for a hint</button>
             </div>
           )}
           <textarea
             aria-label="Your answer"
             rows={4}
             className="field mt-3 w-full resize-y bg-canvas text-base"
-            placeholder={byVoice ? 'Your words appear here while you speak. Correct them before you send.' : 'Write as you would speak.'}
+            placeholder={byVoice ? 'Your words appear here while you speak. You can correct them.' : 'Write as you would speak.'}
             value={draft}
             onChange={(e) => {
               mic.stop()
@@ -186,12 +231,59 @@ function Room({ interview }: { interview: Interview }) {
           {mic.problem && <p role="alert" className="mt-1 text-sm text-fail">{mic.problem}</p>}
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             {byVoice && <button className="btn mr-auto" disabled={answered} onClick={talk}>{mic.listening ? 'Pause the microphone' : speaker.speaking ? 'Interrupt and answer' : 'Speak'}</button>}
-            <button className="btn-primary" disabled={!draft.trim() || answered} onClick={() => send()}>Send answer ⌘↵</button>
+            <SendButton due={goesOut} disabled={!draft.trim() || answered} onWait={() => setDue(undefined)} onSend={() => send()} />
           </div>
+          {byVoice && (
+            <label className="mt-3 flex w-fit items-center gap-2 text-sm text-muted">
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={!!handsFree}
+                onChange={(e) => {
+                  setDue(undefined)
+                  void saveInterview(id, { handsFree: e.target.checked })
+                }}
+              />
+              Send my answer when I stop talking
+            </label>
+          )}
         </div>
       </section>
-      <Desk interview={interview} drawing={drawing} looking={eyes.busy} speaking={speaker.speaking} onOutput={(text) => void (output.current = text)} onRun={() => send()} />
+      <Desk interview={interview} drawing={drawing} looking={eyes.busy} speaking={speaker.speaking} onOutput={(text) => void (output.current = text)} onWork={work} onRun={() => send()} />
     </div>
+  )
+}
+
+/** Appears when an answer takes so long that you could think the call is broken. */
+function Late({ children }: { children: ReactNode }) {
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 12_000)
+    return () => clearTimeout(timer)
+  }, [])
+  return late && <p role="status" className="text-sm text-faint">{children}</p>
+}
+
+const COUNTDOWN = 3
+
+/** Before an answer goes out by itself, the button counts down. */
+function SendButton({ due, disabled, onWait, onSend }: { due?: number; disabled: boolean; onWait: () => void; onSend: () => void }) {
+  const [left, setLeft] = useState(Infinity)
+  useEffect(() => {
+    const tick = () => setLeft(due ? Math.max(1, Math.ceil((due - Date.now()) / 1000)) : Infinity)
+    tick()
+    const timer = due && setInterval(tick, 100)
+    return () => clearInterval(timer)
+  }, [due])
+  const soon = left <= COUNTDOWN
+  return (
+    <>
+      {soon && <button className="btn" onClick={onWait}>Wait</button>}
+      <button className="btn-primary relative min-w-36 overflow-hidden tabular-nums" disabled={disabled} onClick={onSend}>
+        {soon && <motion.span aria-hidden className="absolute inset-0 origin-left bg-canvas/25" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: COUNTDOWN, ease: 'linear' }} />}
+        <span className="relative">{soon ? `Sending in ${left}` : 'Send answer ⌘↵'}</span>
+      </button>
+    </>
   )
 }
 
@@ -217,11 +309,11 @@ type Said = ReturnType<typeof turns>
 const PLACES: Record<string, string> = { editor: 'the editor', board: 'the whiteboard', task: 'your task' }
 const placesOf = (shown: Said[number]['shown']) => new Intl.ListFormat('en').format(shown.map(([name]) => PLACES[name] ?? name))
 
-function Transcript({ said, writing, waiting }: { said: Said; writing: string; waiting: boolean }) {
+function Transcript({ name, said, writing, waiting }: { name: string; said: Said; writing: string; waiting: boolean }) {
   const bottom = useRef<HTMLDivElement>(null)
   // While you work in silence, there is nothing to read.
   const lines = said.filter((turn) => turn.text || turn.who === 'Interviewer')
-  if (writing) lines.push({ who: 'Interviewer', text: writing, shown: [] })
+  if (writing) lines.push({ who: 'Interviewer', text: writing, shown: [], nods: false })
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: 'end' })
   }, [lines.length, writing])
@@ -233,13 +325,15 @@ function Transcript({ said, writing, waiting }: { said: Said; writing: string; w
           Your interviewer is preparing the first question
         </div>
       )}
-      {lines.map(({ who, text, shown }, i) => (
+      {lines.map(({ who, text, shown, nods }, i) => (
         <motion.div key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 24 }}>
           {who === 'You' ? (
             <div className="max-w-prose border-l-2 border-line pl-4 text-muted">
               <p className="whitespace-pre-wrap">{text}</p>
               {shown.length > 0 && <p className="mt-1 text-sm text-faint">You also changed {placesOf(shown)}.</p>}
             </div>
+          ) : nods ? (
+            <p className="text-sm text-faint">{name} nods.</p>
           ) : (
             <div className={`max-w-prose font-display leading-snug font-medium text-pretty transition-[font-size,color] duration-300 ${i === lines.length - 1 ? 'text-2xl' : 'text-lg text-muted'}`}>
               {text}
@@ -292,9 +386,9 @@ function ReportPage({ interview }: { interview: Interview }) {
         {Object.entries(screenOf(topic) === 'project' ? (JSON.parse(code) as Files) : { 'Your editor': code }).map(([name, text]) => text.trim() && <Fold key={name} title={name}><CodeBlock code={text} /></Fold>)}
         <Fold title="Transcript">
           <div className="space-y-4">
-            {turns(messages).map(({ who, text, shown }, i) => (
+            {turns(messages).map(({ who, text, shown, nods }, i) => (
               <div key={i} className="max-w-prose">
-                <p className="text-sm text-faint">{who === 'You' && !text ? 'You worked' : who}</p>
+                <p className="text-sm text-faint">{nods ? 'Interviewer nods' : who === 'You' && !text ? 'You worked' : who}</p>
                 <p className={`whitespace-pre-wrap ${who === 'You' ? 'text-muted' : ''}`}>{text}</p>
                 {shown.map(([name, content]) => (
                   <details key={name} className="mt-1 text-sm">

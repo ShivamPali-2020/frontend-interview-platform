@@ -43,6 +43,7 @@ function Lobby({ past }: { past: Interview[] }) {
     accent: last?.accent ?? (navigator.language in ACCENTS ? navigator.language : 'en-US'),
     provider: last?.provider,
     watch: last?.watch ?? true,
+    handsFree: last?.handsFree ?? true,
   }))
   const change = (changes: Partial<Setup>) => setChosen((s) => ({ ...s, ...changes }))
   const voices = useVoices()
@@ -84,7 +85,7 @@ function Lobby({ past }: { past: Interview[] }) {
             <Choice label="Length" options={[15, 30, 45, 60, 90]} show={(n) => `${n} min`} value={setup.minutes} onChange={(minutes) => change({ minutes })} />
             <div className="space-y-2">
               <Choice label="Interviewer" options={providers} show={nameOf} value={provider} onChange={choose} />
-              {provider === 'gemini' && !problem?.setup && <Hint>Without billing it is free up to a limit, and Google may use what you say to improve its products.</Hint>}
+              {provider === 'gemini' && !problem?.setup && <Hint>Without billing it is free up to a limit, and Google may use what you say to improve its products. At busy hours, a simpler model of theirs steps in.</Hint>}
             </div>
             <div className="space-y-2">
               <Choice label="Looks on" options={['While I work', 'Only when I answer']} value={setup.watch ? 'While I work' : 'Only when I answer'} onChange={(when) => change({ watch: when === 'While I work' })} />
@@ -168,7 +169,7 @@ function VoiceCheck({ setup, voices, onChange }: { setup: Setup; voices: SpeechS
       {active && <div className="mt-3"><Presence state={speaker.speaking ? 'Speaking' : 'Listening'} /></div>}
       {heard && <p className="mt-3">I heard: {heard}</p>}
       {mic.problem && <p role="alert" className="mt-3 text-fail">{mic.problem}</p>}
-      <p className="mt-3 text-faint">Chrome sends your voice to Google to turn it into text. This app keeps only the text, and you can correct it before you send it.</p>
+      <p className="mt-3 text-faint">Chrome sends your voice to Google to turn it into text. This app keeps only the text. When you stop talking, your answer goes out by itself, after a short countdown. You can switch that off during the call.</p>
     </div>
   )
 }

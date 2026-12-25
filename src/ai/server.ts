@@ -25,9 +25,9 @@ export function connect(provider: Provider, apiKey?: string): Service {
   // Without a key, the SDK looks for a sign-in of the `ant` command line tool.
   if (provider === 'claude') return claude(new Anthropic({ apiKey }), model)
   if (!apiKey) throw new NoKey()
-  if (provider === 'openai') return openai(new OpenAI({ apiKey }), model, 'developer')
+  if (provider === 'openai') return openai(new OpenAI({ apiKey }), [model], 'developer')
   // `null`, or Google would get the OpenAI account that the SDK finds in the environment.
-  return openai(new OpenAI({ apiKey, baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/', organization: null, project: null }), model, 'system')
+  return openai(new OpenAI({ apiKey, baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/', organization: null, project: null }), [model, ...PROVIDERS.gemini.backups], 'system')
 }
 
 /** `connect` runs for every request, so a new sign-in counts at once. `first` answers if a question names no service. */

@@ -12,11 +12,16 @@ import type { Drawing } from './Whiteboard'
 
 const Whiteboard = lazy(() => import('./Whiteboard'))
 
-type DeskProps = { interview: Interview; drawing?: Drawing; looking: boolean; speaking: boolean; onOutput: (output: string) => void; onRun: () => void }
+type DeskProps = { interview: Interview; drawing?: Drawing; looking: boolean; speaking: boolean; onOutput: (output: string) => void; onWork: () => void; onRun: () => void }
 
 /** The screen that you and the interviewer share. */
 export const Desk = (props: DeskProps) => (
-  <section aria-label="Shared screen" className="flex min-h-0 flex-col max-lg:h-[80vh] max-lg:border-t max-lg:border-line">
+  <section
+    aria-label="Shared screen"
+    className="flex min-h-0 flex-col max-lg:h-[80vh] max-lg:border-t max-lg:border-line"
+    onKeyDownCapture={props.onWork}
+    onPointerMoveCapture={(e) => e.buttons > 0 && props.onWork()}
+  >
     {screenOf(props.interview.topic) === 'project' ? <Project {...props} /> : <Pad {...props} />}
   </section>
 )

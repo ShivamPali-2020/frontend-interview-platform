@@ -1,7 +1,7 @@
 import { createServer, type RequestListener, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { json } from 'node:stream/consumers'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Interview } from '../db'
 import { parseAnswer } from '../learn/teaching'
 import { ask, check, type Connection } from './ask'
@@ -10,7 +10,7 @@ import { below, given, material, news, nextLook, opening, reportQuestion, report
 import { interviewer, interviewerName, LEVELS, ROUNDS, screenOf, STARTER, type Setup } from './rounds'
 import { connect, relay } from './server.ts'
 import { replayable } from './services.ts'
-import { completeSentences, writeDown } from './voice'
+import { completeSentences, patience, writeDown } from './voice'
 
 const servers: Server[] = []
 const listen = (handler: RequestListener) =>
@@ -224,6 +224,129 @@ describe.each([
   })
 })
 
+describe('the backups of Gemini', () => {
+  const [best, second, third] = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'] as const
+  const chunk = (res: Reply, content: string, finish_reason?: string) => res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason }] })}\n\n`)
+  const say = (res: Reply, content: string) => void chunk(res.writeHead(200, { 'content-type': 'text/event-stream' }), content)
+  const finish = (res: Reply) => (chunk(res, '', 'stop'), void res.end())
+  const answers = (res: Reply) => (say(res, 'Hello.'), finish(res))
+  const fails = (status: number) => (res: Reply) => refuse(status, [{ error: { code: status, message: 'Not now.' } }])(undefined!, res)
+  const silent = () => {}
+  const gemini = { ...question, provider: 'gemini' } as const
+
+  // The app remembers for ten minutes who answered, so every test gets an hour of its own.
+  let hour = 0
+  const real = setTimeout
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'Date'], now: Date.UTC(2020, 0, 1, hour++) }))
+  afterEach(() => void vi.useRealTimers())
+  const arrive = () => new Promise((done) => real(done, 40))
+  /** Moves the time. Before and after that, everything arrives that is on its way. */
+  const pass = async (ms: number) => {
+    await arrive()
+    vi.advanceTimersByTime(ms)
+    await arrive()
+  }
+
+  /** Every model does what it is told. `asked` has the models in the order of the requests, and `left` those whose request was stopped. */
+  async function models(behaviour: Record<string, (res: Reply) => void>) {
+    const asked: string[] = []
+    const left: string[] = []
+    const replies: Record<string, Reply> = {}
+    await open(async (req, res) => {
+      const { model } = (await json(req)) as { model: string }
+      res.on('close', () => res.writableFinished || left.push(model))
+      asked.push(model)
+      replies[model] = res
+      behaviour[model]!(res)
+    })
+    return { asked, left, res: replies }
+  }
+
+  test('an overloaded model is not asked twice, the next one answers at once', async () => {
+    const { asked } = await models({ [best]: fails(503), [second]: fails(429), [third]: answers })
+    expect((await ask(gemini)).text).toBe('Hello.')
+    expect(asked).toEqual([best, second, third])
+  })
+
+  test.each([[second, best], [best, second]])('after five silent seconds the next one is asked, too: %s speaks first and answers alone', async (fastest, other) => {
+    const { asked, left, res } = await models({ [best]: silent, [second]: silent })
+    const seen: string[] = []
+    const reply = ask(gemini, (text) => seen.push(text))
+    await pass(4900)
+    expect(asked).toEqual([best])
+    await pass(100)
+    expect(asked).toEqual([best, second])
+    say(res[fastest]!, 'Hello.')
+    await arrive()
+    expect(left).toEqual([other])
+    await pass(60_000)
+    finish(res[fastest]!)
+    expect((await reply).text).toBe('Hello.')
+    expect(seen).toEqual(['Hello.'])
+    expect(asked).toEqual([best, second])
+  })
+
+  test('who answered is asked first for ten minutes, and then the best one gets another try', async () => {
+    const { asked } = await models({ [best]: fails(503), [second]: fails(503), [third]: answers })
+    const order = async (question: Question) => {
+      await ask(question)
+      return asked.splice(0)
+    }
+    expect(await order(gemini)).toEqual([best, second, third])
+    await pass(9 * 60_000)
+    expect(await order(gemini)).toEqual([third])
+    // The report always starts with the best one, because nobody is on the phone.
+    expect(await order({ ...gemini, task: 'review' })).toEqual([best, second, third])
+    await pass(10 * 60_000)
+    expect(await order(gemini)).toEqual([best, second, third])
+  })
+
+  test('if the stand-in is silent, too, the best one can take over again', async () => {
+    const behaviour: Record<string, (res: Reply) => void> = { [best]: fails(503), [second]: answers, [third]: silent }
+    const { asked } = await models(behaviour)
+    await ask(gemini)
+    Object.assign(behaviour, { [best]: answers, [second]: silent })
+    const reply = ask(gemini)
+    await pass(5000)
+    await reply
+    await ask(gemini)
+    expect(asked).toEqual([best, second, second, best, best])
+  })
+
+  test('the report gets more time, because the model thinks longer', async () => {
+    const { asked, res } = await models({ [best]: silent, [second]: silent })
+    const reply = ask({ ...gemini, task: 'report', schema: reportSchema })
+    await pass(39_000)
+    expect(asked).toEqual([best])
+    say(res[best]!, '{}')
+    finish(res[best]!)
+    expect((await reply).text).toBe('{}')
+  })
+
+  test('if nobody can answer, you see the reason of the best one', async () => {
+    const { asked } = await models({ [best]: fails(503), [second]: fails(429), [third]: fails(429) })
+    await expect(ask(gemini)).rejects.toThrow('Gemini has too much to do at the moment.')
+    expect(asked).toEqual([best, second, third])
+  })
+
+  test('an answer that breaks off is not continued by another model', async () => {
+    const { asked } = await models({ [best]: (res) => (say(res, 'Half'), void real(() => res.destroy(), 20)) })
+    await expect(ask(gemini)).rejects.toThrow('No answer from Gemini: ')
+    expect(asked).toEqual([best])
+  })
+
+  test('who leaves the page does not reach the next model', async () => {
+    const { asked, left } = await models({ [best]: silent, [second]: silent })
+    const leaving = new AbortController()
+    const reply = ask(gemini, undefined, leaving.signal)
+    await pass(1000)
+    leaving.abort()
+    await expect(reply).rejects.toThrow()
+    await pass(60_000)
+    expect([asked, left]).toEqual([[best], [best]])
+  })
+})
+
 describe('the relay', () => {
   test('only the app itself may ask', async () => {
     const service = vi.fn<RequestListener>((_, res) => void res.end('{}'))
@@ -325,6 +448,14 @@ describe('voice', () => {
     expect(completeSentences('What does memo')).toBe('')
     expect(completeSentences('Is it 1.5 seconds? Why')).toBe('Is it 1.5 seconds?')
   })
+
+  test('silence means that you are done, unless you clearly are not', () => {
+    for (const done of ['I would memoize the row.', 'I would measure it first', 'It renders sixty times a second', 'That lets me skip the request', 'The others have to wait']) expect([done, patience(done, false)]).toEqual([done, 4])
+    for (const open of ['I would memoize the row because', 'First the client and', 'Um', 'I put it in the', 'It depends, but...']) expect([open, patience(open, false)]).toEqual([open, 8])
+    for (const asked of ['Good question. Let me think', 'let me just draw this first', 'Give me a second', 'Hold on', 'Okay, just a moment please']) expect([asked, patience(asked, false)]).toEqual([asked, 20])
+    expect(patience('I would measure it first', true)).toBe(8)
+    expect(patience('Let me think about it. I would measure first.', false)).toBe(4)
+  })
 })
 
 describe('interview', () => {
@@ -335,7 +466,7 @@ describe('interview', () => {
     return { messages: [opening({ ...call, code: changes.topic === 'Machine coding' ? JSON.stringify(STARTER) : '', board: [] }), says('What is a key?')], ...call }
   }
   /** The same call, one turn later. */
-  const after = <T extends Interview>(call: T, said: string, answer: string, quiet = false) => ({ ...call, messages: [...withTurn(call, said, 0, quiet), says(answer)] })
+  const after = <T extends Interview>(call: T, said: string, answer: string, quiet = false) => ({ ...call, messages: [...withTurn(call, said, 0, { quiet }), says(answer)] })
   const textOf = (message: Message) => (message.content as { text?: string }[]).map((block) => block.text)
 
   test('answers carry the clock, and the editor only when it changed', () => {
@@ -345,7 +476,7 @@ describe('interview', () => {
     expect(textOf(next)).toEqual(['More.', '<clock>31 of 30 minutes. Time is up.</clock>'])
     // An emptied editor is a change, too.
     expect(news({ ...call, code: '' })).toEqual([['editor', '']])
-    expect(turns(call.messages).slice(0, 2)).toEqual([{ who: 'Interviewer', text: 'What is a key?', shown: [] }, { who: 'You', text: 'Identity.', shown: [['editor', 'const a = 1']] }])
+    expect(turns(call.messages).slice(0, 2)).toEqual([{ who: 'Interviewer', text: 'What is a key?', shown: [], nods: false }, { who: 'You', text: 'Identity.', shown: [['editor', 'const a = 1']], nods: false }])
     expect(spoken(next)).toBe('More.')
   })
 
@@ -405,7 +536,14 @@ describe('interview', () => {
   test('a look is not an answer', () => {
     const call = after(interview({ code: 'a()' }), 'so this one goes', '…', true)
     expect(textOf(call.messages.at(-2)!)).toEqual(['<quiet>so this one goes</quiet>', '<editor>\na()\n</editor>', '<clock>0 of 30 minutes</clock>'])
-    expect(turns(call.messages)).toEqual([{ who: 'Interviewer', text: 'What is a key?', shown: [] }, { who: 'You', text: '', shown: [['editor', 'a()']] }])
+    expect(turns(call.messages)).toEqual([{ who: 'Interviewer', text: 'What is a key?', shown: [], nods: false }, { who: 'You', text: '', shown: [['editor', 'a()']], nods: false }])
+  })
+
+  test('words that went out after a pause say so, and an interviewer who only listens nods', () => {
+    const call = interview()
+    const messages = [...withTurn(call, 'Now the reducer.', 0, { pause: 8 }), says('…')]
+    expect(textOf(messages.at(-2)!)).toEqual(['Now the reducer.', '<pause>8 seconds</pause>', '<clock>0 of 30 minutes</clock>'])
+    expect(turns(messages).slice(1)).toEqual([{ who: 'You', text: 'Now the reducer.', shown: [], nods: false }, { who: 'Interviewer', text: '', shown: [], nods: true }])
   })
 
   test('the next interview knows what was asked and what was hard', () => {

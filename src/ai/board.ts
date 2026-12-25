@@ -7,8 +7,8 @@ type Box = Pick<Drawn, 'x' | 'y' | 'width' | 'height'>
 
 const KINDS: Partial<Record<Drawn['type'], string>> = { rectangle: 'box', ellipse: 'circle', freedraw: 'sketch' }
 const { round } = Math
-/** The first letters are enough to tell a few dozen things apart. */
-const idOf = (id: string) => id.slice(0, 4)
+/** The first letters are enough to tell a few dozen things apart. Without dashes, because those look like arrows. */
+const idOf = (id: string) => id.replace(/[^a-z\d]/gi, '').slice(0, 4)
 const isLabel = (e: Drawn) => e.type === 'text' && e.containerId !== null
 
 /** One line for each thing. The interviewer reads the board like this. */

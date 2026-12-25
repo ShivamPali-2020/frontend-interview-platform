@@ -60,42 +60,78 @@ function translate(message: Message): OpenAI.ChatCompletionMessageParam {
   return { role: 'user', content: [{ type: 'text', text: content }, ...pictures.map(({ media_type, data }) => ({ type: 'image_url' as const, image_url: { url: `data:${media_type};base64,${data}` } }))] }
 }
 
+/** How long a model may be silent before the next one is asked, too, in milliseconds. More effort means that it thinks longer. */
+const PATIENCE = { medium: 5000, high: 40_000 }
+/** The model that answered because the ones before it could not. In a conversation it is asked first, until the best one gets another try. */
+let standIn = { model: '', until: 0 }
+
 /** OpenAI, and Gemini, which understands the same requests. They call the role of the instructions differently. */
-export const openai = (client: OpenAI, model: string, instructions: 'developer' | 'system'): Service => ({
-  check: () => client.models.retrieve(model),
-  async ask({ task, system, messages, schema }, onText, signal) {
-    const stream = await client.chat.completions.create(
-      {
-        model,
-        messages: [{ role: instructions, content: system }, ...messages.map(translate)],
-        reasoning_effort: TASKS[task].effort,
-        response_format: schema && { type: 'json_schema', json_schema: { name: task, strict: true, schema } },
-        stream: true,
-        stream_options: { include_usage: true },
-      },
-      { signal },
-    )
-    let text = ''
-    let end: string | undefined
-    let usage: OpenAI.CompletionUsage | undefined
-    for await (const chunk of stream) {
-      const choice = chunk.choices?.[0]
-      const more = choice?.delta?.content
-      if (more) {
-        text += more
-        onText(more)
+export const openai = (client: OpenAI, models: string[], instructions: 'developer' | 'system'): Service => ({
+  check: () => client.models.retrieve(models[0]!),
+  /** Asks one model. If it fails, or is silent for too long, the next one gets the same question. Whoever speaks first answers, and the others stop. */
+  async ask(question, onText, signal) {
+    const { effort } = TASKS[question.task]
+    const first = effort === 'medium' && Date.now() < standIn.until ? standIn.model : models[0]
+    const order = models.toSorted((a, b) => Number(b === first) - Number(a === first))
+    const calls: { reply: Promise<Reply>; stop: AbortController }[] = []
+    let speaker: number | undefined
+    let spoke = () => {}
+    const someoneSpoke = new Promise<void>((done) => (spoke = done))
+    for (const [i, model] of order.entries()) {
+      const stop = new AbortController()
+      const hear = (more: string) => {
+        if (speaker === undefined) {
+          speaker = i
+          for (const call of calls) if (call.stop !== stop) call.stop.abort()
+          if (i) standIn = { model, until: Date.now() + 10 * 60_000 }
+          spoke()
+        }
+        if (speaker === i) onText(more)
       }
-      end ??= choice?.delta?.refusal ? 'refusal' : (choice?.finish_reason ?? undefined)
-      usage = chunk.usage ?? usage
+      // Only the last model tries again. Before that, the next one is faster.
+      const patient = order[i + 1] ? client.withOptions({ maxRetries: 0 }) : client
+      const reply = complete(patient, model, instructions, question, hear, AbortSignal.any([signal, stop.signal]))
+      calls.push({ reply, stop })
+      await Promise.race([someoneSpoke, reply.catch(() => {}), new Promise((done) => setTimeout(done, PATIENCE[effort]))])
+      if (speaker !== undefined || signal.aborted) break
     }
-    const { prompt_tokens = 0, total_tokens = 0, prompt_tokens_details } = usage ?? {}
-    const { cached_tokens: cacheRead = 0, cache_write_tokens: cacheWrite = 0 } = prompt_tokens_details ?? {}
-    return {
-      text,
-      content: [{ type: 'text', text }],
-      end,
-      // Thinking is paid like the answer. The total has it for certain.
-      tokens: { input: prompt_tokens - cacheRead - cacheWrite, cacheWrite, cacheRead, output: total_tokens - prompt_tokens },
-    }
+    await Promise.race([someoneSpoke, Promise.allSettled(calls.map((call) => call.reply))])
+    return calls[speaker ?? 0]!.reply
   },
 })
+
+async function complete(client: OpenAI, model: string, instructions: 'developer' | 'system', { task, system, messages, schema }: Question, onText: (more: string) => void, signal: AbortSignal): Promise<Reply> {
+  const stream = await client.chat.completions.create(
+    {
+      model,
+      messages: [{ role: instructions, content: system }, ...messages.map(translate)],
+      reasoning_effort: TASKS[task].effort,
+      response_format: schema && { type: 'json_schema', json_schema: { name: task, strict: true, schema } },
+      stream: true,
+      stream_options: { include_usage: true },
+    },
+    { signal },
+  )
+  let text = ''
+  let end: string | undefined
+  let usage: OpenAI.CompletionUsage | undefined
+  for await (const chunk of stream) {
+    const choice = chunk.choices?.[0]
+    const more = choice?.delta?.content
+    if (more) {
+      text += more
+      onText(more)
+    }
+    end ??= choice?.delta?.refusal ? 'refusal' : (choice?.finish_reason ?? undefined)
+    usage = chunk.usage ?? usage
+  }
+  const { prompt_tokens = 0, total_tokens = 0, prompt_tokens_details } = usage ?? {}
+  const { cached_tokens: cacheRead = 0, cache_write_tokens: cacheWrite = 0 } = prompt_tokens_details ?? {}
+  return {
+    text,
+    content: [{ type: 'text', text }],
+    end,
+    // Thinking is paid like the answer. The total has it for certain.
+    tokens: { input: prompt_tokens - cacheRead - cacheWrite, cacheWrite, cacheRead, output: total_tokens - prompt_tokens },
+  }
+}

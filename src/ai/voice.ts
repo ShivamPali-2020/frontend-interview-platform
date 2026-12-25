@@ -53,11 +53,24 @@ const PROBLEMS: Record<string, string> = {
   network: 'Speech recognition needs the internet. You can type your answer.',
 }
 
-/** Writes down what you say. `onText` receives the whole answer, with the text you started from. */
+const NEEDS_TIME = /\b(let me (just )?(think|see|check|look|draw|sketch|write|read|try)|(give me|wait|just) (a|one) (moment|second|sec|minute)|hold on)\b[^.?!]{0,30}$/i
+const MID_SENTENCE = /\b(and|or|but|so|because|then|if|when|while|where|that|which|the|a|an|my|to|of|in|on|with|for|from|like|is|are|um+|uh+|hmm+)[\s.,…]*$/i
+
+/**
+ * How many seconds of silence mean that you are done. An interviewer waits longer if you stop in the middle of a sentence
+ * or work on something, and much longer if you ask for time.
+ */
+export const patience = (said: string, working: boolean) => (NEEDS_TIME.test(said) ? 20 : working || MID_SENTENCE.test(said) ? 8 : 4)
+
+/** Writes down what you say. `onText` receives the whole answer, with the text you started from, whenever it changes. */
 export function useMic(lang: string, onText: (text: string) => void) {
   const [listening, setListening] = useState(false)
   const [problem, setProblem] = useState('')
   const current = useRef<Recognition>(undefined)
+  const latest = useRef(onText)
+  useEffect(() => {
+    latest.current = onText
+  })
 
   function stop() {
     const mic = current.current
@@ -73,9 +86,12 @@ export function useMic(lang: string, onText: (text: string) => void) {
     stop()
     const mic = (current.current = new Recognition())
     const paper = writeDown(text)
+    let last = text
     Object.assign(mic, { lang, continuous: true, interimResults: true })
     mic.onresult = ({ results }) => {
-      if (current.current === mic) onText(paper.hear(Array.from(results)))
+      if (current.current !== mic) return
+      const now = paper.hear(Array.from(results))
+      if (now !== last) latest.current((last = now))
     }
     mic.onerror = ({ error }) => {
       // Silence is fine. People think before they answer.

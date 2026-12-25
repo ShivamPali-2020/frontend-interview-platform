@@ -134,6 +134,8 @@ export type Setup = {
   provider?: Provider
   /** The interviewer also looks at your screen while you work, not only when you answer. */
   watch?: boolean
+  /** An answer by voice goes out by itself when you stop talking. */
+  handsFree?: boolean
 }
 
 /** Where every machine coding round starts. */
@@ -240,6 +242,7 @@ ${SCREENS[screenOf(setup.topic)]}
 - <quiet> means that nobody is talking and you look at their screen. It holds what they are saying to themselves, if anything.
 - Mostly, let them work. Then your whole answer is … and nothing else.
 - Speak if it is worth the interruption: they are stuck or have been silent for long, they are on a way that costs them the rest of the call, or they have just decided something and you want to know why. One sentence, about the exact line or box that you see. Ask or give a hint, but don't start a new question, and don't write or draw anything then.
+- <pause> means that they stopped talking, and that nobody pressed a button. Mostly, their answer is over, and you react as always. But if they were only thinking out loud on the way, and don't wait for you, let them go on. Then your whole answer is … again.
 - <deleted> holds lines that they wrote and took back. That often shows how they think, so ask about it when it matters.
 
 # This interview

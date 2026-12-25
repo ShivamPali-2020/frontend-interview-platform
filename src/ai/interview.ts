@@ -78,8 +78,11 @@ export const opening = ({ minutes, ...shared }: Shared & Pick<Interview, 'minute
   content: [text('The candidate has joined the call.'), ...news({ ...shared, messages: [] }).map(([name, content]) => note(name, content)), clock(0, minutes)],
 })
 
-/** Adds what you said, with everything that changed on the screen since the last turn. With `quiet`, you were not talking to them. */
-export function withTurn(interview: Live, said: string, used: number, quiet = false): Message[] {
+/**
+ * Adds what you said, with everything that changed on the screen since the last turn. With `quiet`, you were not talking to
+ * them. `pause` says how many seconds of silence sent your words.
+ */
+export function withTurn(interview: Live, said: string, used: number, { quiet, pause }: { quiet?: boolean; pause?: number } = {}): Message[] {
   const { messages, minutes, sketch, deleted = [] } = interview
   const changes = news(interview)
   const told = messages.flatMap((m) => notesOf(m).flatMap(([name, content]) => (name === 'deleted' ? content.split('\n') : [])))
@@ -93,6 +96,7 @@ export function withTurn(interview: Live, said: string, used: number, quiet = fa
         ...changes.map(([name, content]) => note(name, content)),
         ...(sketch && changes.some(([name]) => name === 'board') ? [picture(sketch)] : []),
         ...(lines.length ? [note('deleted', lines.join('\n'))] : []),
+        ...(pause ? [text(`<pause>${pause} seconds</pause>`)] : []),
         clock(used, minutes),
       ],
     },
@@ -105,12 +109,15 @@ const isQuiet = (message?: Message) => message?.role === 'user' && textsOf(messa
 /** What somebody said, without everything that comes along. */
 export const spoken = (message: Message) => (message.role === 'assistant' ? speech(textsOf(message).join('')) : isQuiet(message) ? '' : textsOf(message)[0]!)
 
-/** Everything that was said or shown. The first message only opens the call. */
+/** Everything that was said or shown. The first message only opens the call. An interviewer who says nothing to your words nods. */
 export const turns = (messages: Message[]) =>
   messages
     .slice(1)
-    .map((m) => ({ who: m.role === 'user' ? 'You' : 'Interviewer', text: spoken(m), shown: [...notesOf(m), ...Object.entries(given(m))].filter(([name]) => name !== 'deleted' && name !== 'preview') }))
-    .filter((turn) => turn.text || turn.shown.length)
+    .map((m, i) => {
+      const shown = [...notesOf(m), ...Object.entries(given(m))].filter(([name]) => name !== 'deleted' && name !== 'preview')
+      return { who: m.role === 'user' ? 'You' : 'Interviewer', text: spoken(m), shown, nods: m.role === 'assistant' && !spoken(m) && !shown.length && !isQuiet(messages[i]) }
+    })
+    .filter((turn) => turn.text || turn.shown.length || turn.nods)
 
 const PAUSE = 5_000
 const SILENCE = 75_000
@@ -184,6 +191,7 @@ const REPORTER = `You assess practice interviews of frontend engineers. You read
 The transcript shows everything that the interviewer had:
 - <clock> is the time. <editor>, <board>, <file> and <preview> show the shared screen whenever it changed: a text editor, a whiteboard with one line for each thing, and the files and the output of an app. <deleted> holds lines that the candidate wrote and took back.
 - <quiet> means that nobody talked. The candidate was working, or thinking, and it holds what they said to themselves. If the interviewer answers with …, they said nothing.
+- <pause> is the silence after which the words of the candidate went out by themselves.
 - The interviewer writes and draws, too: <task>, <editor>, <board>, and lines of the board that end with (yours). That is not the work of the candidate.
 
 How you judge:
