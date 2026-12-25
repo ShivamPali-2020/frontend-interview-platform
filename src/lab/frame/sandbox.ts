@@ -95,6 +95,9 @@ export function show(compiled: Files, { overrides = {}, strict = false }: { over
   root?.unmount()
   document.body.innerHTML = '<div id="root"></div>'
   crash = undefined
+  // React keeps a `<style href>` for good, and remembers it at the document. After an edit, the old one would win.
+  document.head.querySelectorAll('[data-precedence]').forEach((style) => style.remove())
+  for (const key of Object.keys(document)) if (key.startsWith('__reactResources')) Reflect.deleteProperty(document, key)
 
   // Plain JavaScript examples have no component. They fill the page themselves.
   if (!('App.tsx' in compiled)) return void load(compiled, 'index.js', overrides)

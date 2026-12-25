@@ -6,10 +6,14 @@ import type { Visual } from './visuals'
 
 export type Question = { level: 'Core' | 'Senior'; q: string; a: string }
 
-/** Picture, practice and interview of one chapter. `learn.md` teaches, and the lab is in `before/`, `after/` and `check.js`. */
+/**
+ * Picture, practice and interview of one chapter. `learn.md` teaches, and the lab is in `before/`, `after/` and `check.js`.
+ * `[[slug]]` in a text becomes a link: "chapter [[forms]]" is read as "chapter 10".
+ */
 export type ChapterBrief = {
   /** Counts from 1, in the order of `parts` in `track.ts`. */
   part: number
+  /** Counts from 1 inside the part. The app works out the number of the chapter. */
   order: number
   /** The title of the practice. The chapter itself is called like the first line of `learn.md`. */
   title: string

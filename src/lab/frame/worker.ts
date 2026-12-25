@@ -1,4 +1,4 @@
-import { format, runMission, type Check, type RunInput } from './harness'
+import { format, logStopwatches, runMission, type Check, type RunInput } from './harness'
 
 export type WorkerMessage =
   | { type: 'check'; check: Check }
@@ -13,6 +13,7 @@ for (const level of ['log', 'info', 'warn', 'error'] as const) {
     if (++logs <= 200) send({ type: 'log', text: args.map((a) => (typeof a === 'string' ? a : format(a))).join(' ') })
   }
 }
+logStopwatches()
 
 self.onmessage = async ({ data }: MessageEvent<RunInput>) => {
   try {

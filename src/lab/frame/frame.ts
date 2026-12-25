@@ -1,5 +1,5 @@
 import type { Files } from '@/lib/content'
-import { format, type Check, type RunInput } from './harness'
+import { format, logStopwatches, type Check, type RunInput } from './harness'
 import type { WorkerMessage } from './worker'
 import workerUrl from './worker.ts?worker&url'
 
@@ -85,6 +85,7 @@ async function openPage() {
       send({ type: 'log', text: text.trim().slice(0, 1000) })
     }
   }
+  logStopwatches()
   window.addEventListener('error', (event) => send({ type: 'error', error: event.message }))
   window.addEventListener('unhandledrejection', (event) => send({ type: 'error', error: `Unhandled rejection: ${describe(event.reason)}` }))
 

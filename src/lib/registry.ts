@@ -40,15 +40,15 @@ export type Card = {
   /** Its address. */
   path: string
   title: string
+  /** The number in its list. */
   order: number
   setting?: string
   difficulty?: 'Refresher' | 'Intermediate' | 'Advanced'
   minutes?: number
   concepts?: string[]
   part?: number
-  /** Chapters: the title of the practice, the first lines, the official pages, and the number of questions. */
+  /** Chapters: the title of the practice, the official pages, and the number of questions. */
   practiceTitle?: string
-  intro?: string
   docs?: string[]
   questionCount?: number
   /** A photo for its note, if it has no `scene.tsx`. */
@@ -70,8 +70,10 @@ function byFolder<T extends { order: number }>(files: Record<string, T>) {
 export const tracks = byFolder(import.meta.glob<Track>('/src/tracks/*/track.ts', { eager: true, import: 'default' }))
 export const kinds = byFolder(import.meta.glob<Kind>('/src/kinds/*/index.ts', { eager: true, import: 'default' }))
 
-const position = ({ track, kind, order }: Card) => tracks[track]!.order * 1e6 + kinds[kind]!.order * 1e3 + order
-export const cards = Object.values(import.meta.glob<Card>('/src/tracks/*/*/*/brief.ts', { eager: true, query: '?card', import: 'default' })).toSorted((a, b) => position(a) - position(b))
+const position = ({ track, kind, part = 0, order }: Card) => tracks[track]!.order * 1e6 + kinds[kind]!.order * 1e4 + part * 100 + order
+const sorted = Object.values(import.meta.glob<Card>('/src/tracks/*/*/*/brief.ts', { eager: true, query: '?card', import: 'default' })).toSorted((a, b) => position(a) - position(b))
+/** A chapter counts inside its part, so that a new one only moves its neighbours. Its card gets the number in the whole course. */
+export const cards = sorted.map((card) => (card.part ? { ...card, order: 1 + sorted.filter((c) => c.kind === card.kind && c.track === card.track).indexOf(card) } : card))
 
 /** Slugs are unique, because your progress is saved by them. */
 export const cardOf = (slug?: string) => cards.find((card) => card.slug === slug)

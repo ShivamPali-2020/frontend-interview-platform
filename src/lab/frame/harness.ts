@@ -6,6 +6,16 @@ export type RunInput = { code: string; tests: string; exports: string[]; stage: 
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+/** The console of the lab only knows lines, so `console.time` becomes one. */
+export function logStopwatches() {
+  const started = new Map<string, number>()
+  console.time = (label = 'default') => void started.set(label, performance.now())
+  console.timeEnd = (label = 'default') => {
+    if (started.has(label)) console.log(`${label}: ${(performance.now() - started.get(label)!).toFixed(1)} ms`)
+    started.delete(label)
+  }
+}
+
 export function format(value: unknown): string {
   if (typeof value === 'string') return JSON.stringify(value)
   if (typeof value === 'function') return `[function ${value.name || 'anonymous'}]`

@@ -1,5 +1,6 @@
 import type { Question as ChapterQuestion } from '@/kinds/chapters'
 import type { Chapter } from '@/kinds/chapters/load'
+import { cardOf } from '@/lib/registry'
 import type { Message, Question } from './config'
 
 const FORMAT = 'Write short paragraphs, simple "- " lists, **bold** and `code`. No headings, tables, links or lists inside lists.'
@@ -27,6 +28,9 @@ At most six points, the most important first. Each starts with a **bold** summar
   messages: [{ role: 'user', content: prompt }],
 })
 
+/** Readers see `[[slug]]` as a link. */
+const named = (markdown: string) => markdown.replace(/\[\[([\w-]+)\]\]/g, (_, slug: string) => `${cardOf(slug)?.order} (${cardOf(slug)?.title})`)
+
 /** `history` holds the questions so far, and the answers in between. */
 export const tutorQuestion = (chapter: Chapter, history: Message[]): Question => ({
   task: 'tutor',
@@ -43,7 +47,7 @@ export const tutorQuestion = (chapter: Chapter, history: Message[]): Question =>
 ${FORMAT} Code goes in fenced blocks. A block that starts with \`\`\`tsx run opens in the lab next to the chapter, so it must be a complete App.tsx, with its imports and one default export. It can import react, react-router, zustand, react-redux and @reduxjs/toolkit. Leave out class names and styles: the lab styles plain elements.
 
 <chapter title="${chapter.title}">
-${chapter.markdown}
+${named(chapter.markdown)}
 </chapter>`,
   messages: history,
 })

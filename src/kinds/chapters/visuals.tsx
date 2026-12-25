@@ -1,8 +1,8 @@
-import { LayoutGroup, motion } from 'motion/react'
-import { useId, useState } from 'react'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { Fragment, useEffect, useId, useState } from 'react'
 import { Rich } from '@/design/Text'
 
-/** Four kinds of moving pictures. Chapters only provide the data. */
+/** Five kinds of moving pictures. Chapters only provide the data. */
 export type Visual =
   /** Things that move between places. An item that starts with "!" went wrong, "+" went right. */
   | { kind: 'steps'; lanes: string[]; frames: { note: string; at: string[][] }[] }
@@ -10,8 +10,11 @@ export type Visual =
   | { kind: 'tree'; nodes: [name: string, parent?: string][]; events: { label: string; state?: string; renders: string[]; note: string }[] }
   /** Work over time. */
   | { kind: 'timeline'; unit: string; runs: { label: string; note: string; mark?: [label: string, at: number]; bars: [label: string, from: number, to: number, tone?: 'good' | 'bad'][] }[] }
-  /** The same files in different folders. `changed` lists the file names one task touches. */
-  | { kind: 'folders'; task: string; changed: string[]; layouts: { label: string; note: string; paths: string[] }[] }
+  /** The same files in different folders. `changed` lists the file names one task touches. `words` say what they are, if not files and folders. */
+  | { kind: 'folders'; words?: [what: string, where: string]; task: string; changed: string[]; layouts: { label: string; note: string; paths: string[] }[] }
+  /** The life of one component: `mount`, `update` and `unmount`. At one `page` step of each, the page changes. */
+  | { kind: 'life'; moments: [Moment, Moment, Moment] }
+type Moment = { label: string; note: string; steps: { what: string; hooks?: string; classes?: string; page?: true }[] }
 
 export function Picture({ visual }: { visual: Visual }) {
   const id = useId()
@@ -22,6 +25,7 @@ export function Picture({ visual }: { visual: Visual }) {
         {visual.kind === 'tree' && <Tree {...visual} />}
         {visual.kind === 'timeline' && <Timeline {...visual} />}
         {visual.kind === 'folders' && <Folders {...visual} />}
+        {visual.kind === 'life' && <Life {...visual} />}
       </figure>
     </LayoutGroup>
   )
@@ -166,7 +170,7 @@ function Timeline({ unit, runs }: Of<'timeline'>) {
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/'))
 const fileOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 
-function Folders({ task, changed, layouts }: Of<'folders'>) {
+function Folders({ words: [what, where] = ['file', 'folder'], task, changed, layouts }: Of<'folders'>) {
   const [active, setActive] = useState(0)
   const { paths, note } = layouts[active]!
   const folders = [...new Set(paths.map(folderOf))]
@@ -178,7 +182,7 @@ function Folders({ task, changed, layouts }: Of<'folders'>) {
       <div className="grid gap-2 sm:grid-cols-2">
         {folders.map((folder) => (
           <motion.div layout key={folder} transition={spring} className="rounded-xl border-[1.5px] border-dashed border-faint/60 p-3">
-            <h3 className="mb-2 font-mono text-xs text-muted">{folder}/</h3>
+            <h3 className="mb-2 font-mono text-xs text-muted">{folder}{where === 'folder' && '/'}</h3>
             <ul className="space-y-1">
               {paths.filter((p) => folderOf(p) === folder).map(fileOf).map((file) => (
                 <motion.li key={file} layoutId={file} transition={spring} className={`rounded px-2 py-0.5 font-mono text-xs ${changed.includes(file) ? 'bg-note font-medium text-pen' : 'bg-raised text-muted'}`}>
@@ -189,7 +193,59 @@ function Folders({ task, changed, layouts }: Of<'folders'>) {
           </motion.div>
         ))}
       </div>
-      <Note text={`${changed.length} files to change, in ${touched} ${touched === 1 ? 'folder' : 'folders'}. ${note}`} />
+      <Note text={`${changed.length} ${what}s to change, in ${touched} ${where}${touched === 1 ? '' : 's'}. ${note}`} />
+    </>
+  )
+}
+
+/** You decide what happens to the component. The calls light up one after the other, and the page changes in the middle. */
+function Life({ moments }: Of<'life'>) {
+  const [{ now, life, render }, setRun] = useState({ now: 2, life: 0, render: 0 })
+  const [at, setAt] = useState(Infinity)
+  const { steps, note } = moments[now]!
+  const changed = at >= steps.findIndex((step) => step.page)
+  const there = now === 0 ? changed : now === 1 || !changed
+
+  useEffect(() => {
+    if (at >= steps.length) return
+    const timer = setTimeout(() => setAt(at + 1), 700)
+    return () => clearTimeout(timer)
+  }, [at, steps.length])
+
+  function start(next: number) {
+    setRun({ now: next, life: next ? life : life + 1, render: next === 1 ? render + 1 : next ? render : 1 })
+    setAt(0)
+  }
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div role="group" aria-label="What happens to the component" className="flex flex-wrap gap-2">
+          {moments.map(({ label }, i) => <button key={label} className="btn" disabled={(now === 2) === (i > 0)} onClick={() => start(i)}>{label}</button>)}
+        </div>
+        <div aria-label="The page" className="grid h-20 flex-1 basis-48 place-items-center rounded-xl border-[1.5px] border-dashed border-faint/60">
+          <AnimatePresence mode="popLayout">
+            {there && life > 0
+              ? <motion.p key={life} className="note px-4! py-2! text-center" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, y: 30, rotate: 12 }} transition={spring}><span className="hand block text-xl leading-none">Life {life}</span>render {now === 1 && !changed ? render - 1 : render}</motion.p>
+              : <motion.p key="empty" className="text-faint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>The page is empty.</motion.p>}
+          </AnimatePresence>
+        </div>
+      </div>
+      {life > 0 && (
+        <table className="w-full table-fixed text-left text-xs">
+          <thead><tr className="text-muted">{['React', 'With Hooks', 'In a class'].map((title) => <th key={title} scope="col" className="px-2 pb-1.5 font-semibold">{title}</th>)}</tr></thead>
+          <tbody>
+            {steps.map(({ what, hooks, classes }, i) => (
+              <tr key={what} className={`border-t-[1.5px] border-line align-top transition-colors duration-300 ${i === at ? 'bg-note text-pen' : i < at ? '' : 'text-faint'}`}>
+                <td className="px-2 py-2">{what}</td>
+                {/* On a phone, long names break between their words. */}
+                {[hooks, classes].map((call, j) => <td key={j} className="px-2 py-2 font-mono font-medium wrap-anywhere">{call?.split(/(?=[A-Z])/).map((part) => <Fragment key={part}><wbr />{part}</Fragment>)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <Note text={life ? note : 'Mount the component, update it as often as you like, and then unmount it. Watch what runs, and when the page changes.'} />
     </>
   )
 }

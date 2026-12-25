@@ -53,17 +53,19 @@ const sections: [title: string, pages: Page[]][] = [
     ['learn/removing-effect-dependencies', 'Removing Effect Dependencies'],
     ['learn/reusing-logic-with-custom-hooks', 'Reusing Logic with Custom Hooks'],
   ]],
-  ['React Compiler', [
-    ['learn/react-compiler/introduction', 'Introduction'],
-    ['learn/react-compiler/installation', 'Installation'],
-    ['learn/react-compiler/incremental-adoption', 'Incremental Adoption'],
-    ['learn/react-compiler/debugging', 'Debugging and Troubleshooting'],
+  ['Performance and the Compiler', [
+    ['reference/dev-tools/react-performance-tracks', 'React Performance tracks'],
+    ['learn/react-compiler/introduction', 'React Compiler: Introduction'],
+    ['learn/react-compiler/installation', 'React Compiler: Installation'],
+    ['learn/react-compiler/incremental-adoption', 'React Compiler: Incremental Adoption'],
+    ['learn/react-compiler/debugging', 'React Compiler: Debugging'],
   ]],
   ['Rules of React', [
     ['reference/rules', 'Overview'],
     ['reference/rules/components-and-hooks-must-be-pure', 'Components and Hooks must be pure'],
     ['reference/rules/react-calls-components-and-hooks', 'React calls Components and Hooks'],
     ['reference/rules/rules-of-hooks', 'Rules of Hooks'],
+    ['reference/eslint-plugin-react-hooks', 'eslint-plugin-react-hooks'],
   ]],
   ['Hooks', [
     ['reference/react/useActionState', 'useActionState'],
@@ -107,6 +109,7 @@ const sections: [title: string, pages: Page[]][] = [
     ['reference/react-dom/components/input', '<input>'],
     ['reference/react-dom/components/select', '<select>'],
     ['reference/react-dom/components/textarea', '<textarea>'],
+    ['reference/react-dom/components/style', '<style>'],
     ['reference/react-dom/createPortal', 'createPortal'],
     ['reference/react-dom/flushSync', 'flushSync'],
     ['reference/react-dom/preload', 'preload'],
@@ -122,6 +125,7 @@ const sections: [title: string, pages: Page[]][] = [
   ]],
   ['Older APIs you still meet', [
     ['reference/react/Component', 'Component'],
+    ['reference/react/PureComponent', 'PureComponent'],
     ['reference/react/Children', 'Children'],
     ['reference/react/cloneElement', 'cloneElement'],
     ['reference/react/createElement', 'createElement'],
