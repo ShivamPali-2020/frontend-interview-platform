@@ -1,0 +1,121 @@
+function start(verify = async () => true, more = {}) {
+  const calls = []
+  const sent = []
+  mount({ 'api.ts': { verify: (code) => { calls.push(code); return verify(code) }, sendCode: async () => void sent.push(1), ...more } })
+  return { calls, sent }
+}
+const field = (n) => screen.getByRole('textbox', { name: `Digit ${n}` })
+const digits = () => within(screen.getByRole('group', { name: 'Code' })).getAllByRole('textbox').map((f) => f.value || '_').join('')
+const focused = (n) => expect(document.activeElement?.getAttribute('aria-label'), 'field with the focus').toBe(`Digit ${n}`)
+
+test('digits walk from field to field', async () => {
+  start()
+  await user.click(field(1))
+  await user.keyboard('42')
+  expect(digits(), 'fields').toBe('42____')
+  focused(3)
+  await user.keyboard('{ArrowLeft}')
+  focused(2)
+  await user.keyboard('{ArrowRight}')
+  focused(3)
+})
+
+test('Backspace empties, and then goes back', async () => {
+  start()
+  await user.click(field(1))
+  await user.keyboard('428')
+  focused(4)
+  await user.keyboard('{Backspace}')
+  expect(digits(), 'fields').toBe('42____')
+  focused(3)
+  await user.keyboard('9')
+  await user.click(field(2))
+  await user.keyboard('{Backspace}')
+  expect(digits(), 'after emptying field 2').toBe('4_9___')
+  focused(2)
+})
+
+test('a pasted code fills all fields', async () => {
+  const { calls } = start()
+  await user.click(field(3))
+  await user.paste('428 913')
+  await screen.findByText('Welcome back')
+  expect(calls, 'codes for the bank').toEqual(['428913'])
+})
+
+test('sends the code once, as soon as it is complete', async () => {
+  const { calls } = start(async () => { await sleep(80); return true })
+  await user.click(field(1))
+  await user.keyboard('42891')
+  expect(calls.length, 'calls after five digits').toBe(0)
+  await user.keyboard('3')
+  screen.getByText('Checking…')
+  expect(field(1).disabled, 'fields disabled while checking').toBe(true)
+  await screen.findByText('Welcome back')
+  expect(calls, 'codes for the bank').toEqual(['428913'])
+})
+
+test('after a wrong code, one can begin again', async () => {
+  start(async (code) => { await sleep(30); return code === '428913' })
+  await user.click(field(1))
+  await user.keyboard('111111')
+  expect((await screen.findByRole('alert')).textContent, 'alert').toBe('This code is not right')
+  expect(digits(), 'fields').toBe('______')
+  await waitFor(() => focused(1))
+  await user.keyboard('4')
+  expect(screen.queryByRole('alert'), 'alert after the next digit').toBe(null)
+  await user.keyboard('28913')
+  await screen.findByText('Welcome back')
+})
+
+test('only digits count, and a new one replaces the old one', async () => {
+  const { calls } = start()
+  await user.click(field(1))
+  await user.keyboard('a4 -')
+  expect(digits()).toBe('4_____')
+  await user.type(field(1), '7')
+  expect(digits()).toBe('7_____')
+  focused(2)
+  await user.type(field(1), '9', { initialSelectionStart: 0, initialSelectionEnd: 0 })
+  expect(digits()).toBe('9_____')
+  await user.paste('Your code is 428-913.')
+  await waitFor(() => expect(calls).toEqual(['428913']))
+}, { hidden: true })
+
+test('a phone fills in the whole code', async () => {
+  const { calls } = start()
+  expect(field(1).autocomplete, 'autocomplete').toBe('one-time-code')
+  expect([1, 6].map((n) => field(n).inputMode), 'inputmode').toEqual(['numeric', 'numeric'])
+  expect(field(1).maxLength === -1 || field(1).maxLength >= 6, 'room for the whole code').toBe(true)
+  fireEvent.change(field(1), { target: { value: '428913' } })
+  await waitFor(() => expect(calls, 'codes for the bank').toEqual(['428913']))
+}, { stage: 2 })
+
+test('a new code can be sent, but not all the time', async () => {
+  const { sent } = start(async () => true, { PAUSE: 2 })
+  await user.click(field(1))
+  await user.keyboard('42')
+  await user.click(screen.getByRole('button', { name: 'Send a new code' }))
+  const button = screen.getByRole('button', { name: 'Send a new code (2)' })
+  expect(button.disabled, 'disabled').toBe(true)
+  expect(digits(), 'fields').toBe('______')
+  await waitFor(() => focused(1))
+  await user.click(button)
+  expect(sent.length, 'SMS').toBe(1)
+  await screen.findByRole('button', { name: 'Send a new code (1)' }, { timeout: 1600 })
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Send a new code' }).disabled, 'disabled after the pause').toBe(false), { timeout: 1800 })
+}, { stage: 2 })
+
+test('an answer about the old code changes nothing', async () => {
+  const { calls } = start(async (code) => { await sleep(code === '111111' ? 400 : 10); return false })
+  await user.click(field(1))
+  await user.keyboard('111111')
+  await user.click(screen.getByRole('button', { name: 'Send a new code' }))
+  await waitFor(() => focused(1))
+  await user.keyboard('42')
+  await sleep(500)
+  expect([digits(), screen.queryByRole('alert')]).toEqual(['42____', null])
+  await user.keyboard('8913')
+  await screen.findByRole('alert')
+  expect(calls).toEqual(['111111', '428913'])
+}, { stage: 2, hidden: true })
