@@ -24,6 +24,8 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 
 **Practice comes first, everywhere.** It is what this site has and others do not. Who would rather learn first finds the way to the path next to it.
 
+**Every page has a name** in `src/lib/pages.ts`: for the tab of the browser, for the numbers of the front desk, and for the file that search engines and chats read ([deploy.md](deploy.md#search-engines-and-links-in-a-chat)). Topics and exercises have theirs from their cards. A page of its own needs a line there.
+
 Three places stand in the bar at the top. **The topics hang below it, so that everybody sees at once what there is to learn.** Topics that come later hang at the end, in grey. A page with `data-full` fills the window and hides that row. The bar then shows the way back to the topic. In CSS, `full:` is the variant for it.
 
 ## Folders

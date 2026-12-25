@@ -44,7 +44,7 @@ A link to a good page elsewhere needs no folder. It is one line in `resources` i
 2. **One idea is hard, not ten.** A reader should be able to say afterwards what they learned.
 3. **The twist comes from the business.** The first version works, and then real life changes one thing that breaks an easy solution.
 4. **It says everything that is checked.** Hidden checks look at stated requirements in ways that people forget. They never test a surprise.
-5. **It gives nothing away.** Title, setting and picture show the problem, never the solution.
+5. **It gives nothing away.** Title, setting and picture show the problem, never the solution. Search engines and chats show the title, the setting and the first of the `concepts` to everybody, so put the word first that people would search for.
 6. **It is honest about its limits.** `tradeoffs` say when another way is better, and `production` what real code needs on top.
 
 Use short sentences and simple words. Names and places can come from anywhere, but keep one story per exercise.

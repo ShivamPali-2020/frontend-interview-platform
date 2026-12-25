@@ -7,11 +7,12 @@
 
 # The locked frame that runs practice code. Even if somebody opens it alone, it has no rights.
 /frame
+  X-Robots-Tag: noindex
   ! Content-Security-Policy
   Content-Security-Policy: sandbox allow-scripts allow-forms allow-modals; frame-ancestors 'self'
 
 # The browser uses its copy at once, and asks for a newer one in the background. It must not keep a copy for good, because
-# during an update a file can be missing. Then the start page is the answer, and that would stay.
+# during an update a file can be missing, and the answer to that would stay, too.
 # The locked frame counts as another website, and needs these files, too.
 /assets/*
   Cache-Control: public, max-age=60, stale-while-revalidate=31536000

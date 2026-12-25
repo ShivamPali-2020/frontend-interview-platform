@@ -1,0 +1,5 @@
+# Addresses with something in them that no file can know. Each one gets the file of its page, and the app reads the rest.
+# These rules come before the files. The number of an interview is the time when it began, so it starts with 1 until 2033.
+/join/* /join 200
+/interview/1* /interview/call 200
+/admin/* /admin 200

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
+import { pageOf } from './pages'
 import { cards } from './registry'
-import { cornerOf, newsOf, pageOf } from './visits'
+import { cornerOf, newsOf } from './visits'
 
 test('a page is counted by a name that everybody knows, and never by something personal', () => {
   const { path } = cards.find((card) => card.track === 'react')!

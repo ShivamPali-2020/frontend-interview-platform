@@ -5,6 +5,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigatio
 import { useCalm } from '@/design/look'
 import '@/design/styles.css'
 import { useAccount } from '@/lib/account'
+import { namePage } from '@/lib/pages'
 import { cardOf, cards, kinds, tracks } from '@/lib/registry'
 import { keepInSync } from '@/lib/sync'
 import { TABS } from '@/lib/tabs'
@@ -82,7 +83,10 @@ function App() {
   // A new page begins at its top. After "back", the browser finds the old place by itself.
   useLayoutEffect(() => { if (clicked && !hash) scrollTo(0, 0) }, [page])
   // Not in an effect that waits for the end of the animation, because some leave before it.
-  useLayoutEffect(() => opened(pathname), [pathname])
+  useLayoutEffect(() => {
+    opened(pathname)
+    namePage(pathname)
+  }, [pathname])
   return (
     <Shell>
       {/* Outside of the key, so that the old page stays until the new one is ready. */}

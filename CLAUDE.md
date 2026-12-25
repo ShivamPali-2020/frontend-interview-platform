@@ -29,6 +29,7 @@ These documents are part of the code. If you change how something works, change 
 
 **Exercises**
 - **No spoilers.** The owner solves them, too. Never print, quote or summarise solutions, hidden checks or locked twists in chat unless asked. Commit content separately from app code.
+- The same goes for everybody else's eyes: titles, descriptions and the HTML of a page are public ([deploy.md](docs/deploy.md#search-engines-and-links-in-a-chat)).
 - **While somebody solves, nothing helps them:** no AI, no suggestions in the editor, no solution. A hidden check that fails says only "Hidden check failed". The solution opens when it is solved or given up, and loads only then. The one exception is the tab "Solved examples" of the designs: each has a cover, and loads when somebody lifts it.
 - **A review explains why** something could be better. It never rewrites the code.
 - Problems begin with a story, chapters teach first. Every checked behaviour is stated in the brief. Facts come from the official docs, and every claim about behaviour is tried out before it is written down.
@@ -52,6 +53,7 @@ These documents are part of the code. If you change how something works, change 
 - `server/relay.ts` asks a fixed list of addresses. Never let a request choose one.
 
 **Code**
+- A new page outside of the topics needs its name in `src/lib/pages.ts` and its description in `src/lib/heads.ts`. If it is somebody's own business, it is `HIDDEN` there.
 - What a list shows about an exercise goes on its card (`card.ts`), and cards stay small, because all of them are part of the start page.
 - Nothing imports from `src/app/`. Colours come from `src/design/styles.css`, and work in both themes and in "Calm".
 - Names of files differ by more than upper and lower case, because macOS cannot tell those apart.

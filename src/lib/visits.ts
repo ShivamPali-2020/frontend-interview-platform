@@ -1,7 +1,7 @@
 import { account } from './account'
 import { ApiError } from './api'
-import { cards, tracks } from './registry'
-import { TABS } from './tabs'
+import { pageOf } from './pages'
+import { tracks } from './registry'
 
 // The front desk wants to know how many people come, and what they open, but not who they are. So this sends names to count, each
 // one once a day, and nothing that belongs to somebody (`server/visits.ts`). What was counted today stands in this browser only.
@@ -10,20 +10,6 @@ type Pair = [kind: string, name: string]
 type Told = { day?: number; names: string[] }
 const KEY = 'visits'
 const LONGEST = 90
-
-const ROUNDS = ['quick', 'day', 'friend', 'example']
-const PAGES = ['', 'map', 'library', 'docs', 'profile', 'privacy', 'support', 'connect', 'join']
-
-/** What a page is called in the numbers. An address can have something personal in it, such as an invitation, and then only its first part counts. */
-export function pageOf(pathname: string) {
-  const [, first = '', second, third] = pathname.split('/')
-  if (tracks[first]) {
-    if (third) return cards.some((card) => card.path === pathname) ? pathname : '/missing'
-    return !second ? `/${first}` : second in TABS ? `/${first}/${second}` : '/missing'
-  }
-  if (first === 'interview') return !second ? '/interview' : ROUNDS.includes(second) ? `/interview/${second}` : '/interview/call'
-  return PAGES.includes(first) ? `/${first}` : '/missing'
-}
 
 /** The part of the gym where a page stands. */
 export function cornerOf(page: string) {

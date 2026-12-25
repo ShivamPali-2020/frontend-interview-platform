@@ -22,7 +22,7 @@ Read `docs/deploy.md` first. It has every step, the limits of the free plan, and
 
 ## After
 
-Open the live address in a private window, and look at:
+Open https://engineeringgym.com in a private window, and look at:
 
 - the start page, one exercise with a run of its checks, and one chapter with its live example (the locked frame),
 - "Sign in" and the profile, if the site has a login,
@@ -36,6 +36,7 @@ If something is broken, go back to the last version first and look for the reaso
 | --- | --- |
 | A picture, font, frame or voice from another website | `Content-Security-Policy` in `public/_headers` |
 | An exercise or an example does not run | The rules for `/frame` and `/assets/*` in the same file |
+| A page has the wrong title, or answers with 404 | Its line in `src/lib/pages.ts` and `src/lib/heads.ts`, and `public/_redirects` |
 | Signing in | The callback address, and whether all secrets are there |
 | The free answers | Only the live site has them. The quota is shared by all visitors, and new at midnight (UTC) |
 | Something that starts at once, before a request | At Cloudflare, no random values, timers or requests are allowed while the server starts |
