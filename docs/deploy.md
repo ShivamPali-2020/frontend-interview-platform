@@ -4,22 +4,21 @@ The whole site is one Cloudflare Worker: files, a small server and a database. A
 
 ## The first time
 
-1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
-2. Sign in from your computer. A browser window asks you to confirm.
+1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up), and confirm the email that Cloudflare sends you.
+2. Choose the address. On the page [*Workers & Pages*](https://dash.cloudflare.com/?to=/:account/workers-and-pages), select *Change* next to *Your subdomain*. The site will be at `https://engineering-gym.<subdomain>.workers.dev`. **Choose it well.** Browsers keep the progress of everybody without an account for exactly this address, so a new one looks like lost progress.
+3. Sign in from your computer. A browser window asks you to confirm.
 
    ```sh
    pnpm exec cf auth login
    ```
 
-3. Deploy. This runs all tests, builds the site, creates the database `gym` and uploads everything.
+4. Deploy. This runs all tests, builds the site, creates the database `gym` and uploads everything.
 
    ```sh
    pnpm ship
    ```
 
-The first deployment may ask for the name of your account. **Choose it well, because it becomes part of the address**: `https://engineering-gym.<name>.workers.dev`. Browsers keep the progress of everybody without an account for exactly this address, so a new one looks like lost progress.
-
-Now everybody can practise. "Sign in" appears after the next step.
+At the end, it prints the address. Now everybody can practise. "Sign in" appears after the next step.
 
 ## Login
 
