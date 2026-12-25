@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { CardNote } from '@/design/CardNote'
 import { videoUrl } from '@/kinds/videos/youtube'
 import { addEpisodes, deleteEpisode, saveEpisode, type Episode } from '@/lib/db'
@@ -28,7 +28,7 @@ function Own({ episodes }: { episodes: Episode[] }) {
   const [text, setText] = useState('')
   const [message, setMessage] = useState('')
 
-  async function add(event: FormEvent) {
+  async function add(event: SubmitEvent) {
     event.preventDefault()
     const rejected = await addEpisodes(text)
     setText(rejected.join('\n'))

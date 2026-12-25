@@ -18,7 +18,7 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 | `src/tracks/` | The content |
 | `src/kinds/` | One folder for each type of exercise |
 | `src/features/` | Parts that belong to no single exercise: `interview`, `ai`, `map`, `profile`, `account`, `partners`, `questions`, `watch`, `docs`, `support` |
-| `src/lab/` | The editors, the live preview and the results. `lab/frame/` runs inside the locked frame |
+| `src/lab/` | The editors, the live preview and the results. `Lab.tsx` puts them together for lessons and questions. `lab/frame/` runs inside the locked frame |
 | `src/design/` | Colours, sticky notes, drawings, motion |
 | `src/lib/` | The local database, the way to the server, the registry, progress, today's plan, reading `learn.md` |
 | `server/` | Signing in, progress on every device, partners, the way to an AI ([backend.md](backend.md)) |
@@ -34,7 +34,7 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
 4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them.
 
-The start page needs about 250 kB (zipped, without fonts). The editor, the whiteboard, the interview and every single exercise load when they are opened.
+The start page needs about 200 kB (zipped, without fonts). The editor, the whiteboard, the interview and every single exercise load when they are opened.
 
 A kind (`src/kinds/<kind>/index.ts`) says:
 
@@ -92,6 +92,7 @@ Some of it looks strange until you know the reason:
 | `cors: { origin: 'null' }` in `vite.config.ts`, and `Access-Control-Allow-Origin` in `public/_headers` | The frame has no origin, and its scripts are modules. They have to be allowed for it |
 | `build/frame.ts` builds the frame on its own | Practice code needs the development version of React, also online: with warnings, full error messages and Strict Mode. The page has the small version |
 | The frame opens `/frame`, not `/frame.html` | Cloudflare leaves out the ending, and would only send the browser on |
+| `sandbox.ts` removes styles from the head before it draws | React keeps a `<style href>` for good. After an edit, the old one would win |
 | Types are not checked | A mistake in a type should not stop you from running your code |
 
 ## Tests
@@ -100,6 +101,7 @@ Some of it looks strange until you know the reason:
 
 - Every solution passes all of its checks, and every starter fails at least one.
 - Every example of every chapter runs, `before/` fails its check, and `after/` passes.
+- The code of every advanced question prints what its answer says, line by line.
 - Slugs, orders, links to the docs and links between exercises fit together.
 - Rules with numbers have their own tests: progress, revision, today's plan, the support reminder, the loop guard, contrast, everything around the interview.
 - Two browsers and the real server exchange changes, and two people must not see what is private.

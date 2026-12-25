@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { Tick } from '@/design/board'
 import { SignIn } from '@/features/account/SignIn'
 import { atHome, refresh, useAccount } from '@/lib/account'
@@ -87,7 +87,7 @@ function KeyField({ provider, onConnected }: Parameters<typeof Steps>[0]) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
 
-  async function save(event: FormEvent) {
+  async function save(event: SubmitEvent) {
     event.preventDefault()
     setBusy(true)
     setProblem('')

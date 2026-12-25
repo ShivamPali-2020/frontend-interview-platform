@@ -36,8 +36,9 @@
 
 @layer base {
   html { --header: 5.25rem; scroll-padding-top: calc(var(--header) + 1rem); scrollbar-color: var(--color-faint) transparent; }
-  [data-theme='day'] { color-scheme: light; }
-  [data-theme='night'] { color-scheme: dark; }
+  /* `--scheme` is for things on a note that follow the theme, such as code. */
+  [data-theme='day'] { --scheme: light; color-scheme: light; }
+  [data-theme='night'] { --scheme: dark; color-scheme: dark; }
   body { @apply dots text-ink font-sans antialiased; }
   button:not(:disabled), summary { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }

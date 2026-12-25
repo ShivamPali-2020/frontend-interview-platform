@@ -72,7 +72,7 @@ The interviewer can add blocks to what they say: `<task>` writes the task down, 
 | --- | --- |
 | Interview | What you say, the shared screen, and the résumé and job description if you added them. Email addresses, links and phone numbers are taken out first |
 | Review | The text of the exercise and your code from one run |
-| Feedback | One question, a strong answer, and yours |
+| Feedback | One question with its code, a strong answer, and yours |
 | Tutor | The lesson and your questions |
 
 - **No prompt may contain a solution, a hidden check or a locked twist.** Otherwise the AI could tell you.

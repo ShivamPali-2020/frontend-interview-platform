@@ -15,7 +15,8 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 **For every kind:**
 
 - The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`.
-- **`order`** counts from 1 inside one kind of one track, without gaps. To put something in the middle, move the others up.
+- **`order`** counts from 1 inside one kind of one track, without gaps. In a course it counts inside its `part`. To put something in the middle, move the others up.
+- **`[[slug]]`** in a text becomes a link to another exercise. For a chapter it shows the number, so "see chapter [[forms]]" is right even after the chapters have moved. Never write such a number yourself.
 - Run `pnpm test` at the end. It runs your solution, your starter and your examples.
 
 ## What makes a good exercise
@@ -137,10 +138,12 @@ One or two sentences: what it is, and why it is worth ten minutes.
 ## Recap
 ````
 
+- A lesson has 1,000 to 1,900 words, code included. If you need more, it is two chapters.
 - Simple words come first, and the term follows: "you describe the result, not the steps. This is called **declarative**."
 - Be fair to plain JavaScript. Say what it can do, and where it starts to hurt.
 - **Examples run.** A block that begins with `` ```tsx run `` is a complete `App.tsx`, and `` ```js run `` is plain JavaScript that fills `#root`. Both get a button that opens them in the lab. The first example is plain JavaScript. A block with only `` ```tsx `` is an extract, which does not run.
-- Examples need no class names and no styles, because the lab styles plain elements. For a few helpers, see `src/kinds/chapters/demo.css`.
+- Examples need no class names and no styles, because the lab styles plain elements. For a few helpers, see `src/lab/demo.css`.
+- The lab renders without Strict Mode, so each line appears in its console once. It knows `console.time`, too. Say "about" before every number that depends on the computer.
 - `[picture]` on a line of its own places the moving picture of the brief. Every chapter has exactly one.
 - A list in which every item begins with `**Term**` becomes a table of labels. "When it goes wrong" and "Words to know" use it.
 - Take facts from the [official docs](https://react.dev), and try every claim about behaviour before you write it down.
@@ -149,10 +152,44 @@ One or two sentences: what it is, and why it is worth ten minutes.
 
 - `before/` is the code with the problem, `after/` is one good answer, and `check.js` tells the two apart. It uses the same functions as the checks of an app.
 - `predict` asks what will happen before the reader runs the code.
-- `visual` is the picture, as plain data. There are four: `steps` (things move between places), `tree` (what renders after an event), `timeline` (work over time) and `folders` (the same files, sorted in different ways).
+- `visual` is the picture, as plain data. There are five: `steps` (things move between places), `tree` (what renders after an event), `timeline` (work over time), `folders` (the same files, sorted in different ways) and `life` (what runs when something appears, changes and goes).
 - `questions` are asked in the drill, too. `a` is a strong answer that takes 20 to 40 seconds to say. No question may appear twice in the app.
 - `docs` are paths from `src/features/docs/docs.ts`, and `practice` are slugs of problems and apps that use the idea.
 - `part` and `order` decide the place in the course. The parts themselves stand in `track.ts`.
+
+## An advanced question
+
+The questions of a chapter check whether somebody has understood it. The hard ones, for people who have worked with it for years, stand together in `src/tracks/<track>/questions.md`. They appear under "Answer before you look", on the level "Advanced".
+
+`````md
+## The question, as an interviewer asks it?
+
+[[slug-of-the-chapter]]
+
+```tsx run
+// a complete App.tsx, if there is something to see. Otherwise leave it out.
+```
+
+### Answer
+
+```console
+render 0
+(click "Order")
+render 20
+```
+
+A strong answer, in the first person: what happens, why, and what you would do instead.
+
+### And then they ask: the next question?
+
+Its answer.
+`````
+
+- The code stands next to the question. After somebody has turned the note over, it runs in the lab.
+- **A `console` block says exactly what the code prints.** Lines in brackets are what somebody does: `(click "Order")`, `(type "abc")`, `(1 second later)`, `(0.5 seconds later)`. An error is one line, such as `Uncaught TypeError: …`, up to its first full stop. `…` as the last line means that it goes on like this.
+- `src/features/questions/questions.test.ts` does all that and compares. So run the code first, and write down what it did, not what you expect.
+- **Try the repair as well.** It is the part that people take home, and no test looks at it.
+- The text of a question is the key under which its answer is saved. Do not change it later.
 
 ## A series of videos
 

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion, useScroll } from 'motion/react'
-import { use, useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react'
+import { use, useRef, useState, ViewTransition, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Blocks } from '@/design/Blocks'
 import { Note, tiltOf } from '@/design/board'
@@ -10,15 +10,10 @@ import { Tutor } from '@/features/ai/Tutor'
 import { docTitle } from '@/features/docs/docs'
 import { DocsFrame } from '@/features/docs/DocsFrame'
 import { QuestionCard } from '@/features/questions/Question'
-import { FileEditor } from '@/lab/FileEditor'
-import { LivePreview } from '@/lab/LivePreview'
-import type { RunResult } from '@/lab/run'
-import { useSandbox } from '@/lab/useSandbox'
-import type { Files } from '@/lib/content'
+import { Lab } from '@/lab/Lab'
 import { getAnswers, getLessons, saveLesson, type LessonProgress } from '@/lib/db'
 import { cardOf, cardsOf, tracks, type Card } from '@/lib/registry'
 import type { Example } from '@/lib/teaching'
-import css from './demo.css?raw'
 import { loadChapter, type Chapter as Lesson } from './load'
 import { Picture } from './visuals'
 
@@ -118,6 +113,7 @@ export default function Chapter({ card }: { card: Card }) {
               <div className="space-y-4">
                 {lesson.questions.map((q) => <QuestionCard key={q.q} question={q} saved={answers.find((a) => a.question === q.q)} />)}
               </div>
+              {part && <p className="max-w-prose">Too easy? <Link to={`/questions?${new URLSearchParams({ level: 'Advanced', part: part.title })}`} className="font-semibold text-accent underline decoration-2 underline-offset-3 hover:text-ink">Take the advanced questions about “{part.title}”</Link>, with code that you can run.</p>}
               <Footer>
                 <button className="btn mr-auto" onClick={() => save({ doneAt: progress.doneAt ? undefined : Date.now() })}>
                   {progress.doneAt ? 'Finished. Mark as unfinished' : 'Mark as finished'}
@@ -262,80 +258,5 @@ function Practice({ lesson, progress, save, onFix, onDone }: PracticeProps) {
       )}
       <Footer><button className="btn-primary px-5 py-2.5 text-base" onClick={onDone}>Go to the interview questions</button></Footer>
     </>
-  )
-}
-
-type LabProps = { files: Files; compare?: Files; check?: string; version?: 'before' | 'after'; onVersion?: (version: 'before' | 'after') => void }
-
-/** Editable code with a live preview. Change `key` to load other code. Experiments are not saved. */
-function Lab({ files: initial, compare, check: tests, version, onVersion }: LabProps) {
-  const sandbox = useSandbox({ css, strict: false })
-  const files = useRef<Files>(initial)
-  const typing = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const [reset, setReset] = useState(0)
-  const [running, setRunning] = useState(false)
-  const [result, setResult] = useState<RunResult>()
-
-  useEffect(() => {
-    files.current = initial
-    sandbox.render(initial)
-    return () => clearTimeout(typing.current)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reset])
-
-  function change(next: Files) {
-    files.current = next
-    clearTimeout(typing.current)
-    typing.current = setTimeout(() => {
-      setResult(undefined)
-      sandbox.render(next)
-    }, 500)
-  }
-
-  async function check() {
-    if (running || (!tests && !files.current['tests.js'])) return
-    clearTimeout(typing.current)
-    setRunning(true)
-    // In the testing chapter the tests are part of the code you edit.
-    const { 'tests.js': own, ...code } = files.current
-    setResult(await sandbox.check(code, own ?? tests!, 2))
-    setRunning(false)
-  }
-
-  const logs = result?.logs ?? sandbox.logs
-  return (
-    <section aria-label="Lab" className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[28rem_30rem] gap-4 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
-      <FileEditor key={reset} initial={initial} locked={[]} compare={compare} onChange={change} onRun={check} />
-      <Folder
-        label="Preview"
-        tabs={onVersion ? (['before', 'after'] as const) : (['before'] as const)}
-        value={version ?? 'before'}
-        onChange={onVersion}
-        show={(name) => (onVersion ? (name === 'before' ? 'Before' : 'After') : 'It follows your edits')}
-        actions={
-          <>
-            <button className="btn" onClick={() => { setResult(undefined); setReset(reset + 1) }}>Reset</button>
-            {(tests || initial['tests.js']) && <button className="btn-primary" disabled={running} onClick={check}>{running ? 'Checking…' : initial['tests.js'] ? 'Run the tests' : 'Check my fix'}</button>}
-          </>
-        }
-      >
-        <LivePreview sandbox={sandbox} busy={running} />
-        <div className="max-h-40 shrink-0 overflow-auto border-t-[1.5px] border-line px-4 py-2.5 text-sm" aria-live="polite">
-          {result && (
-            <ul className="mb-2 space-y-1">
-              {result.checks.map((c) => (
-                <li key={c.name} className="grid grid-cols-[2.5rem_1fr]">
-                  <span className={`font-semibold ${c.pass ? 'text-pass' : 'text-fail'}`}>{c.pass ? 'Pass' : 'Fail'}</span>
-                  <span>{c.name}{c.error && <span className="block font-mono text-xs text-muted">{c.error}</span>}</span>
-                </li>
-              ))}
-              {result.error && <li className="font-mono text-xs text-fail">{result.error}</li>}
-            </ul>
-          )}
-          <p className="font-mono text-xs text-faint">{logs.length ? 'console' : 'The console is empty.'}</p>
-          {logs.slice(-60).map((line, i) => <p key={i} className="font-mono text-xs whitespace-pre-wrap">{line}</p>)}
-        </div>
-      </Folder>
-    </section>
   )
 }

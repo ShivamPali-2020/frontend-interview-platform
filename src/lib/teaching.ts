@@ -1,6 +1,8 @@
 export type Block =
   | string
   | { code: string }
+  /** What some code prints. Lines in brackets are what somebody does. */
+  | { console: string }
   /** A complete example that opens in the lab: a React app, or plain JavaScript that fills `#root`. */
   | { run: string; file: 'App.tsx' | 'index.js' }
   | { list: string[]; ordered?: boolean }
@@ -46,6 +48,7 @@ function parseBlocks(text: string) {
       const end = part.indexOf('\n')
       const kind = part.slice(0, end)
       const code = part.slice(end + 1).trimEnd()
+      if (kind === 'console') return [{ console: code }]
       return [kind.endsWith(' run') ? { run: code, file: kind.startsWith('js') ? 'index.js' : 'App.tsx' } : { code }]
     }
     return part.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p): Block => {

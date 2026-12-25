@@ -6,7 +6,7 @@ import type { Message, Question } from './config'
 const FORMAT = 'Write short paragraphs, simple "- " lists, **bold** and `code`. No headings, tables, links or lists inside lists.'
 
 /** Feedback on an answer written in a chapter or in the question drill. */
-export const feedbackQuestion = ({ level, q, a }: ChapterQuestion, answer: string): Question => ({
+export const feedbackQuestion = ({ level, q, more, a }: ChapterQuestion, answer: string): Question => ({
   task: 'feedback',
   system: `You prepare a frontend developer for interviews. You get an interview question, their answer, and a strong answer to compare with.
 
@@ -16,7 +16,7 @@ export const feedbackQuestion = ({ level, q, a }: ChapterQuestion, answer: strin
 
 Judge what they mean, not how they write it: notes are fine. The strong answer is one good way, not the only one. If they are right about something it leaves out, say so. If the answer is good, say that and stop early.
 Use simple words and stay under 180 words. ${FORMAT}`,
-  messages: [{ role: 'user', content: `<question level="${level}">\n${q}\n</question>\n\n<strong_answer>\n${a}\n</strong_answer>\n\n<their_answer>\n${answer}\n</their_answer>` }],
+  messages: [{ role: 'user', content: `<question level="${level}">\n${[q, more].filter(Boolean).join('\n\n')}\n</question>\n\n<strong_answer>\n${a}\n</strong_answer>\n\n<their_answer>\n${answer}\n</their_answer>` }],
 })
 
 /** `prompt` is the same text that you can copy and use elsewhere. */

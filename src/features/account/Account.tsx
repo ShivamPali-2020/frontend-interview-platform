@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { refresh, useAccount } from '@/lib/account'
 import { api, type Person } from '@/lib/api'
 import { deleteAccount, leave, settle, useSync } from '@/lib/sync'
@@ -25,7 +25,7 @@ function Member({ person }: { person: Person }) {
   const [open, setOpen] = useState<'name' | 'leave'>()
   const [failed, setFailed] = useState('')
 
-  async function rename(event: FormEvent<HTMLFormElement>) {
+  async function rename(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     await api('PUT', '/me', { name: new FormData(event.currentTarget).get('name') })
     await refresh()

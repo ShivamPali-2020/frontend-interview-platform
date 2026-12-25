@@ -39,7 +39,7 @@ export function YourAnswer({ question, saved, children }: AnswerProps) {
 
 export const Level = ({ question, saved }: AnswerProps) => (
   <p className="mb-2 flex items-baseline justify-between gap-4 text-sm font-semibold">
-    <span className="text-muted">{question.level === 'Senior' ? 'Senior question' : 'Core question'}</span>
+    <span className="text-muted">{question.level} question</span>
     {saved?.known !== undefined && <span className={saved.known ? 'text-pass' : 'text-fail'}>{saved.known ? 'You knew this' : 'To revisit'}</span>}
   </p>
 )

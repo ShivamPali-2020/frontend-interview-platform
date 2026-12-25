@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { signIn, useAccount } from '@/lib/account'
 import type { Login } from '@/lib/api'
@@ -53,7 +53,7 @@ export function SignIn() {
       {logins.includes('test') && (
         <form
           className="flex flex-wrap items-center gap-2"
-          onSubmit={(event: FormEvent) => {
+          onSubmit={(event: SubmitEvent) => {
             event.preventDefault()
             void go('test')
           }}

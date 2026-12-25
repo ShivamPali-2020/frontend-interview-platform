@@ -16,10 +16,11 @@ export function Blocks({ items, picture, open, onRun }: BlocksProps) {
         if ('picture' in block) return <div key={i}>{picture}</div>
         if ('table' in block) return <Table key={i} rows={block.table} />
         if ('list' in block) return <Points key={i} items={block.list} ordered={block.ordered} />
+        if ('console' in block) return <Console key={i} lines={block.console.split('\n')} />
         const runs = 'run' in block
         const isOpen = runs && block.run === open?.run
         return (
-          <div key={i} className={`max-w-prose overflow-hidden rounded-2xl border-[1.5px] bg-panel transition-colors ${isOpen ? 'border-accent' : 'border-line'}`}>
+          <div key={i} className={`max-w-prose overflow-hidden rounded-2xl border-[1.5px] bg-panel [color-scheme:var(--scheme)] transition-colors ${isOpen ? 'border-accent' : 'border-line'}`}>
             <Suspense fallback={<pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed">{runs ? block.run : block.code}</pre>}>
               <CodeBlock code={runs ? block.run : block.code} />
             </Suspense>
@@ -35,6 +36,13 @@ export function Blocks({ items, picture, open, onRun }: BlocksProps) {
     </div>
   )
 }
+
+const Console = ({ lines }: { lines: string[] }) => (
+  <div className="max-w-prose rounded-2xl border-[1.5px] border-line bg-panel px-4 py-3 font-mono text-[13px] leading-relaxed">
+    <p className="text-xs text-faint">console</p>
+    {lines.map((line, i) => (line.startsWith('(') ? <p key={i} className="hand text-lg leading-snug text-accent">{line.slice(1, -1)}</p> : <p key={i} className="whitespace-pre-wrap">{line}</p>))}
+  </div>
+)
 
 function Table({ rows: [head = [], ...rows] }: { rows: string[][] }) {
   return (

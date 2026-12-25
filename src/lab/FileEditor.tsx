@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type SubmitEvent } from 'react'
 import { Folder } from '@/design/Folder'
 import type { Files } from '@/lib/content'
 import { Editor } from './Editor'
@@ -100,7 +100,7 @@ function NameForm({ label, initial, taken, onSubmit, onCancel }: NameFormProps) 
   const [name, setName] = useState(initial)
   const [error, setError] = useState('')
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     if (name === initial) return onCancel()
     if (!FILE_NAME.test(name)) return setError('Use letters, digits, - or _, and end with .tsx or .ts')

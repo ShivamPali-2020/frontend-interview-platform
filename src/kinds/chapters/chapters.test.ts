@@ -30,13 +30,7 @@ test.runIf(firstPart)('the data of the chapters fits together', async () => {
   for (const { slug, markdown, steps: _, ...brief } of all) {
     const links = `${markdown}${JSON.stringify(brief)}`.matchAll(/\[\[([\w-]+)\]\]/g)
     expect([...links].filter(([, to]) => !cardOf(to)).map(([link]) => link), slug).toEqual([])
-    // Questions are asked without the course around them.
-    expect(JSON.stringify(brief.questions), slug).not.toContain('[[')
   }
-
-  // Answers are saved by question text.
-  const questions = all.flatMap((c) => c.questions.map((q) => q.q))
-  expect(questions.filter((q, i) => questions.indexOf(q) !== i)).toEqual([])
 
   const pages = docSections.flatMap((s) => s.pages.map((p) => p.path))
   expect(pages.filter((p, i) => pages.indexOf(p) !== i)).toEqual([])

@@ -4,7 +4,8 @@ import type { Card, Kind } from '@/lib/registry'
 import type { Block } from '@/lib/teaching'
 import type { Visual } from './visuals'
 
-export type Question = { level: 'Core' | 'Senior'; q: string; a: string }
+/** `a` is Markdown. `more` stands below the question, such as the code that it is about. */
+export type Question = { level: 'Core' | 'Senior' | 'Advanced'; q: string; a: string; more?: string }
 
 /**
  * Picture, practice and interview of one chapter. `learn.md` teaches, and the lab is in `before/`, `after/` and `check.js`.

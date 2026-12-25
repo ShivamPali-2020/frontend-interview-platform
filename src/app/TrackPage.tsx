@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Drawn } from '@/design/board'
 import { CardNote } from '@/design/CardNote'
 import { tracks } from '@/lib/registry'
@@ -23,8 +24,9 @@ export function TrackPage({ slug }: { slug: string }) {
         <Drawn viewBox="-4 -4 208 118" paths={track.doodle} delay={0.3} className="w-60 max-sm:hidden" />
       </header>
       {sections.length > 1 && (
-        <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2">
+        <nav aria-label="In this topic" className="mt-8 flex flex-wrap gap-2">
           {sections.map(({ kind, title, groups }) => <a key={kind} href={`#${kind}`} className="btn">{title} <span className="opacity-60">{groups.flatMap((group) => group.rows).length}</span></a>)}
+          {rows.some((row) => row.questionCount) && <Link to="/questions" className="btn">Interview questions</Link>}
         </nav>
       )}
       {sections.map(({ kind, title, about, groups }) => (
