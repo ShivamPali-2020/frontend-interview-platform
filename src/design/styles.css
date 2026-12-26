@@ -211,6 +211,27 @@
 [data-turning]::view-transition-new(root) { animation: spread 0.75s cubic-bezier(0.5, 0, 0.2, 1); }
 @keyframes spread { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(150vmax at var(--x) var(--y)); } }
 
+/* ---- The wall of the support page ---- */
+
+/* Every row of the grid stands on a board. */
+@utility shelves {
+  @apply grid grid-flow-dense grid-cols-[repeat(auto-fit,minmax(6.4rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(8.4rem,1fr))];
+  grid-auto-rows: 12rem;
+  background: repeating-linear-gradient(transparent 0 7.75rem, var(--color-pen) 0 calc(7.75rem + 2px), #c98d62 0 calc(8.4rem - 2px), var(--color-pen) 0 8.4rem, #17161c1f 0 8.65rem, transparent 0 12rem);
+}
+/* What stands there steams while it is fresh, and while you point at it. */
+.steam { opacity: 0; }
+.hot .steam, .group:is(:hover, :focus-visible) .steam { opacity: 1; animation: steam 1.9s linear infinite; }
+/* A free place. Point at it, and you see what could stand there. */
+.ghost:not(:hover, :focus-visible) {
+  & svg :is(path, circle, ellipse) { fill: none; stroke: var(--color-pen); stroke-width: 2; stroke-opacity: 0.5; stroke-dasharray: 4 5; }
+  & .label { border-style: dashed; background: var(--color-note); }
+}
+/* What somebody wrote opens above their thing. Browsers that cannot do that show it in the middle. */
+@supports (position-area: top) {
+  .words { inset: auto; margin: 0; position-area: top; position-try-fallbacks: top span-right, top span-left, bottom; }
+}
+
 /* ---- Code ---- */
 
 .changed-line { background: color-mix(in oklab, var(--color-accent) 16%, transparent); box-shadow: inset 2px 0 var(--color-accent); }

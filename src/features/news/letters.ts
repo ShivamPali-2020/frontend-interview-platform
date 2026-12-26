@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react'
 import { api, type Letter } from '@/lib/api'
 import { getLetters } from '@/lib/db'
 
-type Own = Pick<Letter, 'id' | 'kind' | 'text' | 'at' | 'answer'> & { read: boolean }
+type Own = Omit<Letter, 'page' | 'wall' | 'done'> & { read: boolean }
+
+/** Something happened since you last looked: there is an answer, or your treat stands on the wall for everybody. */
+export const isFresh = ({ answer, things, pinned, read }: Own) => !read && !!(answer || (things && pinned))
 
 /** What you wrote to the team, with the answers. The server is asked only as long as an answer can still be news, or if you want to see all of them. */
 export function useLetters(all = false): Own[] {

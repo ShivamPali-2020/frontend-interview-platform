@@ -1,29 +1,25 @@
 import { expect, test } from 'vitest'
-import { begin, isFull, isTime, later, load, PLATES, sumOf, upiLink } from './support'
+import { isFull, isTime, load, PLATES, platesOf, rest, sumOf, upiLink } from './support'
 
 const noon = new Date(2026, 11, 25, 12).getTime()
 const day = 86_400_000
 
-test('what you solved before the reminder existed does not count', () => {
-  expect(isTime(31, begin(31), noon)).toBe(false)
-  expect(isTime(35, begin(31), noon)).toBe(false)
-  expect(isTime(36, begin(31), noon)).toBe(true)
+test('the note comes after every five solved problems, all days together', () => {
+  expect([4, 5].map((solved) => isTime(solved, undefined, noon))).toEqual([false, true])
+  const once = rest(5, 1, noon)
+  expect([5, 9, 10, 11].map((solved) => isTime(solved, once, noon + 3 * day))).toEqual([false, false, true, true])
+  // Whoever left it there until the seventh problem gets the next one at ten all the same.
+  expect(isTime(10, rest(7, 1, noon), noon + day)).toBe(true)
 })
 
-test('every "Not now" doubles the distance, up to 20', () => {
-  const once = later(5, begin(0), noon)
-  expect(isTime(14, once, noon + day)).toBe(false)
-  expect(isTime(15, once, noon + day)).toBe(true)
-  const twice = later(15, once, noon + day)
-  expect(twice.distance).toBe(20)
-  expect(later(35, twice, noon).distance).toBe(20)
+test('"Not today" lasts until midnight, and whoever has helped is not asked for a month', () => {
+  const midnight = new Date(2026, 11, 26).getTime()
+  expect([midnight - 1, midnight].map((now) => isTime(10, rest(5, 1, noon), now))).toEqual([false, true])
+  expect([29, 30].map((days) => isTime(50, rest(5, 30, noon), noon + days * day))).toEqual([false, true])
 })
 
-test('it comes at most once a day, and never after "Never again"', () => {
-  const once = later(5, begin(0), noon)
-  expect(isTime(50, once, noon + 60_000)).toBe(false)
-  expect(isTime(50, once, noon + day)).toBe(true)
-  expect(isTime(50, { ...once, ended: true }, noon + 9 * day)).toBe(false)
+test('what the first version of the note saved does not keep it away', () => {
+  expect(isTime(5, { solved: 0, distance: 5, at: 0 } as { solved: number }, noon)).toBe(true)
 })
 
 const [chai, samosa, coffee, , pizza] = PLATES
@@ -44,4 +40,9 @@ test('the link to pay has the fields that the specification of UPI wants', () =>
   expect(upiLink(140)).not.toMatch(/[+ ]/)
   // Without an amount, the app asks for it.
   expect(new URL(upiLink()).searchParams.has('am')).toBe(false)
+})
+
+test('names from the server become plates again, and unknown ones are left out', () => {
+  expect(platesOf('Chai,Coffee,Chai')).toEqual([chai, coffee, chai])
+  expect([null, '', 'Gold,Chai'].map(platesOf)).toEqual([[], [], [chai]])
 })

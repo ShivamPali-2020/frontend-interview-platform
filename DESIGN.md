@@ -63,6 +63,8 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Pointer` | The cursor of somebody, with a name |
 | `Columns`, `Bars` | Charts of the front desk (`features/admin/chart.tsx`). Columns for days or hours, bars for a list with names. Each has its numbers as a text or a table, too |
 | `Paper` | The note at the entrance, below the topics (`features/news/News.tsx`). At most one at a time |
+| `SetDone` | The note after every five solved problems, in the corner (`features/support/`). It celebrates first, and asks second. It never covers an exercise or a call, and nobody has to close it to go on |
+| `Things`, `shelves` | What people gave, drawn on the shelves of the wall. A free place is dashed (`ghost`), and gets its colours when you point at it |
 | `Stamp` | "Solved", or "Called it" for a right guess. Once, for something you earned. It covers no text |
 | `.marker` | A text marker behind one or two key words |
 | `btn`, `btn-primary`, `field`, `slider` | Buttons and fields. One primary button in each place |
@@ -72,7 +74,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 ## Motion
 
 - Plates slide onto the bar from outside, topics drop from it, notes stick on one after the other, ticks are drawn one by one, dropped notes bounce, and the new theme spreads from its switch.
-- Springs for things that you move or trigger. Loops only in the small pictures of the exercises (`scene.tsx`), which rest while you do not see them, at the top of the start page, and where somebody is there for you: faces blink and move their mouth, circles spread around a person who calls (`ringing`), and a dot pulses on the green button. That dot rests while you solve something.
+- Springs for things that you move or trigger. Loops only in the small pictures of the exercises (`scene.tsx`), which rest while you do not see them, at the top of the start page, and where somebody is there for you: faces blink and move their mouth, circles spread around a person who calls (`ringing`), and a dot pulses on the green button. That dot rests while you solve something. On the wall, what is fresh steams.
 - `data-state` on a tile moves the face in it: resting, listening, speaking, thinking, looking, nodding.
 - **Everything can stand still.** The "Calm" switch and the setting of your system turn all motion off. In CSS that happens by itself. In a component, ask `useCalm()` and pass `initial={calm ? false : …}`. A page must make sense without motion.
 

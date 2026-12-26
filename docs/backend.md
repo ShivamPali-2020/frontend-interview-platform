@@ -83,7 +83,9 @@ A challenge is only a row: from whom, to whom, which problem. It disappears from
 - `/?from=friend` in a link names its source. An invitation counts only as `/join`, and texts in quotes are taken out of errors, because they could be somebody's.
 - The team does not count. Neither do robots that say what they are. A day has room for 1,000 different words of each kind, in case somebody makes some up.
 
-**Messages** (`messages.ts`). Anybody can write from `/support`, also without an account. The browser keeps the id of the message, and whoever knows the id can read the answer. There is no email, because sending some costs money. A thank-you hangs on the wall only if its writer allowed it and somebody of the team chose it.
+**Messages** (`messages.ts`). Anybody can write from `/support`, also without an account. The browser keeps the id of the message, and whoever knows the id can read the answer. There is no email, because sending some costs money. A thank-you is shown on `/support` only if its writer allowed it and somebody of the team chose it.
+
+**Treats** are thank-you messages with `things`, such as `Chai,Coffee`: what somebody gave, with the name for the label. The site never hears of a payment. So whoever gave something says so, the team looks for it in the payment app, and one click at the front desk puts it on the wall. Until then, only the giver sees it there. The server does not know which things there are (`PLATES` in `features/support/support.ts`), and a page leaves out the ones that it does not know.
 
 **Switches** (`site.ts`). An admin can turn off the free AI, messages and new accounts, and set how many free interviews a day has. The server asks for them where it matters, so turning off works at once and for everybody.
 
@@ -96,7 +98,7 @@ A challenge is only a row: from whom, to whom, which problem. It disappears from
 
 ## Changing the tables
 
-Add a file with the next number: `server/migrations/0004_<what>.sql`. Never edit an old one, because it has already run. The server runs new files by itself with the first request after a deployment. Until all servers are new, the old version works with the new tables, and it has to be able to.
+Add a file with the next number: `server/migrations/0005_<what>.sql`. Never edit an old one, because it has already run. The server runs new files by itself with the first request after a deployment. Until all servers are new, the old version works with the new tables, and it has to be able to.
 
 A table with something about people needs `REFERENCES user (id) ON DELETE CASCADE`.
 

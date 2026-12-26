@@ -71,7 +71,7 @@ export function desk(env: Env) {
     .get('/messages', async (req, res) => {
       await team(req)
       const { results } = await DB.prepare(
-        `SELECT message.id, kind, text, coalesce(message.name, user.name) AS name, page, wall, pinned, at, answer, done
+        `SELECT message.id, kind, text, coalesce(message.name, user.name) AS name, page, things, wall, pinned, at, answer, done
          FROM message LEFT JOIN user ON user.id = message.user ORDER BY done, at DESC LIMIT 200`,
       ).all<Letter>()
       res.json(results)

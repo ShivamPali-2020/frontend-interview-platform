@@ -20,10 +20,13 @@ export const PLATES = [
   { name: 'Pizza', rupees: 500, colour: '#ffc2d8' },
 ] as const
 export type Plate = (typeof PLATES)[number]
+/** The server keeps what somebody gave as names: "Chai,Coffee". */
+export const platesOf = (things: string | null) => (things ?? '').split(',').flatMap((thing) => PLATES.find(({ name }) => name === thing) ?? [])
 /** So many fit on each side of the bar. */
 const ROOM = 5
 
 export const sumOf = (plates: readonly Plate[]) => plates.reduce((sum, { rupees }) => sum + rupees, 0)
+export const rupees = (sum: number) => `₹${sum.toLocaleString('en-IN')}`
 
 /** Where each plate goes: always to the lighter side, as long as there is room. The heaviest hangs next to the grip. */
 export function load(plates: readonly Plate[]) {
@@ -45,13 +48,11 @@ export const upiLink = (rupees = 0) =>
   `upi://pay?${new URLSearchParams({ pa: SUPPORT.upi, pn: SUPPORT.name, tn: 'Engineering Gym', cu: 'INR', ...(rupees > 0 && { am: rupees.toFixed(2) }) }).toString().replaceAll('+', '%20').replace('%40', '@')}`
 
 type Reminded = Settings['support']
-const FIRST = 5
-const LONGEST = 20
+/** So many solved problems are a set, as in a gym. After a set, you rest, and that is a good moment to ask. */
+const SET = 5
+const setsOf = (solved: number) => Math.floor(solved / SET)
 
-/** `solved` is how many problems you had solved when you last saw the reminder. */
-export const begin = (solved: number): Reminded => ({ solved, distance: FIRST, at: 0 })
-/** Only after some newly solved problems, and not twice on one day. */
-export const isTime = (solved: number, { ended, distance, at, solved: before }: Reminded, now = Date.now()) =>
-  !ended && solved - before >= distance && startOfDay(now) > startOfDay(at)
-/** Every "Not now" doubles the distance. */
-export const later = (solved: number, { distance }: Reminded, now = Date.now()): Reminded => ({ solved, distance: Math.min(LONGEST, distance * 2), at: now })
+/** After every set, also if it took a week, and never while somebody wants it quiet. */
+export const isTime = (solved: number, { solved: before, quiet = 0 }: Reminded = { solved: 0 }, now = Date.now()) => setsOf(solved) > setsOf(before) && now >= quiet
+/** "Not today" is one day, and whoever has just helped gets a month. */
+export const rest = (solved: number, days: 1 | 30, now = Date.now()): Reminded => ({ solved, quiet: startOfDay(now, days) })
