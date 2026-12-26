@@ -178,7 +178,7 @@ Some of it looks strange until you know the reason:
 - Every example of every lesson runs. In a chapter, `before/` fails its check, and `after/` passes.
 - Every simulator runs with each knob at both ends, and draws no `NaN`. Its goals need the help of the reader, and each of them can be reached.
 - The code of every question in `output.md` prints what its `console` says, line by line. For CSS, only the right picture is the one that Chrome draws.
-- Broken pages, and the pictures of CSS questions, are measured in the Chrome of your computer (`build/chrome.ts`), because the pretend browser of the other tests knows no layout. Without Chrome these tests are skipped.
+- Broken pages, and the pictures of CSS questions, are measured in the Chrome of your computer (`build/chrome.ts`), because the pretend browser of the other tests knows no layout. Without Chrome these tests are skipped on your computer. The pipeline never skips them.
 - Slugs, orders, paths, links to the docs and links between exercises fit together.
 - The row of topics is right for every combination of plates.
 - Rules with numbers have their own tests: progress, revision, today's plan, the support reminder, the loop guard, contrast, everything around the interview.

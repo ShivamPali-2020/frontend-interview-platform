@@ -146,7 +146,7 @@ test('the price is inside its card, on every screen', async () => {
 - `box(selector)` is where something is and how large, `look(selector, 'color')` is what the browser has worked out, and `onTop(selector)` says whether a click would reach it.
 - `sleep`, `rejection` and `expect` work as in a problem. A check has five seconds.
 - **Several good repairs must pass.** Measure the result, and never look for a certain property, unless the brief asks for it. Allow one pixel of difference, for windows from 250 to 1200 pixels high and for wider fonts, such as Verdana.
-- `pnpm exec vitest run --project 'pages-*'` runs them in the Chrome of your computer, because the pretend browser of the other tests knows no layout. Without Chrome they are skipped, so don't take a skipped test for a good one.
+- `pnpm exec vitest run --project 'pages-*'` runs them in the Chrome of your computer, because the pretend browser of the other tests knows no layout. Without Chrome they are skipped, so don't take a skipped test for a good one. The pipeline never skips them.
 
 ## An incident
 

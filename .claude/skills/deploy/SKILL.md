@@ -9,9 +9,9 @@ Read `docs/deploy.md` first. It has every step, the limits of the free plan, and
 
 ## Three rules
 
-1. **The owner decides.** `pnpm ship` changes a public website that other people use. Ask before every deployment, and say in one sentence what will be new for visitors.
-2. **Never see a secret.** Do not ask for one in chat, do not read one from a file, and do not put one into a command. The owner runs `cf auth login` and `cf workers secrets update …` themselves, for example with `!` in front of the command in Claude Code. You may list the names of secrets, never the values.
-3. **Only finished work goes out.** Everything is committed, and `pnpm test` and `pnpm build` pass.
+1. **The owner decides.** A merge into `main` changes a public website that other people use, and so does `pnpm ship`. Open a pull request that says in one sentence what will be new for visitors, wait until its checks pass, and leave the merge to the owner. Never push to `main`.
+2. **Never see a secret.** Do not ask for one in chat, do not read one from a file, and do not put one into a command. The owner runs `cf auth login`, `cf workers secrets update …` and `gh secret set …` themselves, for example with `!` in front of the command in Claude Code. You may list the names of secrets, never the values.
+3. **Only finished work goes out.** `pnpm test` and `pnpm build` pass on your computer before you push. The pipeline checks it again, on a slower one.
 
 ## Before
 
