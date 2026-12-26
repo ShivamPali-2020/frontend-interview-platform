@@ -178,7 +178,7 @@ function Failure() {
 const Footer = () => (
   <footer className="mx-auto max-w-6xl px-5">
     <div className="flex flex-wrap items-center justify-between gap-4 border-t-[1.5px] border-dashed border-edge py-7">
-      <p>Made with hard work & love by <a href="https://www.linkedin.com/in/shivam-pali/" target="_blank" rel="noreferrer" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Shivam Pali</a> ❤️</p>
+      <p>Made with love by <a href="https://www.linkedin.com/in/shivam-pali/" target="_blank" rel="noreferrer" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Shivam Pali</a> ❤️</p>
       <div className="flex gap-6"><Link to="/privacy" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Privacy</Link><Link to="/support" className="font-bold underline decoration-2 underline-offset-4 hover:text-accent">Support me if it helped you</Link></div>
     </div>
   </footer>
