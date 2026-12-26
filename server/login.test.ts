@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { NAMELESS, type Ways } from '../src/lib/api.ts'
 import { stretch } from '../src/lib/password.ts'
+import { barcode } from './pass.ts'
 import { decide } from './site.ts'
 import { openSite } from './testing.ts'
 
@@ -134,7 +135,7 @@ test('only the newest code works, and only for some tries', async () => {
   const now = newest()
   expect(sent.map(({ from, to }) => [from, to])).toEqual(Array(2).fill([`Engineering Gym <login@${new URL(gym.site).host}>`, ['bob@example.com']]))
   expect(sent[1]!.text).toContain(now)
-  expect(sent[1]!.html).toContain(now)
+  expect(sent[1]!.html).toContain(`>${now}<`) // In one piece, so that phones offer it above the keyboard.
   if (old !== now) expect((await enter('bob@example.com', old)).status).toBe(400)
   expect((await enter('eve@example.com', now)).status).toBe(400)
   expect((await enter('bob@example.com', now)).status).toBe(200)
@@ -142,6 +143,13 @@ test('only the newest code works, and only for some tries', async () => {
   await code('bob@example.com')
   for (const status of [400, 400, 400, 403]) expect((await enter('bob@example.com', other(newest()))).status).toBe(status)
   expect((await enter('bob@example.com', newest())).status).toBe(400)
+})
+
+test('the letter loads nothing from outside, and has a barcode that a reader understands', async () => {
+  await code('ada@example.com')
+  expect(sent[0]!.html).not.toMatch(/https?:|<img|<link|url\(/)
+  // The reader of Chrome read exactly these bars as 0123456789.
+  expect(barcode('0123456789').join('')).toBe('333338338383383888333383383388338333838338388338338833833')
 })
 
 test('nobody can fill a mailbox, and the database does not show who asked', async () => {

@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Tick } from '@/design/board'
 import { check, type Connection } from '@/features/ai/ask'
 import { nameOf, providers, type Provider } from '@/features/ai/config'
 import { Connect } from '@/features/ai/Connect'
@@ -11,8 +12,9 @@ import { loadApp } from '@/kinds/apps/load'
 import { boardKey } from '@/kinds/designs/board'
 import { loadDesign } from '@/kinds/designs/load'
 import { loadProblem } from '@/kinds/problems/load'
-import { useAccount } from '@/lib/account'
+import { disconnect, switchTo, useAccount } from '@/lib/account'
 import { addInterview, countDrawn, getAttempts, getDraft, getDrawn, getInterviews, isFullPass, saveDraft, type Interview } from '@/lib/db'
+import { keyOf } from '@/lib/keys'
 import { cardOf, type Card } from '@/lib/registry'
 import type { Drawn } from './board'
 import { Face } from './Face'
@@ -85,7 +87,6 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
     who: names.find((name) => name === params.get('who')) ?? last?.who,
     voice: last?.who && last.voice,
     accent: last?.accent ?? homeAccent(),
-    provider: last?.provider === 'call' ? undefined : last?.provider,
     watch: last?.watch ?? true,
     handsFree: last?.handsFree ?? true,
   }))
@@ -104,21 +105,30 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
   const voice = chosen.voice ?? voiceFor(who, voices)?.name
 
   const [connections, setConnections] = useState<Partial<Record<Provider, Connection>>>({})
+  // The one that you tapped. If it is not connected, the page shows how to do that.
+  const [wanted, setWanted] = useState<Provider>()
+  const round = useRef(0)
   function connect() {
+    const now = ++round.current
     setConnections({})
-    void check((provider, connection) => setConnections((all) => ({ ...all, [provider]: connection })))
+    setWanted(undefined)
+    void check((provider, connection) => now === round.current && setConnections((all) => ({ ...all, [provider]: connection })))
   }
-  useEffect(connect, [])
+  // Also after you have connected one more, or one less.
+  const connected = services.toSorted().join()
+  useEffect(connect, [connected])
   const problemOf = (p: Provider) => (typeof connections[p] === 'object' ? connections[p] : undefined)
   // The first call is free. It is short, so there is no time to build an app, and nobody looks on.
   const [own, setOwn] = useState(false)
   const free = !!person && !services.length && call === 'free' && topic !== 'Machine coding' && !own
-  // Until you choose one, the first service with a key.
-  const mine = chosen.provider === 'call' ? undefined : chosen.provider
-  const service = mine ?? providers.find((p) => !problemOf(p)?.setup) ?? providers[0]!
+  // Yours, or the next one that you have connected, if its key does not work.
+  const service = wanted ?? services.find((p) => !problemOf(p)?.setup) ?? services[0] ?? providers[0]!
   const problem = free ? undefined : problemOf(service)
   const ready = free || connections[service] === 'ready'
-  const choose = (provider: Provider) => change({ provider })
+  function choose(provider: Provider) {
+    setWanted(provider)
+    if (services.includes(provider)) switchTo(provider)
+  }
   const setup: Setup = { ...chosen, who, voice, provider: free ? 'call' : service, minutes: free ? FREE : solved ? DEFENCE : chosen.minutes, watch: chosen.watch && !free }
 
   const camera = useCamera()
@@ -137,6 +147,7 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
   const [joining, setJoining] = useState(false)
   async function join() {
     setJoining(true)
+    if (!free) switchTo(service)
     const exercise = solved && (await (solved.card.kind === 'problems' ? loadProblem(solved.card) : loadApp(solved.card)))
     const code = solved?.code ?? (screenOf(topic) === 'project' ? JSON.stringify(STARTER) : '')
     const read = (name: keyof Papers) => (used[name] && !solved && !free ? withoutContacts(papers[name]) : '')
@@ -186,9 +197,10 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
         {problem?.setup && (
           <div className="mt-6">
             {/* As long as no key works, the panel offers all of them. */}
-            <Connect problem={why ?? problem.message} provider={service} broken={providers.filter((p) => problemOf(p)?.setup)} onChoose={Object.values(connections).includes('ready') ? undefined : choose} onRetry={connect} />
+            <Connect key={service} problem={why ?? problem.message} provider={service} broken={providers.filter((p) => problemOf(p)?.setup)} only={Object.values(connections).includes('ready')} onRetry={connect} />
           </div>
         )}
+        {own && !services.length && <p className="mt-5 text-muted">Not now? <button className="font-bold text-accent underline underline-offset-4 hover:text-ink" onClick={() => setOwn(false)}>Take the free call</button> of {FREE} minutes.</p>}
         {!services.length && (!person || call !== 'free') && <p className="mt-5 text-muted">Not sure yet? <Link to="/interview/example" className="font-bold text-accent underline underline-offset-4 hover:text-ink">Watch an example</Link> of three minutes.{!person && !!logins.length && call === 'full' && ` All free calls of today are taken. New ones come at ${midnight()}.`}</p>}
       </section>
 
@@ -243,19 +255,25 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
             </Hint>
           </div>
         )}
+        {!free && services.length > 0 && (
+          <div className="space-y-2">
+            <Choice label="Your AI" options={providers} show={(p) => <>{nameOf(p)}{services.includes(p) && <><Tick className="ml-1.5 inline size-3.5" /><span className="sr-only"> is connected</span></>}</>} value={service} onChange={choose} />
+            {!problem?.setup && ABOUT[service] && <Hint>{ABOUT[service]}</Hint>}
+            {keyOf(service) && (
+              <Hint>
+                It is your own, and that keeps this site free. The key is only in this browser, and nobody else uses it. Tap another one to switch, now or during the call.{' '}
+                <button className="font-semibold text-accent underline underline-offset-3 hover:text-ink" onClick={() => disconnect(service)}>Disconnect {nameOf(service)}</button>
+              </Hint>
+            )}
+          </div>
+        )}
         <details className="group border-t-[1.5px] border-line pt-5">
           <summary className="flex w-fit items-baseline gap-3 marker:content-none hover:text-accent">
-            <span className="font-bold">More settings</span>
-            <span className="text-sm text-muted">{[!free && nameOf(service), setup.byVoice ? 'by voice' : 'by typing', setup.watch && 'looks on while you work'].filter(Boolean).join(', ')}</span>
+            <span className="shrink-0 font-bold">More settings</span>
+            <span className="text-sm text-muted">{[setup.byVoice ? 'by voice' : 'by typing', setup.watch && 'looks on while you work'].filter(Boolean).join(', ')}</span>
             <span aria-hidden className="text-faint transition-transform group-open:rotate-45">+</span>
           </summary>
           <div className="space-y-5 pt-5">
-            {!free && (
-              <div className="space-y-2">
-                <Choice label="AI" options={providers} show={nameOf} value={service} onChange={choose} />
-                {!problem?.setup && ABOUT[service] && <Hint>{ABOUT[service]}</Hint>}
-              </div>
-            )}
             {!free && (
               <div className="space-y-2">
                 <Choice label="Looks on" options={['While I work', 'Only when I answer']} value={setup.watch ? 'While I work' : 'Only when I answer'} onChange={(when) => change({ watch: when === 'While I work' })} />
@@ -308,7 +326,7 @@ const Select = ({ label, options, value, onChange }: { label: string; options: [
   </label>
 )
 
-type ChoiceProps<T> = { label: string; options: T[]; value: T; show?: (option: T) => string; onChange: (option: T) => void }
+type ChoiceProps<T> = { label: string; options: T[]; value: T; show?: (option: T) => ReactNode; onChange: (option: T) => void }
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div role="group" aria-label={label} className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-center">

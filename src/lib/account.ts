@@ -1,16 +1,25 @@
 import { useSyncExternalStore } from 'react'
 import type { Provider } from '@/features/ai/config'
 import { api, ApiError, NAMELESS, type Me } from './api'
+import { choose, chosen, forgetKey, withKey } from './keys'
 
 /** On your own computer, AI keys in `.env.local` work without a login (`build/ai.ts`). */
 export const atHome = globalThis.location?.hostname === 'localhost'
 
-/** `services` has every AI that can answer here, and `local` those with a key in `.env.local`. */
-type Account = Me & { local: Provider[] }
+/**
+ * `services` has every AI that can answer here: those with a key in this browser, and the `local` ones, with a key in
+ * `.env.local`. The first one is yours at the moment, and answers everything.
+ */
+export type Account = Me & { services: Provider[]; local: Provider[] }
 const NOBODY: Account = { logins: [], services: [], partners: [], challenges: [], asks: [], messages: false, local: [] }
+function withServices(me: Me, local: Provider[]): Account {
+  const first = chosen()
+  return { ...me, services: [...new Set([...withKey(), ...local])].sort((a, b) => Number(b === first) - Number(a === first)), local }
+}
 const saved = () => {
   try {
-    return { ...NOBODY, ...JSON.parse(localStorage.getItem('account') ?? '{}') } as Account
+    const last = { ...NOBODY, ...JSON.parse(localStorage.getItem('account') ?? '{}') } as Account
+    return withServices(last, last.local)
   } catch {
     return NOBODY
   }
@@ -28,18 +37,31 @@ const listen = (listener: () => void) => {
 /** Who you are, which AI you have connected, and what this site offers. */
 export const useAccount = () => useSyncExternalStore(listen, () => me)
 
-/** Asks the server again, for example after you have connected something. */
+function show(next: Account) {
+  me = next
+  localStorage.setItem('account', JSON.stringify(me))
+  for (const tell of listeners) tell()
+  return me
+}
+
+/** Asks the server again, for example after you have invited somebody. */
 export function refresh() {
-  asked = Promise.all([api<Me>('GET', '/me').catch(() => me), atHome ? api<Provider[]>('GET', '/ai/local').catch(() => []) : []]).then(([account, local]) => {
-    me = { ...account, services: [...new Set([...local, ...account.services])], local }
-    localStorage.setItem('account', JSON.stringify(me))
-    for (const tell of listeners) tell()
-    return me
-  })
+  asked = Promise.all([api<Me>('GET', '/me').catch(() => me), atHome ? api<Provider[]>('GET', '/ai/local').catch(() => []) : []]).then(([account, local]) => show(withServices(account, local)))
   return asked
 }
 /** The same, but the server is asked only once for each page. */
-export const account = () => asked ?? refresh()
+export const account = () => (asked ?? refresh()).then(() => me)
+
+/** From now on, this AI answers everything. The server has no part in it, and neither in the next one. */
+export function switchTo(provider: Provider) {
+  choose(provider)
+  show(withServices(me, me.local))
+}
+/** Removes the key from this browser. Nobody else has it. */
+export function disconnect(provider: Provider) {
+  forgetKey(provider)
+  show(withServices(me, me.local))
+}
 
 export type Service = 'google' | 'github'
 /** This page, without what went wrong the last time. */

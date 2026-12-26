@@ -59,14 +59,16 @@ Interviews, code reviews, feedback and the tutor need one. Everything else works
 
 | Service | Cost |
 | --- | --- |
-| [Gemini](https://aistudio.google.com/apikey) | Free for some requests a day |
-| [OpenRouter](https://openrouter.ai/settings/keys) | Has free models, up to 50 requests a day |
+| [OpenRouter](https://openrouter.ai/settings/keys) | Has free models, up to 50 requests a day. Recommended, because it needs a login and no key to copy |
+| [Gemini](https://aistudio.google.com/apikey) | Free for some requests a day. Recommended, too, because it does not pick another model for each question |
 | [Groq](https://console.groq.com/keys) | Free up to a limit. It cannot see drawings |
 | [Claude](https://platform.claude.com/keys/api-keys), [OpenAI](https://platform.openai.com/api-keys), [Grok](https://console.x.ai) | Need credit |
 
-**On your own computer**, put the key into the file `.env.local`. The profile shows the right line for each service, such as `GEMINI_API_KEY=…`. Git ignores this file. For Claude, there is a way without a key: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`
+**Your key stays in your browser.** You connect a service on the page of an interview or on the profile, without an account. The questions go from your browser straight to the service, and never through our server. You can connect more than one and switch at any time, even in the middle of an interview. "Disconnect" removes the key.
 
-**On a website with a login**, everybody connects their own on the profile. Keys are encrypted, and no page ever shows one again. For reviews, feedback and the tutor there are also a few free answers a day, and the first interview is free.
+**On your own computer**, you can also put it into the file `.env.local`. The profile shows the right line for each service, such as `GEMINI_API_KEY=…`. Git ignores this file. For Claude, there is a way without a key: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`
+
+**On a website with a login**, there are also a few free answers a day for reviews, feedback and the tutor, and the first interview is free.
 
 [How the AI works](docs/ai.md) says what is sent, and what an answer costs.
 

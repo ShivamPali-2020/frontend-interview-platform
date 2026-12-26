@@ -34,9 +34,9 @@ export default function Privacy() {
           <p>Whoever has a link that you made to invite somebody sees your name and picture. Somebody whom you ask by username sees your name, username and picture, and you see nothing of them until they say yes. Whoever has an account can find out whether a username exists. Nobody else sees yours.</p>
         </Part>
         <Part title="AI">
-          <p>An AI gets something only when you ask it, or while an interviewer watches you work. Then your words, your code and, in an interview, your résumé and the job description go to the service that you connected. This site passes them on without keeping them. What the service does with them is in its own rules.</p>
-          <p>The free answers of this site and your first interview come from Cloudflare, which does not train on them and does not keep them. The site counts them, and remembers on which day you had this interview.</p>
-          <p>A key that you save here is encrypted, and no page ever shows it again. You can remove it on your <Link to="/profile#ai" className="font-semibold underline hover:text-accent">profile</Link>.</p>
+          <p>An AI gets something only when you ask it, or while an interviewer watches you work. Then your words, your code and, in an interview, your résumé and the job description go from your browser straight to the AI that you use, and <b>not through this site</b>. If you switch to another one in the middle of a conversation, that one gets all of it, too. Like every website that you open, that service sees your internet address. What it does with all this is in its own rules.</p>
+          <p>The <b>key</b> of that service is saved in this browser, and nowhere else. The site never gets it, so nobody here can see or use it. Your browser sends it only to the service itself: with every question, and to find out whether it works. “Disconnect” removes it, for example on your <Link to="/profile#ai" className="font-semibold underline hover:text-accent">profile</Link>, and so does “No, remove it from here” when you sign out.</p>
+          <p>The <b>free answers</b> of this site and your first interview come from Cloudflare, and they do go through the site, which does not keep them. Cloudflare does not train on them, and does not keep them either. The site counts them, and remembers on which day you had this interview.</p>
         </Part>
         <Part title="Other companies">
           <p>The site runs at <b>Cloudflare</b>, which sees your internet address, as every host does. When something fails, a note about that request stays there for up to 7 days.</p>
@@ -46,7 +46,7 @@ export default function Privacy() {
           <p><b>Videos</b> and their small pictures come from YouTube, and pages of the <b>documentation</b> from their own sites. Such a site sees your visit when a page here shows something of it.</p>
         </Part>
         <Part title="Take it with you, or delete it">
-          <p>On your <Link to="/profile" className="font-semibold underline hover:text-accent">profile</Link>, “Export” gives you a file with everything in this browser. “Delete my account” removes everything about you from the database at once. Cloudflare’s safety copies are gone after 7 days.</p>
+          <p>On your <Link to="/profile" className="font-semibold underline hover:text-accent">profile</Link>, “Export” gives you a file with everything in this browser, except for the keys of your AI. “Delete my account” removes everything about you from the database at once. Cloudflare’s safety copies are gone after 7 days.</p>
           <p>What is in this browser stays, unless you remove it when you sign out, or delete the data of this site in the settings of the browser.</p>
         </Part>
         <Part title="Questions?">

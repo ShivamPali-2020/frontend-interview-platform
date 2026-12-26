@@ -49,8 +49,8 @@ These documents are part of the code. If you change how something works, change 
 - Every request costs somebody money or free quota. Ask only on a click, a turn, or a look of the interviewer. Test with a pretend server, and never send a real request without the owner's OK.
 - On a call, nothing lies on the board or the editor, and nothing moves under the hand of somebody who draws or types. The owner cares most about this.
 - Interview messages are only ever added, and `system` is saved with them, because Claude rejects a conversation that changed. An answer that was cut off or declined never counts.
-- No page ever gets a key. On your computer they live in `.env.local`, and only `build/ai.ts` reads them. Online, `server/ai.ts` keeps them encrypted. This repository is public.
-- `server/relay.ts` asks a fixed list of addresses. Never let a request choose one.
+- **The key of a visitor stays in their browser** (`src/lib/keys.ts`), and goes only to its own service. It never reaches our server, a log or the export, because the owner promises that to everybody. Our own keys live in `.env.local`, and only `build/ai.ts` reads them. This repository is public.
+- `build/ai.ts` asks a fixed list of addresses. Never let a request choose one. A new service needs its address in `public/_headers`, too.
 
 **Code**
 - A new page outside of the topics needs its name in `src/lib/pages.ts` and its description in `src/lib/heads.ts`. If it is somebody's own business, it is `HIDDEN` there.

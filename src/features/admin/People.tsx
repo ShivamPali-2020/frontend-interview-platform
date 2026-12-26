@@ -61,7 +61,7 @@ function Line({ person, isMe, act }: { person: Member; isMe: boolean; act: (text
     if (role === 'admin' && !confirm(`Make ${name} an admin? Then they see all people with their email addresses, can remove accounts, and can give roles to others.`)) return
     void act(`${name} is now ${role === 'admin' ? 'an admin' : `a ${ROLES[role].toLowerCase()}`}.`, 'PUT', id, { staff: next })
   }
-  const remove = () => confirm(`Remove the account of ${name}? Their progress on the server, partners, messages and AI keys are gone at once, and nobody can bring them back. What is in their browser stays.`) && void act(`The account of ${name} is gone.`, 'DELETE', id)
+  const remove = () => confirm(`Remove the account of ${name}? Their progress on the server, partners and messages are gone at once, and nobody can bring them back. What is in their browser stays.`) && void act(`The account of ${name} is gone.`, 'DELETE', id)
 
   return (
     <li className="grid items-center gap-x-5 gap-y-3 px-4 py-3.5 text-sm sm:px-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_21.5rem]">

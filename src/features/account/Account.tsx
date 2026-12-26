@@ -18,7 +18,7 @@ export function Account() {
   return (
     <section data-note="violet" className="note mt-10 max-w-2xl">
       <h2 className="title text-2xl">Take your board with you</h2>
-      <p className="mt-1 mb-4 max-w-prose">Sign in, and your progress is on every device. You can practise with a partner, and connect an AI. Everything else works without it.</p>
+      <p className="mt-1 mb-4 max-w-prose">Sign in, and your progress is on every device, and you can practise with a partner. Everything else works without it.</p>
       <SignIn />
     </section>
   )
@@ -62,7 +62,7 @@ function Member({ person }: { person: Person }) {
       {open === 'leave' && (
         <div className="w-full border-t-[1.5px] border-line pt-4">
           <p className="font-bold">Is this your own computer?</p>
-          <p className="mt-1 mb-3 max-w-prose text-muted">Your progress is safe in your account. Your résumé and the conversations of your interviews are only in this browser, so they would be gone.</p>
+          <p className="mt-1 mb-3 max-w-prose text-muted">Your progress is safe in your account. Your résumé, the keys of your AI and the conversations of your interviews are only in this browser, so they would be gone.</p>
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary" onClick={() => void leave(false)}>Yes, keep everything here</button>
             <button className="btn" onClick={() => leave(true).catch((error: Error) => setFailed(error.message))}>No, remove it from here</button>
@@ -178,7 +178,7 @@ export function DeleteAccount() {
   const { person } = useAccount()
   const [problem, setProblem] = useState('')
   if (!person) return null
-  const ask = () => confirm('Delete your account? Your progress on the server, your partners and your AI keys are gone at once. What is in this browser stays.')
+  const ask = () => confirm('Delete your account? Your progress on the server and your partners are gone at once. What is in this browser stays.')
   return (
     <p className="mt-4 text-right text-sm text-muted">
       <button className="underline hover:text-fail" onClick={() => ask() && void deleteAccount().catch((error: Error) => setProblem(error.message))}>Delete my account</button>

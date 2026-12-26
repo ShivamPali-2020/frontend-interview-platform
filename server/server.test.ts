@@ -265,7 +265,6 @@ test('you can change your name, and a deleted account leaves nothing behind', as
   await max.ask('POST', `/api/partners/invites/${token}`)
   await max.ask('PUT', `/api/partners/${kay.id}/challenges/retry`)
   await kay.ask('POST', '/api/partners/invites')
-  await env.DB.prepare('INSERT INTO ai_key VALUES (?, ?, ?)').bind(kay.id, 'gemini', 'locked').run()
   await kay.ask('POST', '/api/messages', { kind: 'idea', text: 'More about grids' })
 
   expect((await kay.ask('DELETE', '/api/me')).status).toBe(200)

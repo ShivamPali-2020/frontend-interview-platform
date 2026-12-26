@@ -1,9 +1,12 @@
 import Anthropic from '@anthropic-ai/sdk'
 import OpenAI from 'openai'
+import { account } from '@/lib/account'
+import { keyOf } from '@/lib/keys'
 import { AiError, nameOf, PROVIDERS, TASKS, textsOf, type Answer, type Message, type Provider, type Question, type Service } from './config'
 
-// The libraries of the services run in the browser, but they talk to our relay (`server/relay.ts`), which adds the key.
-// They are large, so `ask.ts` loads this file only when somebody asks something.
+// With a key of yours, a question goes from this browser straight to the service. Our own address answers only for the free AI
+// of this site (`server/ai.ts`), and on your own computer for the keys in `.env.local` (`build/ai.ts`).
+// The libraries are large, so `ask.ts` loads this file only when somebody asks something.
 
 /** `end` is the reason why the answer ended, in the words of the service. */
 type Reply = { text: string; content: Answer['content']; model: string; end?: string; tokens: Record<'input' | 'cacheWrite' | 'cacheRead' | 'output', number> }
@@ -21,7 +24,7 @@ export async function answer(service: Service, question: Question, onText: (more
   const name = nameOf(service)
   const price = ofThisSite(service) ? NO_COST : PROVIDERS[service].price
   try {
-    const reply = await connect(service).ask(question, onText, signal)
+    const reply = await (await connect(service)).ask(question, onText, signal)
     const { content, model, end = '', tokens } = reply
     // Some free models put words around the object that you asked for.
     const text = question.schema ? reply.text.slice(Math.max(0, reply.text.indexOf('{')), reply.text.lastIndexOf('}') + 1) : reply.text
@@ -38,12 +41,18 @@ export async function answer(service: Service, question: Question, onText: (more
 
 /** Free. It fails if the service cannot be reached, or does not accept your key. */
 export const check = (provider: Provider) =>
-  connect(provider).check().catch((error) => {
+  connect(provider).then((line) => line.check()).catch((error) => {
     throw explain(error, provider)
   })
 
-function connect(service: Service): Line {
-  const way = { baseURL: `${location.origin}/api/ai/relay/${service}`, apiKey: 'the relay has it', dangerouslyAllowBrowser: true }
+/** The libraries describe themselves in some headers. Nobody needs them, and Google refuses a page that sends them. */
+const plainly: typeof fetch = (address, init) =>
+  fetch(address, { ...init, headers: [...new Headers(init?.headers)].filter(([name]) => !/^(x-stainless|user-agent)/.test(name)) })
+
+async function connect(service: Service): Promise<Line> {
+  const key = ofThisSite(service) ? undefined : keyOf(service)
+  if (!key && !ofThisSite(service) && !(await account()).local.includes(service)) throw new AiError(`${nameOf(service)} is not connected in this browser.`, service)
+  const way = { baseURL: key ? PROVIDERS[service as Provider].base : `${location.origin}/api/ai/relay/${service}`, apiKey: key ?? 'not here', dangerouslyAllowBrowser: true, fetch: plainly }
   if (service === 'claude') return claude(new Anthropic(way), PROVIDERS.claude.model)
   // `null`, or a test would send the OpenAI account that the library finds in the environment.
   const client = new OpenAI({ ...way, organization: null, project: null })
@@ -57,16 +66,17 @@ function explain(error: unknown, service: Service) {
   const name = nameOf(service)
   const provider = ofThisSite(service) ? undefined : service
   const { status, words, gym } = reply(error)
-  // The relay itself has no key for this service, or does not know you.
+  // Our own address answered, and not a service: it has no key, or does not know you.
   if (gym) return new AiError(words, gym === 412 || gym === 401 ? provider : undefined)
   // Google and xAI answer a wrong key with 400.
-  if (status === 401 || (status === 400 && /(API|auth) key/i.test(words))) return new AiError(`${name} does not accept this key.`, provider)
+  // A few companies forbid their keys in browsers. Then Claude says so.
+  if (status === 401 || (status === 400 && /(API|auth) key/i.test(words))) return new AiError(/^CORS/.test(words) ? words : `${name} does not accept this key.`, provider)
   if (status === 503 || status === 529 || /overloaded/i.test(words)) return new AiError(`${name} has too much to do at the moment.`)
   if (status === 429 && service === 'gemini') return new AiError('Your key has reached a limit of Gemini. Try again in a minute. If that does not help, the limit for today is used up: aistudio.google.com/rate-limit shows it.')
   return new AiError(words || `No answer from ${name}: ${error instanceof Error ? error.message : error}`)
 }
 
-/** What the service itself said about an error. `gym` is set if it came from our relay. */
+/** What the service itself said about an error. `gym` is set if it came from our own address. */
 function reply(error: unknown): { status?: number; words: string; gym?: number } {
   type Body = { message?: string; gym?: number }
   if (error instanceof Anthropic.APIError) {

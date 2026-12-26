@@ -1,7 +1,7 @@
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import express, { json, type ErrorRequestHandler, type RequestHandler } from 'express'
 import { NAMELESS, type Login, type Me, type Ways } from '../src/lib/api.ts'
-import { aiKeys, aiOf } from './ai.ts'
+import { aiOf } from './ai.ts'
 import { AUTH_PATHS, authOf, loginsOf, nobody, personOf, renew, siteOf } from './auth.ts'
 import { codes } from './codes.ts'
 import { desk } from './desk.ts'
@@ -49,7 +49,8 @@ export function createApp(env: Env) {
     if (cookies.length) res.set('set-cookie', cookies)
     const logins = loginsOf(env, req.headers.host!)
     const { id, name, username, image, staff } = person ?? {}
-    res.json({ logins, person: person && { id: id!, name: name!, username: username ?? given, image }, staff, waiting: waiting ?? undefined, news, messages: rules.messages, ...ai, ...friends } satisfies Me)
+    // `services` is only for pages that were opened before the keys moved into the browser. It can go with the table `ai_key`.
+    res.json({ logins, person: person && { id: id!, name: name!, username: username ?? given, image }, staff, waiting: waiting ?? undefined, news, messages: rules.messages, ...ai, ...friends, services: [] } satisfies Me & { services: [] })
   })
   app.put('/api/me', json(), async (req, res) => {
     const { id } = await personOf(env, fromNodeHeaders(req.headers))
@@ -74,7 +75,6 @@ export function createApp(env: Env) {
 
   app.use('/api/sync', progress(env))
   app.use('/api/partners', partners(env))
-  app.use('/api/ai', aiKeys(env))
   app.use('/api/messages', messages(env))
   app.use('/api/desk', desk(env))
   app.use(() => {

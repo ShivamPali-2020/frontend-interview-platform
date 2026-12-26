@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createServer, type RequestListener, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { json } from 'node:stream/consumers'
@@ -8,9 +9,11 @@ import { ask, check, type Connection } from './ask'
 import { PROVIDERS, providers, type Message, type Provider, type Question } from './config'
 import { opening, withTurn } from '@/features/interview/interview'
 import { readReport, reportSchema } from '@/features/interview/report'
-import { refresh } from '@/lib/account'
+import { account, disconnect, refresh, switchTo } from '@/lib/account'
 import type { Me } from '@/lib/api'
+import { forgetKey, forgetKeys, keyOf, withKey } from '@/lib/keys'
 import { relay } from '../../../build/ai.ts'
+import { fromOpenRouter, toOpenRouter } from './openrouter'
 import { replayable } from './services'
 import { completeSentences, isHuman, patience, writeDown } from './voice'
 
@@ -31,21 +34,29 @@ afterEach(() => {
 type Reply = Parameters<RequestListener>[1]
 type Keys = Partial<Record<Provider, string>>
 
-/** The app, the relay of the dev server and a pretend service. The libraries are the real ones. `req.url` starts with the host that they wanted. */
-async function open(service: RequestListener, { origin, keys = { claude: 'test' }, me }: { origin?: string; keys?: Keys; me?: Partial<Me> } = {}) {
+/** What a browser keeps for a website. */
+const storage = (kept: Record<string, string> = {}) => ({ getItem: (name: string) => kept[name] ?? null, setItem: (name: string, text: string) => void (kept[name] = text), removeItem: (name: string) => void delete kept[name] })
+
+/**
+ * The app and a pretend service. The libraries are the real ones. `keys` are in this browser, and those in `home` in
+ * `.env.local`, with the relay of the dev server. `req.url` starts with the host that somebody wanted. Returns what our own
+ * address was asked, except for who you are.
+ */
+async function open(service: RequestListener, { origin, keys = { claude: 'test' }, home = {}, me }: { origin?: string; keys?: Keys; home?: Keys; me?: Partial<Me> } = {}) {
   vi.unstubAllGlobals()
   const outside = await listen(service)
-  const local = relay((provider) => keys[provider])
+  const local = relay((provider) => home[provider])
+  const ours: string[] = []
   const app = await listen((req, res) => {
+    ours.push(`${req.method} ${req.url}`)
     req.url = req.url!.replace('/api/ai', '')
-    // The server of the website answers when there is no key at home.
-    const next = () => void res.writeHead(412, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { message: 'There is no key yet.', gym: 412 } }))
-    void local(req as never, res, next)
+    void local(req as never, res, () => void res.writeHead(404).end())
   })
   const real = fetch
+  vi.stubGlobal('localStorage', storage({ 'ai-keys': JSON.stringify(keys) }))
   vi.stubGlobal('location', { hostname: 'localhost', origin: app })
   vi.stubGlobal('fetch', (address: string, init: RequestInit = {}) => {
-    if (address === '/api/me') return Promise.resolve(Response.json({ logins: [], services: [], partners: [], challenges: [], ...me }))
+    if (address === '/api/me') return Promise.resolve(Response.json({ logins: [], partners: [], challenges: [], ...me }))
     const url = new URL(address, app)
     if (url.origin !== app) return real(address.replace('https:/', outside), init)
     const headers = new Headers(init.headers)
@@ -53,6 +64,7 @@ async function open(service: RequestListener, { origin, keys = { claude: 'test' 
     return real(url, { ...init, headers })
   })
   await refresh()
+  return ours
 }
 
 const events = (res: Reply) => {
@@ -99,15 +111,16 @@ describe('Claude', () => {
     expect(answer.cost).toBeCloseTo(0.026)
     expect(sent!.url).toContain('/api.anthropic.com/v1/messages')
     expect(sent!.body).toMatchObject({ model: 'claude-opus-5-6', system: 'Be brief.', stream: true, output_config: { effort: 'medium' }, cache_control: { type: 'ephemeral' }, fallbacks: 'default' })
-    expect(sent!.headers['anthropic-beta']).toContain('server-side-fallback-2026-07-01')
+    // Anthropic answers a page only if it says that it knows what it does with a key.
+    expect(sent!.headers).toMatchObject({ authorization: 'Bearer test', 'anthropic-dangerous-direct-browser-access': 'true', 'anthropic-beta': expect.stringContaining('server-side-fallback-2026-07-01') })
   })
 
   test('problems are explained, and a wrong key leads to the setup', async () => {
     const error = (message: string) => ({ type: 'error', error: { type: 'some_error', message } })
     await open(refuse(401, error('invalid x-api-key')))
-    await expect(ask({ ...question, provider: 'claude' })).rejects.toMatchObject({ message: 'Claude does not accept this key.', setup: 'claude', any: false })
-    // Nobody chose Claude here, so the setup may offer the others, too.
-    await expect(ask(question)).rejects.toMatchObject({ setup: 'claude', any: true })
+    await expect(ask(question)).rejects.toMatchObject({ message: 'Claude does not accept this key.', setup: 'claude' })
+    await open(refuse(401, error('CORS requests are not allowed for this Organization.')))
+    await expect(ask(question)).rejects.toMatchObject({ message: 'CORS requests are not allowed for this Organization.', setup: 'claude' })
     await open(refuse(529, error('Overloaded')))
     await expect(ask(question)).rejects.toMatchObject({ message: 'Claude has too much to do at the moment.', setup: undefined })
     await open(refuse(400, error('Your credit balance is too low to access the Anthropic API.')))
@@ -169,14 +182,14 @@ describe.each([
     })
     const messages = [opening({ topic: 'React', code: '', minutes: 30 }, '')[0]!, { role: 'assistant', content: [thinking, { type: 'text', text: 'What is a key?' }] } as Message, { role: 'user', content: [{ type: 'text', text: 'Identity.' }, { type: 'text', text: '<clock>1 of 30 minutes</clock>' }] } as Message]
     const seen: string[] = []
-    const answer = await ask({ ...question, provider, messages }, (text) => seen.push(text))
+    const answer = await ask({ ...question, messages }, (text) => seen.push(text))
     expect(seen).toEqual(['Hello', 'Hello there.'])
     expect(answer).toMatchObject({ text: 'Hello there.', content: [{ type: 'text', text: 'Hello there.' }] })
     expect(answer.cost).toBeCloseTo(cost, 8)
     expect(sent!.url).toBe(url)
     expect(sent!.headers).toMatchObject({ authorization: 'Bearer test' })
-    // The relay passes on only what the service needs.
-    expect(Object.keys(sent!.headers).filter((name) => /cookie|origin|referer|^x-/.test(name))).toEqual([])
+    // The library would describe itself, too, and Google refuses a page that sends such headers.
+    expect(Object.keys(sent!.headers).filter((name) => /cookie|^x-/.test(name))).toEqual([])
     expect(sent!.body).toEqual({
       model,
       messages: [
@@ -198,7 +211,7 @@ describe.each([
       write(res, [{ content: 'I see.' }])
     })
     const [, turn] = withTurn({ topic: 'System design', code: '', minutes: 30, sketch: 'cGljdHVyZQ==', board: [{ id: 'k3Jd9', type: 'freedraw', x: 1, y: 2, width: 3, height: 4 }], messages: opening({ topic: 'System design', code: '', minutes: 30 }, 'Hello.') } as unknown as Interview, 'Like this.', 0).slice(1)
-    await ask({ ...question, provider, messages: [turn!] })
+    await ask({ ...question, messages: [turn!] })
     expect(sent!.messages[1]).toEqual({
       role: 'user',
       content: [
@@ -214,7 +227,7 @@ describe.each([
       sent = (await json(req)) as typeof sent
       write(res, [{ content: '{"verdict":' }, { content: '"Pass"}' }])
     })
-    const report: Question = { ...question, provider, task: 'report', schema: reportSchema }
+    const report: Question = { ...question, task: 'report', schema: reportSchema }
     expect(JSON.parse((await ask(report)).text)).toEqual({ verdict: 'Pass' })
     expect(sent!.response_format).toEqual({ type: 'json_schema', json_schema: { name: 'report', strict: true, schema: reportSchema } })
     // Not every free model can follow a schema.
@@ -239,18 +252,18 @@ describe.each([
     ]
     for (const [deltas, reason, message] of outcomes) {
       await start((_, res) => write(res, deltas, reason))
-      await expect(ask({ ...question, provider })).rejects.toThrow(message)
+      await expect(ask(question)).rejects.toThrow(message)
     }
     await start((_, res) => {
       events(res)({ choices: [{ index: 0, delta: { content: 'Half' }, finish_reason: null }] })
       setTimeout(() => res.destroy(), 20)
     })
-    await expect(ask({ ...question, provider })).rejects.toThrow(`No answer from ${name}: `)
+    await expect(ask(question)).rejects.toThrow(`No answer from ${name}: `)
     await start((_, res) => {
       events(res)({ error: { message: 'The model is overloaded.', code: 'server_is_overloaded' } })
       res.end()
     })
-    await expect(ask({ ...question, provider })).rejects.toThrow(`${name} has too much to do at the moment.`)
+    await expect(ask(question)).rejects.toThrow(`${name} has too much to do at the moment.`)
   })
 })
 
@@ -294,9 +307,9 @@ describe('who answers', () => {
     for (const task of ['tutor', 'review', 'feedback'] as const) expect(await ask({ ...question, task })).toMatchObject({ text: 'Think of the cache.', cost: 0 })
     expect(asked).toEqual(Array(3).fill('/api/ai/relay/free/chat/completions'))
     // An interview is far too long for it.
-    for (const task of ['interview', 'look', 'report'] as const) await expect(ask({ ...question, task })).rejects.toMatchObject({ setup: 'gemini', any: true })
+    for (const task of ['interview', 'look', 'report'] as const) await expect(ask({ ...question, task })).rejects.toMatchObject({ setup: 'openrouter' })
     await site({ person, free: 0 })
-    await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'Your free answers for today are used up.', setup: 'gemini', any: true })
+    await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'Your free answers for today are used up.', setup: 'openrouter' })
     // Without a login, there are none, but the page can say how many there would be.
     await site({ free: 10 })
     await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'No AI is connected yet.' })
@@ -312,19 +325,32 @@ describe('who answers', () => {
       sent.push({ address: address.slice(address.indexOf('/api')), body: JSON.parse(String(init!.body)) })
       return new Response('data: {"response":"Sure: {\\"verdict\\":\\"Pass\\"}"}\n\ndata: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } })
     })
-    const call = { ...question, provider: 'call' } as const
+    const call = { ...question, call: true }
     expect(await ask(call)).toMatchObject({ text: 'Sure: {"verdict":"Pass"}', cost: 0 })
     expect((await ask({ ...call, task: 'report', schema: reportSchema })).text).toBe('{"verdict":"Pass"}')
     expect(sent.map(({ address }) => address)).toEqual(Array(2).fill('/api/ai/relay/call/chat/completions'))
     expect(sent.map(({ body }) => body.messages[0]!.content.includes(JSON.stringify(reportSchema)))).toEqual([false, true])
   })
 
-  test('the first service that you have connected, and the free ones come first', async () => {
-    const asked: string[] = []
-    await open((req, res) => (asked.push(req.url!.split('/')[1]!), say(res, 'Hello.')), { keys: { openai: 'test', gemini: 'test' } })
-    await ask(question)
-    await ask({ ...question, provider: 'openai' })
-    expect(asked).toEqual(['generativelanguage.googleapis.com', 'api.openai.com'])
+  test('the one in use answers everything, until you switch or disconnect it', async () => {
+    let asked: string[] = []
+    await open((req, res) => (asked.push(req.url!.split('/')[1]!), say(res, 'Hello.')), { keys: { openai: 'test', grok: 'test', groq: 'test' }, me: { person: { id: 'me', name: 'Me' }, free: 3, call: 'free' } })
+    const askAll = async () => {
+      asked = []
+      // Whoever has an AI needs neither the free answers nor the free call of this site.
+      for (const more of [{}, { task: 'tutor' }, { call: true }] as const) await ask({ ...question, ...more })
+      return [...new Set(asked)]
+    }
+    expect(await askAll()).toEqual(['api.openai.com'])
+    switchTo('groq')
+    expect(await askAll()).toEqual(['api.groq.com'])
+    // It stays like this, also after you load the page again.
+    expect((await refresh()).services).toEqual(['groq', 'openai', 'grok'])
+    disconnect('openai')
+    expect(await askAll()).toEqual(['api.groq.com'])
+    disconnect('groq')
+    expect(await askAll()).toEqual(['api.grok.com'])
+    expect(withKey()).toEqual(['grok'])
   })
 })
 
@@ -336,7 +362,6 @@ describe('the backups of Gemini', () => {
   const answers = (res: Reply) => (say(res, 'Hello.'), finish(res))
   const fails = (status: number) => (res: Reply) => refuse(status, [{ error: { code: status, message: 'Not now.' } }])(undefined!, res)
   const silent = () => {}
-  const gemini = { ...question, provider: 'gemini' } as const
 
   // The app remembers for a while who answered, so every test gets an hour of its own.
   let hour = 0
@@ -368,14 +393,14 @@ describe('the backups of Gemini', () => {
 
   test('an overloaded model is not asked twice, the next one answers at once', async () => {
     const { asked } = await models({ [best]: fails(503), [second]: fails(429), [third]: fails(503), [last]: answers })
-    expect(await ask(gemini)).toMatchObject({ text: 'Hello.', model: last })
+    expect(await ask(question)).toMatchObject({ text: 'Hello.', model: last })
     expect(asked).toEqual([best, second, third, last])
   })
 
   test.each([[second, best], [best, second]])('after five silent seconds the next one is asked, too: %s speaks first and answers alone', async (fastest, other) => {
     const { asked, left, res } = await models({ [best]: silent, [second]: silent })
     const seen: string[] = []
-    const reply = ask(gemini, (text) => seen.push(text))
+    const reply = ask(question, (text) => seen.push(text))
     await pass(4900)
     expect(asked).toEqual([best])
     await pass(100)
@@ -392,7 +417,7 @@ describe('the backups of Gemini', () => {
 
   test('a look asks only the simplest one, so that the free requests of the others last longer', async () => {
     const { asked } = await models({ [last]: fails(429) })
-    await expect(ask({ ...gemini, task: 'look' })).rejects.toThrow('Your key has reached a limit of Gemini.')
+    await expect(ask({ ...question, task: 'look' })).rejects.toThrow('Your key has reached a limit of Gemini.')
     expect(asked).toEqual([last])
   })
 
@@ -402,30 +427,30 @@ describe('the backups of Gemini', () => {
       await ask(question)
       return asked.splice(0)
     }
-    expect(await order(gemini)).toEqual([best, second, third])
+    expect(await order(question)).toEqual([best, second, third])
     await pass(14 * 60_000)
-    expect(await order(gemini)).toEqual([third])
+    expect(await order(question)).toEqual([third])
     // The report always starts with the best one, because nobody is on the phone.
-    expect(await order({ ...gemini, task: 'review' })).toEqual([best, second, third])
+    expect(await order({ ...question, task: 'review' })).toEqual([best, second, third])
     await pass(15 * 60_000)
-    expect(await order(gemini)).toEqual([best, second, third])
+    expect(await order(question)).toEqual([best, second, third])
   })
 
   test('if the stand-in is silent, too, the best one can take over again', async () => {
     const behaviour: Record<string, (res: Reply) => void> = { [best]: fails(503), [second]: answers, [third]: silent }
     const { asked } = await models(behaviour)
-    await ask(gemini)
+    await ask(question)
     Object.assign(behaviour, { [best]: answers, [second]: silent })
-    const reply = ask(gemini)
+    const reply = ask(question)
     await pass(5000)
     await reply
-    await ask(gemini)
+    await ask(question)
     expect(asked).toEqual([best, second, second, best, best])
   })
 
   test('the report gets more time, because the model thinks longer', async () => {
     const { asked, res } = await models({ [best]: silent, [second]: silent })
-    const reply = ask({ ...gemini, task: 'report', schema: reportSchema })
+    const reply = ask({ ...question, task: 'report', schema: reportSchema })
     await pass(39_000)
     expect(asked).toEqual([best])
     say(res[best]!, '{}')
@@ -439,20 +464,20 @@ describe('the backups of Gemini', () => {
   ])('if nobody can answer and $when, you read that', async ({ codes, says }) => {
     const all = [best, second, third, last]
     const { asked } = await models(Object.fromEntries(all.map((model, i) => [model, fails(codes[i]!)])))
-    await expect(ask(gemini)).rejects.toThrow(says)
+    await expect(ask(question)).rejects.toThrow(says)
     expect(asked).toEqual(all)
   })
 
   test('an answer that breaks off is not continued by another model', async () => {
     const { asked } = await models({ [best]: (res) => (say(res, 'Half'), void real(() => res.destroy(), 20)) })
-    await expect(ask(gemini)).rejects.toThrow('No answer from Gemini: ')
+    await expect(ask(question)).rejects.toThrow('No answer from Gemini: ')
     expect(asked).toEqual([best])
   })
 
   test('who leaves the page does not reach the next model', async () => {
     const { asked, left } = await models({ [best]: silent, [second]: silent })
     const leaving = new AbortController()
-    const reply = ask(gemini, undefined, leaving.signal)
+    const reply = ask(question, undefined, leaving.signal)
     await pass(1000)
     leaving.abort()
     await expect(reply).rejects.toThrow()
@@ -461,18 +486,121 @@ describe('the backups of Gemini', () => {
   })
 })
 
-describe('the relay', () => {
-  test('only the app itself may ask', async () => {
+describe('your key', () => {
+  const hello: RequestListener = (_, res) => {
+    events(res)({ choices: [{ index: 0, delta: { content: 'Hello.' }, finish_reason: 'stop' }] })
+    res.end('data: [DONE]\n\n')
+  }
+
+  test('goes from this browser straight to its own service, and never to this site', async () => {
+    const sent: { url?: string; headers: string }[] = []
+    const listen: RequestListener = (req, res) => (sent.push({ url: req.url, headers: JSON.stringify(req.headers) }), hello(req, res))
+    // The one in the browser counts, also on your own computer.
+    const ours = await open(listen, { keys: { groq: 'key-for-groq', grok: 'key-for-grok' }, home: { groq: 'key-at-home' } })
+    for (const provider of ['groq', 'grok'] as const) {
+      switchTo(provider)
+      expect(await ask(question)).toMatchObject({ text: 'Hello.' })
+    }
+    expect(sent.map(({ url }) => url)).toEqual(['/api.groq.com/openai/v1/chat/completions', '/api.grok.com/v1/chat/completions'])
+    expect(sent.map(({ headers }) => headers.match(/key-\w+-\w+/g))).toEqual([['key-for-groq'], ['key-for-grok']])
+    // Which keys there are at home, and nothing else.
+    expect(ours).toEqual(['GET /api/ai/local'])
+  })
+
+  test('can be removed, and then nobody is asked', async () => {
+    const service = vi.fn(hello)
+    await open(service, { keys: { groq: 'one', grok: 'two' } })
+    forgetKey('groq')
+    expect([withKey(), keyOf('groq'), keyOf('grok')]).toEqual([['grok'], undefined, 'two'])
+    // As if another tab had done it, so this one does not know yet.
+    await expect(ask(question)).rejects.toMatchObject({ message: 'Groq is not connected in this browser.', setup: 'groq' })
+    switchTo('grok')
+    forgetKeys()
+    await refresh()
+    await expect(ask(question)).rejects.toThrow('No AI is connected yet.')
+    expect([withKey(), localStorage.getItem('ai-keys'), localStorage.getItem('ai')]).toEqual([[], null, null])
+    expect(service).not.toHaveBeenCalled()
+  })
+
+  test('comes from OpenRouter after a login there, and only to who has begun it', async () => {
+    const exchange = vi.fn<(body: Record<string, string>) => object>(() => ({ key: 'from-openrouter', user_id: 'somebody' }))
+    const ours = await open(async (req, res) => {
+      expect(`${req.method} ${req.url}`).toBe('POST /openrouter.ai/api/v1/auth/keys')
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(exchange((await json(req)) as Record<string, string>)))
+    }, { keys: { groq: 'one' } })
+    vi.stubGlobal('sessionStorage', storage())
+    const leave = async () => {
+      Object.assign(location, { pathname: '/interview', search: '?round=React' })
+      await toOpenRouter()
+      return new URL(location.href).searchParams
+    }
+    const away = await leave()
+    expect(away.get('callback_url')).toBe(`${location.origin}/connect`)
+    expect(await fromOpenRouter(new URLSearchParams({ code: 'once', state: away.get('state')! }))).toBe('/interview?round=React')
+    // Only this browser knows the secret behind the fingerprint, so a stolen code is useless.
+    const { code, code_verifier } = exchange.mock.calls[0]![0]
+    expect([code, createHash('sha256').update(code_verifier!).digest('base64url')]).toEqual(['once', away.get('code_challenge')])
+    expect([withKey(), keyOf('openrouter')]).toEqual([['groq', 'openrouter'], 'from-openrouter'])
+    // Whoever connects an AI wants to use it.
+    expect((await account()).services).toEqual(['openrouter', 'groq'])
+    expect(ours).not.toContainEqual(expect.stringContaining('POST'))
+
+    // The same answer again, one that nobody asked for, and somebody who said no.
+    forgetKey('openrouter')
+    await expect(fromOpenRouter(new URLSearchParams({ code: 'once', state: away.get('state')! }))).rejects.toThrow('did not confirm')
+    await leave()
+    await expect(fromOpenRouter(new URLSearchParams({ code: 'foreign', state: 'invented' }))).rejects.toThrow('did not confirm')
+    expect(exchange).toHaveBeenCalledTimes(1)
+    exchange.mockReturnValue({ error: { message: 'Invalid code' } })
+    const again = await leave()
+    await expect(fromOpenRouter(new URLSearchParams({ code: 'old', state: again.get('state')! }))).rejects.toThrow('Please try once more.')
+    expect(withKey()).toEqual(['groq'])
+  })
+})
+
+describe('the keys in .env.local', () => {
+  const home = { claude: 'key-at-home', openai: 'key-at-home' }
+
+  test('work without connecting anything, and the browser never sees one', async () => {
+    let headers: Record<string, unknown> = {}
+    const ours = await open((req, res) => {
+      headers = req.headers
+      events(res)({ choices: [{ index: 0, delta: { content: 'Hello.' }, finish_reason: 'stop' }] })
+      res.end('data: [DONE]\n\n')
+    }, { keys: {}, home })
+    switchTo('openai')
+    expect((await ask(question)).text).toBe('Hello.')
+    expect(ours).toEqual(['GET /api/ai/local', 'POST /api/ai/relay/openai/chat/completions'])
+    expect(await (await fetch('/api/ai/local')).json()).toEqual(['claude', 'openai'])
+    expect(headers).toMatchObject({ authorization: 'Bearer key-at-home' })
+    // The relay passes on only what the service needs.
+    expect(Object.keys(headers).filter((name) => /cookie|origin|referer|^x-/.test(name))).toEqual([])
+  })
+
+  test('only the app itself may use them', async () => {
     const service = vi.fn<RequestListener>((_, res) => void res.end('{}'))
     for (const origin of ['https://evil.example', 'http://preview1.localhost:5173', 'http://localhost:1', 'null']) {
-      await open(service, { origin })
-      await expect(ask({ ...question, provider: 'claude' })).rejects.toThrow('Only this site may ask.')
+      await open(service, { origin, keys: {}, home })
+      const answer = await fetch('/api/ai/relay/claude/v1/messages', { method: 'POST', body: '{}' })
+      expect([answer.status, await answer.json()]).toEqual([403, { error: { message: 'Only this site may ask.', gym: 403 } }])
       // It does not even tell which keys there are.
       await expect(ask(question)).rejects.toThrow('No AI is connected yet.')
     }
     expect(service).not.toHaveBeenCalled()
   })
 
+  test('go only to a short list of addresses', async () => {
+    const service = vi.fn<RequestListener>((_, res) => void res.end('{}'))
+    await open(service, { keys: {}, home })
+    const get = async (path: string) => (await fetch(`/api/ai/relay/${path}`)).status
+    for (const path of ['openai/files', 'openai/models/x/../../files', 'claude/v1/files', 'openai//evil.example/chat/completions', 'nothing/models/x', 'constructor/models/x']) expect(await get(path), path).toBe(404)
+    expect(await get('grok/models/x')).toBe(412)
+    expect(service).not.toHaveBeenCalled()
+    expect(await get('openai/models/x')).toBe(200)
+  })
+})
+
+describe('what a service says', () => {
   test('every service tells whether its key works', async () => {
     const results: Partial<Record<Provider, Connection>> = {}
     const lookUp = () => check((provider, connection) => (results[provider] = connection))
@@ -513,18 +641,18 @@ describe('the relay', () => {
     ]
     for (const [status, body, problem] of errors) {
       await open(refuse(status, body), { keys: { gemini: 'test' } })
-      await expect(ask({ ...question, provider: 'gemini' })).rejects.toMatchObject(problem)
+      await expect(ask(question)).rejects.toMatchObject(problem)
     }
   })
 
   test('OpenAI says it when the credit is used up', async () => {
     await open(refuse(429, { error: { message: 'You have no credit left.', type: 'insufficient_quota', code: 'credit_balance_exhausted' } }), { keys: { openai: 'test' } })
-    await expect(ask({ ...question, provider: 'openai' })).rejects.toMatchObject({ message: 'You have no credit left.', setup: undefined })
+    await expect(ask(question)).rejects.toMatchObject({ message: 'You have no credit left.', setup: undefined })
   })
 
   test('xAI answers a wrong key with a text', async () => {
     await open(refuse(400, { code: 'Client specified an invalid argument', error: 'Incorrect API key provided: te***st. You can obtain an API key from https://console.x.ai.' }), { keys: { grok: 'test' } })
-    await expect(ask({ ...question, provider: 'grok' })).rejects.toMatchObject({ message: 'Grok does not accept this key.', setup: 'grok' })
+    await expect(ask(question)).rejects.toMatchObject({ message: 'Grok does not accept this key.', setup: 'grok' })
   })
 
   test.each(['claude', 'gemini', 'openai'] as const)('leaving the page also stops the request to %s', async (provider) => {
@@ -535,7 +663,7 @@ describe('the relay', () => {
       events(res)(provider === 'claude' ? { type: 'ping' } : { choices: [{ index: 0, delta: { content: 'Hel' }, finish_reason: null }] })
     }, { keys: { [provider]: 'test' } })
     const leaving = new AbortController()
-    const answer = ask({ ...question, provider }, undefined, leaving.signal)
+    const answer = ask(question, undefined, leaving.signal)
     setTimeout(() => leaving.abort(), 50)
     await expect(answer).rejects.toThrow()
     await closed

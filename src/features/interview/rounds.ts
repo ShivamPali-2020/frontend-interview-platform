@@ -37,7 +37,7 @@ export type Setup = {
   voice?: string
   /** Language of the speech recognition, such as `en-IN`. */
   accent: string
-  /** The service that asks. Without one, the first with a key. `call` is the free call of this site. */
+  /** The AI that was in use at the beginning. You can switch later. `call` is the free call of this site. */
   provider?: Provider | 'call'
   /** The interviewer also looks at your screen while you work, not only when you answer. */
   watch?: boolean

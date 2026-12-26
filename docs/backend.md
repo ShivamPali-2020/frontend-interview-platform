@@ -1,6 +1,6 @@
 # How the server works
 
-Practising needs no server: exercises are files, and progress is saved in the browser. The server adds what one browser cannot do alone: sign in, have the progress on every device, practise with a partner, and ask an AI with a key that no browser ever sees.
+Practising needs no server: exercises are files, and progress is saved in the browser. The server adds what one browser cannot do alone: sign in, have the progress on every device, practise with a partner, and get a few answers of a free AI. It never gets the key of anybody: with an AI of their own, people ask it straight from their browser ([ai.md](ai.md#who-has-the-keys)).
 
 It is one small [Express](https://expressjs.com) app. It runs as a [Cloudflare Worker](https://developers.cloudflare.com/workers/) with the database [D1](https://developers.cloudflare.com/d1/), which is SQLite. `pnpm dev` runs the same server on your computer, with a database in `.cloudflare/`.
 
@@ -9,12 +9,12 @@ It is one small [Express](https://expressjs.com) app. It runs as a [Cloudflare W
 | `index.ts` | The start. Everything goes to Express, except the answers of an AI and the counting of visits |
 | `app.ts` | Express: who may ask, who you are, errors |
 | `auth.ts` | Signing in, and who is asking |
-| `codes.ts` | Sends the codes by email |
+| `codes.ts`, `pass.ts` | Sends the codes by email, and draws the email: a day pass. Its first lines say how to look at it |
 | `passwords.ts`, `names.ts` | Signing in with a password, and usernames |
 | `progress.ts` | Your progress, from and to your devices |
 | `partners.ts` | Invitations, challenges, and the code of a partner |
-| `ai.ts`, `relay.ts` | Keys, free answers, and the way to the AI services ([ai.md](ai.md)) |
-| `lock.ts` | Encrypts keys, signs, checks signatures |
+| `ai.ts`, `relay.ts` | The free answers of the site ([ai.md](ai.md#the-free-answers-of-the-site)) |
+| `lock.ts` | Signs, and checks signatures |
 | `usage.ts` | Counts what is limited for each day |
 | `desk.ts` | The front desk: numbers, messages, people, switches |
 | `visits.ts` | Counts visits |
@@ -111,7 +111,7 @@ A challenge is only a row: from whom, to whom, which problem. It disappears from
 
 ## Changing the tables
 
-Add a file with the next number: `server/migrations/0007_<what>.sql`. Never edit an old one, because it has already run. The server runs new files by itself with the first request after a deployment. Until all servers are new, the old version works with the new tables, and it has to be able to.
+Add a file with the next number: `server/migrations/0008_<what>.sql`. It may also drop the table `ai_key`, which is empty, and then `services` can go from the answer of `/api/me` (`app.ts`). Never edit an old one, because it has already run. The server runs new files by itself with the first request after a deployment. Until all servers are new, the old version works with the new tables, and it has to be able to.
 
 A table with something about people needs `REFERENCES user (id) ON DELETE CASCADE`.
 
