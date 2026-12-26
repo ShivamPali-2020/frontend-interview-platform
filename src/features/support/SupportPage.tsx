@@ -54,9 +54,8 @@ export default function Support() {
 
       <section className="mt-16">
         <h2 className="title text-4xl">Costs nothing, helps as much</h2>
-        <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-6 grid gap-6 sm:grid-cols-3">
           <li><Share /></li>
-          <li><Way colour="violet" title="Give it a star" text="The code is open. A star helps other people find it." to={SUPPORT.github} go="Open GitHub" /></li>
           {messages && <li><Way colour="pink" title="Find a mistake" text="A wrong word, a check that is unfair, a button that does nothing." to="/support?kind=mistake#write" go="Tell us" /></li>}
           {messages && <li><Way colour="orange" title="Say thank you" text="Did you get the job? Your note can hang on the wall below." to="/support?kind=thanks#write" go="Write a note" /></li>}
         </ul>
@@ -115,12 +114,13 @@ function Pay({ sum, onBack }: { sum: number; onBack: () => void }) {
   )
 }
 
-const Way = ({ colour, title, text, to, go }: { colour: 'violet' | 'pink' | 'orange'; title: string; text: string; to: string; go: string }) => {
-  const inside = <><span className="title text-xl leading-tight">{title}</span><span className="mt-1.5 text-sm leading-relaxed text-muted">{text}</span><span className="mt-auto pt-4 font-bold underline decoration-2 underline-offset-4">{go}</span></>
-  const tilt = tiltOf(title)
-  if (to.startsWith('/')) return <Note to={to} colour={colour} tilt={tilt} className="h-full">{inside}</Note>
-  return <a href={to} target="_blank" rel="noreferrer" data-note={colour} className="note note-link stick h-full" style={{ '--tilt': `${tilt}deg` } as React.CSSProperties}>{inside}</a>
-}
+const Way = ({ colour, title, text, to, go }: { colour: 'pink' | 'orange'; title: string; text: string; to: string; go: string }) => (
+  <Note to={to} colour={colour} tilt={tiltOf(title)} className="h-full">
+    <span className="title text-xl leading-tight">{title}</span>
+    <span className="mt-1.5 text-sm leading-relaxed text-muted">{text}</span>
+    <span className="mt-auto pt-4 font-bold underline decoration-2 underline-offset-4">{go}</span>
+  </Note>
+)
 
 /** The phone offers its own ways to share. Elsewhere, the link goes into the clipboard. */
 function Share() {

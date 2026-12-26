@@ -87,4 +87,4 @@ With [Claude Code](https://claude.com/claude-code), the skills in `.claude/skill
 - **The code you write runs in a locked frame** that reaches neither your progress nor your keys. An endless loop stops after a few seconds.
 - The videos belong to their authors and play from YouTube. The React docs come from react.dev.
 
-Made with hard work & love by [Shivam Pali](https://www.linkedin.com/in/shivam-pali/) ❤️
+Made with love by [Shivam Pali](https://www.linkedin.com/in/shivam-pali/) ❤️

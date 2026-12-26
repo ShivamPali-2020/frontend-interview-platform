@@ -1,8 +1,11 @@
 # What browsers may do with the pages of this site. Cloudflare reads this file (docs/deploy.md).
 # `esm.sh` is the second address of every font of the whiteboard. It is never asked, but Chrome complains if it is forbidden.
 
+# `no-transform`: Cloudflare may not change our pages. Without it, it adds a script of its own that counts visitors, and
+# `/privacy` promises that nobody does that. It also stops compression, so the rule for the large files takes it back.
 /*
   X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OCTHFK2EyFxmrxYaXmlrvxynBU6WT39pH5lz+ZgcyQY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.googleusercontent.com https://avatars.githubusercontent.com; font-src 'self' data: https://esm.sh; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'
 
 # The locked frame that runs practice code. Even if somebody opens it alone, it has no rights.
@@ -15,5 +18,6 @@
 # during an update a file can be missing, and the answer to that would stay, too.
 # The locked frame counts as another website, and needs these files, too.
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=60, stale-while-revalidate=31536000
   Access-Control-Allow-Origin: *

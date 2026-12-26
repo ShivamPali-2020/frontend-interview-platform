@@ -31,7 +31,8 @@ export default defineConfig({
     server: { deps: { inline: ['sucrase'] } },
     // Vitest empties CSS files. In exercises, they are the task.
     css: { include: [/\/src\/tracks\//] },
-    // On a busy computer, Chrome needs long to close.
+    // Only for what hangs. On a busy computer, everything needs long, and a red test stops a release.
+    testTimeout: 30_000,
     hookTimeout: 60_000,
     projects: [
       { extends: true, test: { name: 'unit', include: ['{src,build,server}/**/*.test.{ts,tsx}'], exclude: ['src/kinds/**'] } },

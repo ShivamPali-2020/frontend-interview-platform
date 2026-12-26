@@ -122,6 +122,7 @@ People who have the site open keep the old version. When they need a part of it 
 - Pages run scripts of this site only. The one script inside `index.html` is allowed by its fingerprint. If you change it, `build/headers.test.ts` tells you the new one.
 - The page of the locked frame has no rights, even if somebody opens it alone.
 - Pictures, fonts and frames may come only from the places that are listed. **A new outside address, for example for a voice or a picture, has to be added here.** `pnpm dev` does not use this file, so try such a change with `pnpm preview`.
+- Cloudflare may not change a page (`no-transform`). For a free domain it otherwise adds a script to every page [without being asked](https://developers.cloudflare.com/speed/observatory/rum-beacon/#rum-excluding-eeagbch), which counts visitors for its *Web Analytics*. From the locked frame it would report which exercise is open, and `/privacy` promises that nobody does that.
 - Browsers show their copy of a file at once and ask for a newer one in the background. They never keep it for good, because during an update a file can be missing, and the answer to that would stay, too.
 
 **The database** brings itself up to date. The first request after a deployment runs every new file in `server/migrations/`, each one completely or not at all.
