@@ -44,7 +44,8 @@ export function Columns({ label, columns, series, quiet, className = 'h-56' }: {
           </div>
         )}
       </div>
-      <div aria-hidden className="mt-1.5 ml-9 flex text-xs text-muted">{columns.map(({ name, tick }) => <span key={name} className="flex w-0 flex-1 justify-center whitespace-nowrap">{tick}</span>)}</div>
+      {/* On the smallest phones, there is only room for every second word. */}
+      <div aria-hidden className="mt-1.5 ml-9 flex text-xs text-muted">{columns.map(({ name, tick }) => <span key={name} className="flex w-0 flex-1 justify-center whitespace-nowrap max-[24.3rem]:nth-last-[even]:invisible">{tick}</span>)}</div>
       <Table head={['', ...series.map(({ name }) => name)]} rows={columns.map(({ name, parts }) => [name, ...parts])} />
     </figure>
   )
