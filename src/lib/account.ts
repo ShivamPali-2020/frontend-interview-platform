@@ -1,16 +1,19 @@
 import { useSyncExternalStore } from 'react'
 import type { Provider } from '@/features/ai/config'
 import { api, ApiError, NAMELESS, type Me } from './api'
+import { withKey } from './keys'
 
 /** On your own computer, AI keys in `.env.local` work without a login (`build/ai.ts`). */
 export const atHome = globalThis.location?.hostname === 'localhost'
 
-/** `services` has every AI that can answer here, and `local` those with a key in `.env.local`. */
-type Account = Me & { local: Provider[] }
+/** `services` has every AI that can answer here: those with a key in this browser, and the `local` ones, with a key in `.env.local`. */
+export type Account = Me & { services: Provider[]; local: Provider[] }
 const NOBODY: Account = { logins: [], services: [], partners: [], challenges: [], asks: [], messages: false, local: [] }
+const withServices = (me: Me, local: Provider[]): Account => ({ ...me, services: [...new Set([...withKey(), ...local])], local })
 const saved = () => {
   try {
-    return { ...NOBODY, ...JSON.parse(localStorage.getItem('account') ?? '{}') } as Account
+    const last = { ...NOBODY, ...JSON.parse(localStorage.getItem('account') ?? '{}') } as Account
+    return withServices(last, last.local)
   } catch {
     return NOBODY
   }
@@ -31,7 +34,7 @@ export const useAccount = () => useSyncExternalStore(listen, () => me)
 /** Asks the server again, for example after you have connected something. */
 export function refresh() {
   asked = Promise.all([api<Me>('GET', '/me').catch(() => me), atHome ? api<Provider[]>('GET', '/ai/local').catch(() => []) : []]).then(([account, local]) => {
-    me = { ...account, services: [...new Set([...local, ...account.services])], local }
+    me = withServices(account, local)
     localStorage.setItem('account', JSON.stringify(me))
     for (const tell of listeners) tell()
     return me

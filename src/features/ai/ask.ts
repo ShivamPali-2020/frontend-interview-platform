@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { account, refresh } from '@/lib/account'
-import type { Me } from '@/lib/api'
+import { account, refresh, type Account } from '@/lib/account'
 import { AiError, nameOf, providers, TASKS, type Provider, type Question, type Service } from './config'
 
 /** The libraries of the services. They are large, so they wait until somebody asks. */
@@ -18,7 +17,7 @@ export async function check(onResult: (provider: Provider, connection: Connectio
 }
 
 /** Who answers: the service that was chosen, or the first one that you have connected. For short questions, this site pays a few answers a day. */
-export const serviceFor = ({ provider, task }: Pick<Question, 'provider' | 'task'>, { person, services, free }: Me): Service | undefined =>
+export const serviceFor = ({ provider, task }: Pick<Question, 'provider' | 'task'>, { person, services, free }: Pick<Account, 'person' | 'services' | 'free'>): Service | undefined =>
   provider ?? providers.find((p) => services.includes(p)) ?? (person && free && TASKS[task].free ? 'free' : undefined)
 
 /** Sends one question. `onText` receives everything written so far. */

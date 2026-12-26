@@ -5,13 +5,13 @@ Four things use an AI: the mock interview, the review of your code, the feedback
 ## From a question to an answer
 
 ```
-page → ask.ts → services.ts → /api/ai/relay/<service> → Gemini, OpenRouter, Groq, Claude, OpenAI, Grok
-       who?     how?           adds the key
+page → ask.ts → services.ts ─┬→ OpenRouter, Gemini, Groq, Claude, OpenAI, Grok   with your key, straight from the browser
+       who?     how?         └→ /api/ai/relay/free → Cloudflare                  the free AI of this site
 ```
 
 Everything in the browser is in `src/features/ai/`:
 
-- `config.ts` lists the services with their models and prices, and how hard a model thinks for each task. The free ones come first. To change a model, change it here.
+- `config.ts` lists the services with their addresses, models and prices, and how hard a model thinks for each task. The order counts: the free ones come first, and OpenRouter is the very first, because it needs a login and no key to copy. To change a model, change it here.
 - `ask.ts` decides who answers. In an interview you choose. Everything else goes to the first service that you have connected, and short questions otherwise to the free AI of the site.
 - `services.ts` turns a question into the request of each service, with their own libraries. They are large, so they load when somebody asks. It also decides what counts: an answer that was cut off or declined never does. Conversations are kept in the format of Claude, which holds the most. The others get the text and the pictures.
 - `prompts.ts` has the instructions for reviews, feedback and the tutor. Those for interviews are in `features/interview/prompt.ts`.
@@ -27,16 +27,25 @@ What is special about some of them:
 
 ## Who has the keys
 
-**No page ever has a key.** The browser asks our own address, and the relay adds the key on the way. `server/relay.ts` knows six services and two kinds of requests: a question, and whether a key works. It passes on nothing about the browser, and no cookies. The answer comes back piece by piece, as the service writes it.
+**Only the browser of their owner.** People should not have to trust us with a key, so we never get one. It is saved in `localStorage` (`src/lib/keys.ts`), and every question goes from there straight to its service. Nobody needs an account for that. The page of an interview, the profile and `/privacy` promise it, and everybody can check it in the Network tab. So no key may ever go to our server, into a log or into the export.
 
-| | On the website | On your own computer |
-| --- | --- | --- |
-| The relay is | `server/ai.ts` | `build/ai.ts`, inside `pnpm dev` and `pnpm preview` |
-| The keys are | encrypted in the database, each one for its person and service. There is no way to read one again | in `.env.local`, which Git ignores. The names are in `config.ts` |
-| It works for | who is signed in | everybody at `localhost`, without signing in |
+A key in a browser is safe as long as no foreign code runs on the site:
 
-- **OpenRouter has a button instead of a key.** You sign in there and come back (`openrouter.ts`). The browser invents a secret and sends only its fingerprint, so nobody else can use the code that comes back. Our server exchanges this code for the key.
-- **Claude** also works with `ant auth login` on your own computer, without a key.
+- **No script comes from outside**, and a page may talk only to us and to the six services (`script-src` and `connect-src` in `public/_headers`). A test compares this list with `config.ts`.
+- **Practice code cannot read a key.** Its frame counts as another website ([architecture.md](architecture.md)).
+- **"Disconnect" removes a key**, on the page of an interview and on the profile. Signing out with "No, remove it from here" removes all of them, and so does taking over another account.
+
+What is special about some of them:
+
+- **OpenRouter has a button instead of a key.** You sign in there and come back (`openrouter.ts`). The browser invents a secret and sends only its fingerprint, so nobody else can use the code that comes back. Then it exchanges this code for the key itself.
+- **Google refuses a page that sends the headers in which the library of OpenAI describes itself.** So `services.ts` takes them out.
+- **Claude** answers a page only with a header that its library adds (`dangerouslyAllowBrowser`). A few companies forbid their keys in browsers, and then Claude says so.
+- **Grok** allows the key only with a `*`. Firefox still accepts that, but warns that it will not do so for ever. If Grok fails only there one day, this is why.
+
+All six were tried with made-up keys in Chrome, Firefox and the engine of Safari (December 2026).
+
+**On your own computer**, keys in `.env.local` work, too. Git ignores this file, and `config.ts` has the names. The dev server adds such a key on the way (`build/ai.ts`), so the browser never sees it. It asks only a fixed list of addresses, and only for pages at `localhost`. For Claude, `ant auth login` works without a key.
+
 - With the plan of ChatGPT or Claude, people cannot sign in here. Anthropic [forbids it](https://code.claude.com/docs/en/legal-and-compliance) to other apps, and OpenAI [allows it](https://developers.openai.com/siwc) only for selected partners and for apps on your own computer. For Gemini and Grok we found nothing like it (December 2026).
 
 ## The free answers of the site
@@ -119,4 +128,4 @@ A question is only sent when you click, when you answer in an interview, or when
 
 ## Testing without paying
 
-`features/ai/ai.test.ts` covers the services with answers that it makes up, `features/interview/interview.test.ts` everything about the call and its report, and `server/ai.test.ts` the relay, the keys and what is free. For a whole interview in a browser that a script controls, answer the requests to `/api/ai/` yourself, for example with `page.route` of Playwright. **At `localhost`, the real keys in `.env.local` work**, so do that before the first page opens. Real requests cost money or free quota. Make them on purpose.
+`features/ai/ai.test.ts` covers the services with answers that it makes up, `features/interview/interview.test.ts` everything about the call and its report, and `server/ai.test.ts` what is free. For a whole interview in a browser that a script controls, put a made-up key into `ai-keys` of `localStorage`, and answer the requests to the service yourself, for example with `page.route` of Playwright. **At `localhost`, the real keys in `.env.local` work** through `/api/ai/`, so answer these requests, too, before the first page opens. Real requests cost money or free quota. Make them on purpose.

@@ -2,9 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Tick } from '@/design/board'
 import { check, type Connection } from '@/features/ai/ask'
 import { nameOf, providers, type Provider } from '@/features/ai/config'
-import { Connect } from '@/features/ai/Connect'
+import { Connect, disconnect } from '@/features/ai/Connect'
 import { Problem, Thinking } from '@/features/ai/ui'
 import { canListen, useMic, useSpeaker, useVoices } from '@/features/ai/voice'
 import { loadApp } from '@/kinds/apps/load'
@@ -13,6 +14,7 @@ import { loadDesign } from '@/kinds/designs/load'
 import { loadProblem } from '@/kinds/problems/load'
 import { useAccount } from '@/lib/account'
 import { addInterview, countDrawn, getAttempts, getDraft, getDrawn, getInterviews, isFullPass, saveDraft, type Interview } from '@/lib/db'
+import { keyOf } from '@/lib/keys'
 import { cardOf, type Card } from '@/lib/registry'
 import type { Drawn } from './board'
 import { Face } from './Face'
@@ -85,7 +87,8 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
     who: names.find((name) => name === params.get('who')) ?? last?.who,
     voice: last?.who && last.voice,
     accent: last?.accent ?? homeAccent(),
-    provider: last?.provider === 'call' ? undefined : last?.provider,
+    // Your last interview may have been in another browser, with an AI that is not connected here.
+    provider: services.find((service) => service === last?.provider),
     watch: last?.watch ?? true,
     handsFree: last?.handsFree ?? true,
   }))
@@ -243,19 +246,25 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
             </Hint>
           </div>
         )}
+        {!free && services.length > 0 && (
+          <div className="space-y-2">
+            <Choice label="Your AI" options={providers} show={(p) => <>{nameOf(p)}{services.includes(p) && <><Tick className="ml-1.5 inline size-3.5" /><span className="sr-only"> is connected</span></>}</>} value={service} onChange={choose} />
+            {!problem?.setup && ABOUT[service] && <Hint>{ABOUT[service]}</Hint>}
+            {keyOf(service) && (
+              <Hint>
+                It is your own, so this interview stays free for you. The key is only in this browser, and nobody else uses it.{' '}
+                <button className="font-semibold text-accent underline underline-offset-3 hover:text-ink" onClick={() => void disconnect(service).then(connect)}>Disconnect {nameOf(service)}</button>
+              </Hint>
+            )}
+          </div>
+        )}
         <details className="group border-t-[1.5px] border-line pt-5">
           <summary className="flex w-fit items-baseline gap-3 marker:content-none hover:text-accent">
-            <span className="font-bold">More settings</span>
-            <span className="text-sm text-muted">{[!free && nameOf(service), setup.byVoice ? 'by voice' : 'by typing', setup.watch && 'looks on while you work'].filter(Boolean).join(', ')}</span>
+            <span className="shrink-0 font-bold">More settings</span>
+            <span className="text-sm text-muted">{[setup.byVoice ? 'by voice' : 'by typing', setup.watch && 'looks on while you work'].filter(Boolean).join(', ')}</span>
             <span aria-hidden className="text-faint transition-transform group-open:rotate-45">+</span>
           </summary>
           <div className="space-y-5 pt-5">
-            {!free && (
-              <div className="space-y-2">
-                <Choice label="AI" options={providers} show={nameOf} value={service} onChange={choose} />
-                {!problem?.setup && ABOUT[service] && <Hint>{ABOUT[service]}</Hint>}
-              </div>
-            )}
             {!free && (
               <div className="space-y-2">
                 <Choice label="Looks on" options={['While I work', 'Only when I answer']} value={setup.watch ? 'While I work' : 'Only when I answer'} onChange={(when) => change({ watch: when === 'While I work' })} />
@@ -308,7 +317,7 @@ const Select = ({ label, options, value, onChange }: { label: string; options: [
   </label>
 )
 
-type ChoiceProps<T> = { label: string; options: T[]; value: T; show?: (option: T) => string; onChange: (option: T) => void }
+type ChoiceProps<T> = { label: string; options: T[]; value: T; show?: (option: T) => ReactNode; onChange: (option: T) => void }
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div role="group" aria-label={label} className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:items-center">

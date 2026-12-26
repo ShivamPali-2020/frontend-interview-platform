@@ -4,6 +4,7 @@ import { account, refresh } from './account'
 import { api, ApiError, type Change, type Synced } from './api'
 import { now } from './changes'
 import { clearBrowser, countUnsent, getAttempts, getLessons, getRevisions, getSync, markForNewAccount, merge, outgoing, version, type SyncState } from './db'
+import { forgetKeys } from './keys'
 import { summaryOf } from './summary'
 
 // Everything is saved in this browser first, and the app never waits for the server. This file brings both to the same state.
@@ -83,12 +84,18 @@ export function keepInSync() {
   })
 }
 
+/** The next person here must not use the AI of the last one. */
+async function forgetAll() {
+  forgetKeys()
+  await clearBrowser()
+}
+
 /** Signs out. With `clear`, this browser forgets your progress, for example because it is not yours. Then you start with a fresh page. */
 export async function leave(clear: boolean) {
   await sync()
   if (clear && (await countUnsent())) throw new ApiError('Some of your progress is not on the server yet. Try again when you are online.', 0)
   await api('POST', '/auth/sign-out', {})
-  if (clear) await clearBrowser()
+  if (clear) await forgetAll()
   await refresh()
   location.assign('/')
 }
@@ -102,7 +109,7 @@ export async function deleteAccount() {
 
 /** Your decision about the progress of another account in this browser. */
 export async function settle(decision: 'keep' | 'replace') {
-  await (decision === 'keep' ? markForNewAccount() : clearBrowser())
+  await (decision === 'keep' ? markForNewAccount() : forgetAll())
   show({ busy: false })
   await sync()
 }

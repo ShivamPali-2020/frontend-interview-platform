@@ -31,10 +31,10 @@ async function browser(person?: Person, prepare?: () => Promise<void>) {
   const store = new Map<string, string>()
   let line: Promise<unknown> = Promise.resolve()
   const self = {
-    ...db, settle, useSync, now, cookie: person?.cookie ?? '', online: true, asked: [] as string[],
+    ...db, settle, useSync, now, store, cookie: person?.cookie ?? '', online: true, asked: [] as string[],
     /** Everything that a page does with the server, as this browser. */
     async sync() {
-      vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) })
+      vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) })
       vi.stubGlobal('navigator', { locks: { request: (_: string, work: () => Promise<unknown>) => (line = line.then(work)) } })
       vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
         if (path.startsWith('http')) return real(path, init)
@@ -49,6 +49,7 @@ async function browser(person?: Person, prepare?: () => Promise<void>) {
   return self
 }
 
+const KEYS = JSON.stringify({ openrouter: 'SECRET-KEY' })
 const attempt = (missionId: string, over = {}) => ({ missionId, code: `// ${missionId}`, stage: 2 as const, passed: 3, total: 3, ...over })
 const stored = (person: Person) => gym.rows(person.id)
 const interview = (over = {}): Omit<Interview, 'id'> => ({ topic: 'React', level: 'Senior', minutes: 30, byVoice: true, accent: 'en-IN', resume: 'MY-RESUME', job: 'THE-JOB', startedAt: 1_000_000, used: 60_000, system: 'You interview. MY-RESUME', messages: [{ role: 'user', content: 'MY-ANSWER' }], code: 'MY-CODE', cost: 0.1, ...over })
@@ -198,13 +199,15 @@ test('the progress of another account waits for your decision', async () => {
   await shared.addAttempt(attempt('debounce'))
   await shared.sync()
   shared.cookie = eve.cookie
+  shared.store.set('ai-keys', KEYS)
   await shared.addAttempt(attempt('retry'))
   await shared.sync()
   expect(await stored(eve)).toEqual([])
   expect(await shared.getAttempts()).toHaveLength(2)
 
+  // Then the next person must not use the AI of the last one, either.
   await shared.settle('replace')
-  expect(await shared.getAttempts()).toEqual([])
+  expect([await shared.getAttempts(), shared.store.has('ai-keys')]).toEqual([[], false])
   expect((await stored(ada)).filter((row) => row.kind === 'attempts')).toHaveLength(1)
 
   // The other way: it all belongs to somebody who made a new account.
@@ -213,10 +216,23 @@ test('the progress of another account waits for your decision', async () => {
   await own.addAttempt(attempt('debounce'))
   await own.sync()
   own.cookie = fresh.cookie
+  own.store.set('ai-keys', KEYS)
   await own.sync()
   await own.settle('keep')
+  expect(own.store.get('ai-keys')).toBe(KEYS)
   expect((await stored(fresh)).filter((row) => row.kind === 'attempts')).toHaveLength(1)
   expect(await own.countUnsent()).toBe(0)
+})
+
+test('the key of an AI leaves this browser neither to the server nor in an export', async () => {
+  const zara = await gym.person('zara')
+  const device = await browser(zara)
+  device.store.set('ai-keys', KEYS)
+  await device.addAttempt(attempt('debounce'))
+  await device.saveDraft('interview-resume', 'MY-RESUME')
+  await device.sync()
+  expect(device.asked).toContainEqual(expect.stringContaining('POST /api/sync'))
+  expect([...device.asked, await device.exportData(), JSON.stringify(await stored(zara))].join()).not.toContain('SECRET-KEY')
 })
 
 test('partners get a summary, and it follows what you do', async () => {

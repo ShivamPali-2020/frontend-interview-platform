@@ -4,9 +4,9 @@ import { Link, useLocation } from 'react-router'
 import { Frame, Tally, Tick } from '@/design/board'
 import { Account, DeleteAccount } from '@/features/account/Account'
 import type { Provider } from '@/features/ai/config'
-import { Services } from '@/features/ai/Connect'
+import { Services, Why } from '@/features/ai/Connect'
 import { Partners } from '@/features/partners/Partners'
-import { atHome, refresh, useAccount } from '@/lib/account'
+import { refresh, useAccount } from '@/lib/account'
 import { exportData, getInterviews, importData, startOfDay, streak } from '@/lib/db'
 import { kinds, tracks } from '@/lib/registry'
 import { isFor, stackOf, useRoles } from '@/lib/roles'
@@ -142,13 +142,13 @@ function Interviews() {
 function YourAi() {
   const { person, free } = useAccount()
   const [open, setOpen] = useState<Provider>()
-  if (!person && !atHome) return null
   return (
     <Frame name="Your AI" id="ai">
       <p className="mb-4 text-sm text-muted">
         It interviews you, reviews your code and answers questions about a chapter. {free !== undefined && person && `Without one of your own, you have ${free} short answers left today.`}
       </p>
       <Services open={open} onOpen={setOpen} />
+      <div className="mt-6"><Why /></div>
     </Frame>
   )
 }

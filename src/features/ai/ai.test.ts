@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createServer, type RequestListener, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { json } from 'node:stream/consumers'
@@ -10,7 +11,9 @@ import { opening, withTurn } from '@/features/interview/interview'
 import { readReport, reportSchema } from '@/features/interview/report'
 import { refresh } from '@/lib/account'
 import type { Me } from '@/lib/api'
+import { forgetKey, forgetKeys, keyOf, withKey } from '@/lib/keys'
 import { relay } from '../../../build/ai.ts'
+import { fromOpenRouter, toOpenRouter } from './openrouter'
 import { replayable } from './services'
 import { completeSentences, isHuman, patience, writeDown } from './voice'
 
@@ -31,21 +34,29 @@ afterEach(() => {
 type Reply = Parameters<RequestListener>[1]
 type Keys = Partial<Record<Provider, string>>
 
-/** The app, the relay of the dev server and a pretend service. The libraries are the real ones. `req.url` starts with the host that they wanted. */
-async function open(service: RequestListener, { origin, keys = { claude: 'test' }, me }: { origin?: string; keys?: Keys; me?: Partial<Me> } = {}) {
+/** What a browser keeps for a website. */
+const storage = (kept: Record<string, string> = {}) => ({ getItem: (name: string) => kept[name] ?? null, setItem: (name: string, text: string) => void (kept[name] = text), removeItem: (name: string) => void delete kept[name] })
+
+/**
+ * The app and a pretend service. The libraries are the real ones. `keys` are in this browser, and those in `home` in
+ * `.env.local`, with the relay of the dev server. `req.url` starts with the host that somebody wanted. Returns what our own
+ * address was asked, except for who you are.
+ */
+async function open(service: RequestListener, { origin, keys = { claude: 'test' }, home = {}, me }: { origin?: string; keys?: Keys; home?: Keys; me?: Partial<Me> } = {}) {
   vi.unstubAllGlobals()
   const outside = await listen(service)
-  const local = relay((provider) => keys[provider])
+  const local = relay((provider) => home[provider])
+  const ours: string[] = []
   const app = await listen((req, res) => {
+    ours.push(`${req.method} ${req.url}`)
     req.url = req.url!.replace('/api/ai', '')
-    // The server of the website answers when there is no key at home.
-    const next = () => void res.writeHead(412, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { message: 'There is no key yet.', gym: 412 } }))
-    void local(req as never, res, next)
+    void local(req as never, res, () => void res.writeHead(404).end())
   })
   const real = fetch
+  vi.stubGlobal('localStorage', storage({ 'ai-keys': JSON.stringify(keys) }))
   vi.stubGlobal('location', { hostname: 'localhost', origin: app })
   vi.stubGlobal('fetch', (address: string, init: RequestInit = {}) => {
-    if (address === '/api/me') return Promise.resolve(Response.json({ logins: [], services: [], partners: [], challenges: [], ...me }))
+    if (address === '/api/me') return Promise.resolve(Response.json({ logins: [], partners: [], challenges: [], ...me }))
     const url = new URL(address, app)
     if (url.origin !== app) return real(address.replace('https:/', outside), init)
     const headers = new Headers(init.headers)
@@ -53,6 +64,7 @@ async function open(service: RequestListener, { origin, keys = { claude: 'test' 
     return real(url, { ...init, headers })
   })
   await refresh()
+  return ours
 }
 
 const events = (res: Reply) => {
@@ -99,7 +111,8 @@ describe('Claude', () => {
     expect(answer.cost).toBeCloseTo(0.026)
     expect(sent!.url).toContain('/api.anthropic.com/v1/messages')
     expect(sent!.body).toMatchObject({ model: 'claude-opus-5-6', system: 'Be brief.', stream: true, output_config: { effort: 'medium' }, cache_control: { type: 'ephemeral' }, fallbacks: 'default' })
-    expect(sent!.headers['anthropic-beta']).toContain('server-side-fallback-2026-07-01')
+    // Anthropic answers a page only if it says that it knows what it does with a key.
+    expect(sent!.headers).toMatchObject({ authorization: 'Bearer test', 'anthropic-dangerous-direct-browser-access': 'true', 'anthropic-beta': expect.stringContaining('server-side-fallback-2026-07-01') })
   })
 
   test('problems are explained, and a wrong key leads to the setup', async () => {
@@ -108,6 +121,8 @@ describe('Claude', () => {
     await expect(ask({ ...question, provider: 'claude' })).rejects.toMatchObject({ message: 'Claude does not accept this key.', setup: 'claude', any: false })
     // Nobody chose Claude here, so the setup may offer the others, too.
     await expect(ask(question)).rejects.toMatchObject({ setup: 'claude', any: true })
+    await open(refuse(401, error('CORS requests are not allowed for this Organization.')))
+    await expect(ask(question)).rejects.toMatchObject({ message: 'CORS requests are not allowed for this Organization.', setup: 'claude' })
     await open(refuse(529, error('Overloaded')))
     await expect(ask(question)).rejects.toMatchObject({ message: 'Claude has too much to do at the moment.', setup: undefined })
     await open(refuse(400, error('Your credit balance is too low to access the Anthropic API.')))
@@ -175,8 +190,8 @@ describe.each([
     expect(answer.cost).toBeCloseTo(cost, 8)
     expect(sent!.url).toBe(url)
     expect(sent!.headers).toMatchObject({ authorization: 'Bearer test' })
-    // The relay passes on only what the service needs.
-    expect(Object.keys(sent!.headers).filter((name) => /cookie|origin|referer|^x-/.test(name))).toEqual([])
+    // The library would describe itself, too, and Google refuses a page that sends such headers.
+    expect(Object.keys(sent!.headers).filter((name) => /cookie|^x-/.test(name))).toEqual([])
     expect(sent!.body).toEqual({
       model,
       messages: [
@@ -294,9 +309,9 @@ describe('who answers', () => {
     for (const task of ['tutor', 'review', 'feedback'] as const) expect(await ask({ ...question, task })).toMatchObject({ text: 'Think of the cache.', cost: 0 })
     expect(asked).toEqual(Array(3).fill('/api/ai/relay/free/chat/completions'))
     // An interview is far too long for it.
-    for (const task of ['interview', 'look', 'report'] as const) await expect(ask({ ...question, task })).rejects.toMatchObject({ setup: 'gemini', any: true })
+    for (const task of ['interview', 'look', 'report'] as const) await expect(ask({ ...question, task })).rejects.toMatchObject({ setup: 'openrouter', any: true })
     await site({ person, free: 0 })
-    await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'Your free answers for today are used up.', setup: 'gemini', any: true })
+    await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'Your free answers for today are used up.', setup: 'openrouter', any: true })
     // Without a login, there are none, but the page can say how many there would be.
     await site({ free: 10 })
     await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'No AI is connected yet.' })
@@ -461,18 +476,113 @@ describe('the backups of Gemini', () => {
   })
 })
 
-describe('the relay', () => {
-  test('only the app itself may ask', async () => {
+describe('your key', () => {
+  const hello: RequestListener = (_, res) => {
+    events(res)({ choices: [{ index: 0, delta: { content: 'Hello.' }, finish_reason: 'stop' }] })
+    res.end('data: [DONE]\n\n')
+  }
+
+  test('goes from this browser straight to its own service, and never to this site', async () => {
+    const sent: { url?: string; headers: string }[] = []
+    const listen: RequestListener = (req, res) => (sent.push({ url: req.url, headers: JSON.stringify(req.headers) }), hello(req, res))
+    // The one in the browser counts, also on your own computer.
+    const ours = await open(listen, { keys: { groq: 'key-for-groq', grok: 'key-for-grok' }, home: { groq: 'key-at-home' } })
+    for (const provider of ['groq', 'grok'] as const) expect(await ask({ ...question, provider })).toMatchObject({ text: 'Hello.' })
+    expect(sent.map(({ url }) => url)).toEqual(['/api.groq.com/openai/v1/chat/completions', '/api.grok.com/v1/chat/completions'])
+    expect(sent.map(({ headers }) => headers.match(/key-\w+-\w+/g))).toEqual([['key-for-groq'], ['key-for-grok']])
+    // Which keys there are at home, and nothing else.
+    expect(ours).toEqual(['GET /api/ai/local'])
+  })
+
+  test('can be removed, and then nobody is asked', async () => {
+    const service = vi.fn(hello)
+    await open(service, { keys: { groq: 'one', grok: 'two' } })
+    forgetKey('groq')
+    expect([withKey(), keyOf('groq'), keyOf('grok')]).toEqual([['grok'], undefined, 'two'])
+    await expect(ask({ ...question, provider: 'groq' })).rejects.toMatchObject({ message: 'Groq is not connected in this browser.', setup: 'groq' })
+    forgetKeys()
+    await refresh()
+    await expect(ask(question)).rejects.toThrow('No AI is connected yet.')
+    expect([withKey(), localStorage.getItem('ai-keys')]).toEqual([[], null])
+    expect(service).not.toHaveBeenCalled()
+  })
+
+  test('comes from OpenRouter after a login there, and only to who has begun it', async () => {
+    const exchange = vi.fn<(body: Record<string, string>) => object>(() => ({ key: 'from-openrouter', user_id: 'somebody' }))
+    const ours = await open(async (req, res) => {
+      expect(`${req.method} ${req.url}`).toBe('POST /openrouter.ai/api/v1/auth/keys')
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(exchange((await json(req)) as Record<string, string>)))
+    }, { keys: { groq: 'one' } })
+    vi.stubGlobal('sessionStorage', storage())
+    const leave = async () => {
+      Object.assign(location, { pathname: '/interview', search: '?round=React' })
+      await toOpenRouter()
+      return new URL(location.href).searchParams
+    }
+    const away = await leave()
+    expect(away.get('callback_url')).toBe(`${location.origin}/connect`)
+    expect(await fromOpenRouter(new URLSearchParams({ code: 'once', state: away.get('state')! }))).toBe('/interview?round=React')
+    // Only this browser knows the secret behind the fingerprint, so a stolen code is useless.
+    const { code, code_verifier } = exchange.mock.calls[0]![0]
+    expect([code, createHash('sha256').update(code_verifier!).digest('base64url')]).toEqual(['once', away.get('code_challenge')])
+    expect([withKey(), keyOf('openrouter')]).toEqual([['groq', 'openrouter'], 'from-openrouter'])
+    expect(ours).not.toContainEqual(expect.stringContaining('POST'))
+
+    // The same answer again, one that nobody asked for, and somebody who said no.
+    forgetKey('openrouter')
+    await expect(fromOpenRouter(new URLSearchParams({ code: 'once', state: away.get('state')! }))).rejects.toThrow('did not confirm')
+    await leave()
+    await expect(fromOpenRouter(new URLSearchParams({ code: 'foreign', state: 'invented' }))).rejects.toThrow('did not confirm')
+    expect(exchange).toHaveBeenCalledTimes(1)
+    exchange.mockReturnValue({ error: { message: 'Invalid code' } })
+    const again = await leave()
+    await expect(fromOpenRouter(new URLSearchParams({ code: 'old', state: again.get('state')! }))).rejects.toThrow('Please try once more.')
+    expect(withKey()).toEqual(['groq'])
+  })
+})
+
+describe('the keys in .env.local', () => {
+  const home = { claude: 'key-at-home', openai: 'key-at-home' }
+
+  test('work without connecting anything, and the browser never sees one', async () => {
+    let headers: Record<string, unknown> = {}
+    const ours = await open((req, res) => {
+      headers = req.headers
+      events(res)({ choices: [{ index: 0, delta: { content: 'Hello.' }, finish_reason: 'stop' }] })
+      res.end('data: [DONE]\n\n')
+    }, { keys: {}, home })
+    expect((await ask({ ...question, provider: 'openai' })).text).toBe('Hello.')
+    expect(ours).toEqual(['GET /api/ai/local', 'POST /api/ai/relay/openai/chat/completions'])
+    expect(await (await fetch('/api/ai/local')).json()).toEqual(['claude', 'openai'])
+    expect(headers).toMatchObject({ authorization: 'Bearer key-at-home' })
+    // The relay passes on only what the service needs.
+    expect(Object.keys(headers).filter((name) => /cookie|origin|referer|^x-/.test(name))).toEqual([])
+  })
+
+  test('only the app itself may use them', async () => {
     const service = vi.fn<RequestListener>((_, res) => void res.end('{}'))
     for (const origin of ['https://evil.example', 'http://preview1.localhost:5173', 'http://localhost:1', 'null']) {
-      await open(service, { origin })
-      await expect(ask({ ...question, provider: 'claude' })).rejects.toThrow('Only this site may ask.')
+      await open(service, { origin, keys: {}, home })
+      const answer = await fetch('/api/ai/relay/claude/v1/messages', { method: 'POST', body: '{}' })
+      expect([answer.status, await answer.json()]).toEqual([403, { error: { message: 'Only this site may ask.', gym: 403 } }])
       // It does not even tell which keys there are.
       await expect(ask(question)).rejects.toThrow('No AI is connected yet.')
     }
     expect(service).not.toHaveBeenCalled()
   })
 
+  test('go only to a short list of addresses', async () => {
+    const service = vi.fn<RequestListener>((_, res) => void res.end('{}'))
+    await open(service, { keys: {}, home })
+    const get = async (path: string) => (await fetch(`/api/ai/relay/${path}`)).status
+    for (const path of ['openai/files', 'openai/models/x/../../files', 'claude/v1/files', 'openai//evil.example/chat/completions', 'nothing/models/x', 'constructor/models/x']) expect(await get(path), path).toBe(404)
+    expect(await get('grok/models/x')).toBe(412)
+    expect(service).not.toHaveBeenCalled()
+    expect(await get('openai/models/x')).toBe(200)
+  })
+})
+
+describe('what a service says', () => {
   test('every service tells whether its key works', async () => {
     const results: Partial<Record<Provider, Connection>> = {}
     const lookUp = () => check((provider, connection) => (results[provider] = connection))

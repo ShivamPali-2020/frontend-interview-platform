@@ -3,7 +3,7 @@ import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { Tick } from '@/design/board'
 import { SignIn } from '@/features/account/SignIn'
 import { atHome, refresh, useAccount } from '@/lib/account'
-import { api } from '@/lib/api'
+import { forgetKey, keyOf, saveKey } from '@/lib/keys'
 import { connection } from './ask'
 import { nameOf, PROVIDERS, providers, type Provider } from './config'
 import { toOpenRouter } from './openrouter'
@@ -52,11 +52,10 @@ const KEYS: Record<Provider, { site: string; href: string; cost: string; note: R
   },
 }
 
-/** How to connect one service: with a login at OpenRouter, with a key, or with a file on your own computer. */
+/** How to connect one service: with a login at OpenRouter, or with a key. */
 function Steps({ provider, onConnected }: { provider: Provider; onConnected?: (provider: Provider) => void }) {
-  const { person } = useAccount()
   const { site, href, note } = KEYS[provider]
-  if (person && provider === 'openrouter') {
+  if (provider === 'openrouter') {
     return (
       <div className="space-y-3">
         <p>{note}</p>
@@ -68,20 +67,13 @@ function Steps({ provider, onConnected }: { provider: Provider; onConnected?: (p
   return (
     <motion.ol initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="list-decimal space-y-2 pl-5 marker:font-bold marker:text-accent">
       <li>Open <External href={href}>{site}</External> and create a key. {note}</li>
-      {person ? <li>Paste it here: <KeyField provider={provider} onConnected={onConnected} /></li> : (
-        <>
-          <li>
-            In the project folder, add this line to the file <code className="font-mono">.env.local</code>, or create it:
-            <code className="mt-1.5 block rounded-lg border-[1.5px] border-line bg-panel px-3 py-2 font-mono">{PROVIDERS[provider].key}=your key</code>
-          </li>
-          <li>Save the file.</li>
-        </>
-      )}
+      <li>Paste it here: <KeyField provider={provider} onConnected={onConnected} /></li>
+      {atHome && <li className="list-none text-muted">On your own computer, <code className="font-mono">{PROVIDERS[provider].key}=your key</code> in the file <code className="font-mono">.env.local</code> works, too.</li>}
     </motion.ol>
   )
 }
 
-/** The key goes to our server, which locks it away. It stays only if it works. */
+/** The key stays in this browser, and only if it works. */
 function KeyField({ provider, onConnected }: Parameters<typeof Steps>[0]) {
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
@@ -89,19 +81,18 @@ function KeyField({ provider, onConnected }: Parameters<typeof Steps>[0]) {
 
   async function save(event: SubmitEvent) {
     event.preventDefault()
+    if (!/^[\x21-\x7e]{10,300}$/.test(key.trim())) return setProblem('This does not look like a key. Copy all of it, without spaces.')
     setBusy(true)
     setProblem('')
-    try {
-      await api('PUT', `/ai/keys/${provider}`, { key: key.trim() })
-      const result = await connection(provider)
-      if (result === 'ready') onConnected?.(provider)
-      else setProblem(result.message)
-      if (result !== 'ready' && result.setup) await api('DELETE', `/ai/keys/${provider}`)
-      await refresh()
-    } catch (error) {
-      setProblem((error as Error).message)
+    saveKey(provider, key.trim())
+    const result = await connection(provider)
+    if (result !== 'ready') {
+      setProblem(result.message)
+      if (result.setup) forgetKey(provider)
     }
+    await refresh()
     setBusy(false)
+    if (result === 'ready') onConnected?.(provider)
   }
 
   return (
@@ -117,22 +108,28 @@ function KeyField({ provider, onConnected }: Parameters<typeof Steps>[0]) {
 
 type ServicesProps = { open?: Provider; broken?: Provider[]; onOpen: (provider: Provider) => void; onConnected?: (provider: Provider) => void }
 
+/** Removes the key from this browser. Nobody else has it. */
+export async function disconnect(provider: Provider) {
+  forgetKey(provider)
+  await refresh()
+}
+
 /** All services. One of them is open and shows how to connect it. `broken` ones have a key that does not work. */
 export function Services({ open, broken = [], onOpen, onConnected }: ServicesProps) {
-  const { services, local } = useAccount()
+  const { services } = useAccount()
   return (
     <ul className="divide-y-[1.5px] divide-line border-y-[1.5px] border-line text-sm leading-relaxed">
       {providers.map((p) => services.includes(p) && !broken.includes(p) ? (
         <li key={p} className="flex items-center gap-2 py-3">
           <span className="mr-auto text-base font-bold">{nameOf(p)}</span>
           <Tick className="size-4 text-pass" />
-          {local.includes(p) ? <>Connected by <code className="font-mono">.env.local</code></> : <>Connected <button className="ml-2 underline hover:text-accent" onClick={() => void api('DELETE', `/ai/keys/${p}`).then(refresh)}>Disconnect</button></>}
+          {keyOf(p) ? <>Connected <button className="ml-2 underline hover:text-accent" onClick={() => void disconnect(p)}>Disconnect</button></> : <>Connected by <code className="font-mono">.env.local</code></>}
         </li>
       ) : (
         <li key={p}>
           <button aria-expanded={p === open} aria-disabled={p === open} onClick={() => onOpen(p)} className="flex w-full items-baseline gap-3 py-3 text-left aria-expanded:cursor-default not-aria-expanded:hover:text-accent">
-            <span className="mr-auto text-base font-bold">{nameOf(p)}</span>
-            <span className="text-muted">{KEYS[p].cost}</span>
+            <span className="mr-auto flex flex-wrap items-baseline gap-x-2 text-base font-bold">{nameOf(p)}{p === providers[0] && <span className="rounded-full bg-ink px-2 text-xs leading-5 text-canvas">Recommended</span>}</span>
+            <span className="shrink-0 text-muted">{KEYS[p].cost}</span>
             <span aria-hidden className="w-2 text-faint">{p !== open && '+'}</span>
           </button>
           {p === open && <div className="pt-1 pb-4"><Steps provider={p} onConnected={onConnected} /></div>}
@@ -142,32 +139,52 @@ export function Services({ open, broken = [], onOpen, onConnected }: ServicesPro
   )
 }
 
+/** The owner says why this site asks for an AI of your own, and what happens to the key. Every word is true today, so change it together with the code and `/privacy`. */
+export const Why = () => (
+  <div data-note="yellow" className="note max-w-prose space-y-2 text-sm leading-relaxed">
+    <p>Hi, I am Shivam. I built this for my own interview preparation, so you and I are in the same boat. It is free for you, and I want it to stay free.</p>
+    <p>But every answer of an AI costs money, and I cannot pay for all of us. That is the only reason why I ask for your own.</p>
+    <p><b>Your key stays in this browser.</b> I never see it, I do not store it, and I do not use it. It is for you only. Your questions go straight to the AI, not through my server. You do not have to believe me: the Network tab shows it.</p>
+    <p>I am rooting for you.</p>
+    <p className="hand text-2xl leading-none text-accent">Shivam</p>
+  </div>
+)
+
 type ConnectProps = { problem: string; provider: Provider; broken: Provider[]; onChoose?: (provider: Provider) => void; onRetry: () => void }
 
-/** What to do before the AI can answer: sign in, and then connect an AI. With `onChoose`, any of the services will do. */
+/** What to do before an AI can answer: connect one of your own, or sign in for the free one of this site. With `onChoose`, any of the services will do. */
 export function Connect({ problem, provider, broken, onChoose, onRetry }: ConnectProps) {
   const { logins, person, free, call } = useAccount()
   const [connected, setConnected] = useState<Provider>()
+  const [signing, setSigning] = useState(false)
+  // Who can have something for free sees all services first, and none of them open.
+  const gift = !!onChoose && !person && !!logins.length && !!free
+  const [open, setOpen] = useState(!gift)
   const note = (title: string, content: ReactNode) => (
     <section data-note="green" className="note max-w-prose text-sm leading-relaxed">
       <h2 className="title mb-1 text-xl">{title}</h2>
       {content}
     </section>
   )
-  if (!person && !atHome) {
-    if (!logins.length) return note('Not on this site yet', <p>The AI needs a login, and this site does not have one yet. All problems and chapters work without it.</p>)
-    const gifts = !free ? 'In the next step, you connect an AI of your own.'
-      : call === 'free' ? `Then a first, short interview is free. So are hints, reviews and feedback, ${free} times a day. For more interviews, you connect an AI of your own.`
-      : `Then hints, reviews and feedback are free, ${free} times a day. For an interview, you connect an AI of your own.`
-    return note('Sign in first', <><p className="mb-4 text-muted">{gifts}</p><SignIn /></>)
-  }
   if (connected) return note(`${nameOf(connected)} is connected`, <button className="btn-primary mt-3 self-start" onClick={onRetry}>Go on</button>)
-  return note(onChoose ? 'Connect your AI' : `Connect ${nameOf(provider)}`, (
+  if (signing) return note('Sign in', <><div className="mt-2"><SignIn /></div><button className="mt-4 self-start font-semibold underline" onClick={() => setSigning(false)}>Connect your own AI instead</button></>)
+  return note(gift ? 'Two ways to start' : onChoose ? 'Connect your AI' : `Connect ${nameOf(provider)}`, (
     <>
-      <p role="alert" className="mb-4 text-muted">{problem} {onChoose ? 'One of these is enough.' : `You chose ${nameOf(provider)} here.`}</p>
-      {onChoose ? <Services open={provider} broken={broken} onOpen={onChoose} onConnected={setConnected} /> : <Steps provider={provider} onConnected={setConnected} />}
-      <p className="mt-4 text-muted">{person ? 'The server locks your key away and never shows it again, not even to you.' : 'The key stays on this computer. The browser never gets it, and Git ignores the file.'}</p>
-      {!person && <button className="btn-primary mt-4 self-start" onClick={onRetry}>Check again</button>}
+      {gift ? (
+        <>
+          <p className="mt-2"><b>On the house.</b> Sign in, and this site pays for {free} short answers a day{call === 'free' && ', and for one short interview'}.</p>
+          <button className="btn-primary mt-3 self-start" onClick={() => setSigning(true)}>Sign in</button>
+          <p className="mt-6"><b>With your own AI.</b> As much as you like, and without an account here.</p>
+        </>
+      ) : <p role="alert" className="text-muted">{problem}{!onChoose && ` You chose ${nameOf(provider)} here.`}</p>}
+      <div className="my-4"><Why /></div>
+      {onChoose ? (
+        <>
+          <p className="mb-3"><b>All the ways.</b> One of them is enough.</p>
+          <Services open={open ? provider : undefined} broken={broken} onOpen={(p) => { setOpen(true); onChoose(p) }} onConnected={setConnected} />
+        </>
+      ) : <Steps provider={provider} onConnected={setConnected} />}
+      {atHome && <button className="btn mt-4 self-start" onClick={onRetry}>Check again</button>}
     </>
   ))
 }

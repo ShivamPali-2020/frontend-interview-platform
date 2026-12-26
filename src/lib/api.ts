@@ -1,5 +1,3 @@
-import type { Provider } from '@/features/ai/config'
-
 // What the browser and the server say to each other. The server uses the same types.
 
 export type Login = 'google' | 'github' | 'email' | 'test'
@@ -10,14 +8,13 @@ export const NAMELESS = 'Somebody new'
 /** The address of your account, and what opens it, too. Whoever has `renamed` themselves cannot do it again. */
 export type Ways = { email: string; ways: Login[]; password: boolean; renamed: boolean }
 /**
- * The ways to sign in on this site, who you are, which AI you have connected, and who practises with you. `free` is how many
- * free answers are left today, or would be after signing in. `call` says the same about the one interview that everybody gets
- * for free: it is there, you had it, or all of today are taken (`full`). Both are missing if this site has no AI of its own.
+ * The ways to sign in on this site, who you are, and who practises with you. `free` is how many free answers are left today,
+ * or would be after signing in. `call` says the same about the one interview that everybody gets for free: it is there, you
+ * had it, or all of today are taken (`full`). Both are missing if this site has no AI of its own.
  */
 export type Me = {
   logins: Login[]
   person?: Person
-  services: Provider[]
   free?: number
   call?: 'free' | 'used' | 'full'
   partners: Partner[]

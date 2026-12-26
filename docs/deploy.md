@@ -94,7 +94,7 @@ The site has a front desk at `/admin`, with the numbers, the messages of visitor
 
 If you came with GitHub first, it is the address that is marked as *Primary* in your [email settings](https://github.com/settings/emails), and it has to be confirmed there.
 
-Every login also needs `AUTH_SECRET`. Do not change `AUTH_SECRET` later without a reason: it signs all logins and locks the AI keys of everybody, so all people would have to sign in and connect their AI again, and choose a new password.
+Every login also needs `AUTH_SECRET`. Do not change `AUTH_SECRET` later without a reason: it signs all logins and passwords, so all people would have to sign in again and choose a new password.
 
 ## Every other time
 
@@ -133,7 +133,7 @@ People who have the site open keep the old version. When they need a part of it 
 
 **`public/_headers`** says what a browser may do with the site:
 
-- Pages run scripts of this site only. The one script inside `index.html` is allowed by its fingerprint. If you change it, `build/headers.test.ts` tells you the new one.
+- Pages run scripts of this site only, and talk only to this site and to the AI services. That matters, because people keep the key of their AI in their browser. If a service is added, `build/headers.test.ts` asks for its address. The one script inside `index.html` is allowed by its fingerprint. If you change it, `build/headers.test.ts` tells you the new one.
 - The page of the locked frame has no rights, even if somebody opens it alone.
 - Pictures, fonts and frames may come only from the places that are listed. **A new outside address, for example for a voice or a picture, has to be added here.** `pnpm dev` does not use this file, so try such a change with `pnpm preview`.
 - Cloudflare may not change a page (`no-transform`). For a free domain it otherwise adds a script to every page [without being asked](https://developers.cloudflare.com/speed/observatory/rum-beacon/#rum-excluding-eeagbch), which counts visitors for its *Web Analytics*. From the locked frame it would report which exercise is open, and `/privacy` promises that nobody does that.
