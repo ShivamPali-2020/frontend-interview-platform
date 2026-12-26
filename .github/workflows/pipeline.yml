@@ -64,9 +64,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # The first request also brings the database up to date, so a mistake there shows here first, and not to a visitor.
+      # The first request to the server also brings the database up to date, so a mistake there makes this step red, too.
       - name: Does the site answer?
         run: |
+          sleep 30 # Until then, the old version may still answer.
           for path in / /api/me; do
             curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 10 --retry-all-errors "$SITE$path"
           done

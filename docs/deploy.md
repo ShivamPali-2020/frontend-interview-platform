@@ -15,7 +15,7 @@ For your own copy of this site, put your domain there, and into `.github/workflo
 1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com) with the account that has the domain. Open the domain. It must say *Active*.
 2. **Only https.** In the domain, open *SSL/TLS → Edge Certificates*, and turn on [*Always Use HTTPS*](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/). Without it, `http://engineeringgym.com` would be a second address, with other progress and without a login.
 3. **Let `www` lead to the site.** Add a DNS record: type `AAAA`, name `www`, content `100::`, with the orange cloud. There is nothing at this address, and that is right: Cloudflare answers before anybody gets there. Then create a [redirect rule](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/) from `https://www.*` to `https://${1}`, with status 301, which keeps the query string.
-4. **Make a key for the pipeline.** Open the [account API tokens](https://dash.cloudflare.com/?to=/:account/settings/api-tokens), and *Create token*. Take the template *Edit Cloudflare Workers*, add *D1* with *Edit*, and choose only this account and this domain. Cloudflare shows the token once.
+4. **Make a key for the pipeline.** Open the [account API tokens](https://dash.cloudflare.com/?to=/:account/settings/api-tokens), and *Create token*. Under *Permission policies*, choose the template *Edit Cloudflare Workers*. In its policy for the account, add *D1* with *Edit*. In its policy for domains, choose only this one instead of all. Cloudflare shows the token once.
 5. **Give it to GitHub.** It belongs to the environment `production`, and only runs of `main` get it from there. Both commands ask for a value and hide it. The [account ID](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/) is on the page *Workers & Pages*.
 
    ```sh
@@ -89,8 +89,7 @@ A login appears on the site as soon as its two values and `AUTH_SECRET` are ther
 **What gets into `main` goes online.** So nobody pushes there. Every change gets a branch and a pull request:
 
 ```sh
-git switch main && git pull
-git switch -c my-change
+git fetch && git switch -c my-change --no-track origin/main
 pnpm dev                       # change something and try it
 pnpm preview                   # the finished site on your own computer, with the real headers
 git push -u origin my-change
