@@ -49,6 +49,7 @@ export function writeDown(before: string) {
 
 const PROBLEMS: Record<string, string> = {
   'not-allowed': 'The microphone is blocked. Allow it next to the address bar, or type your answer.',
+  'service-not-allowed': 'This browser may not listen to you. For Safari, turn on Siri or Dictation in the settings of your device. You can also type your answer.',
   'audio-capture': 'No microphone was found. You can type your answer.',
   network: 'Speech recognition needs the internet. You can type your answer.',
 }

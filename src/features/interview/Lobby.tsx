@@ -182,7 +182,7 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
           {!free && !connections[service] && <div className="mt-4"><Thinking label="Looking for your AI" /></div>}
           {problem && !problem.setup && <div className="mt-4"><Problem error={problem} onRetry={connect} /></div>}
           {free && <p className="mt-3 text-sm text-muted">This one is free, for {FREE} minutes. For longer ones, <button className="font-semibold text-accent underline underline-offset-3 hover:text-ink" onClick={() => setOwn(true)}>connect an AI of your own</button>.</p>}
-          {ready && <p className="mt-3 text-sm text-faint">{setup.byVoice && 'Chrome sends your voice to Google to turn it into text, and only the text is kept. '}The picture of your camera never leaves this page.</p>}
+          {ready && <p className="mt-3 text-sm text-faint">{setup.byVoice && 'Your browser turns your voice into text, and only the text is kept. Chrome sends the sound to Google for that. '}The picture of your camera never leaves this page.</p>}
         </div>
         {problem?.setup && (
           <div className="mt-6">
@@ -264,7 +264,7 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
               </div>
             )}
             <Choice label="Answer" options={canListen ? ['By voice', 'By typing'] : ['By typing']} value={setup.byVoice ? 'By voice' : 'By typing'} onChange={(by) => change({ byVoice: by === 'By voice' })} />
-            {!canListen && <Hint>This browser cannot listen to you. In Chrome and Edge you can also answer by voice.</Hint>}
+            {!canListen && <Hint>This browser cannot listen to you. In Chrome, Edge and Safari you can also answer by voice.</Hint>}
             {setup.byVoice && (
               <div className="flex flex-wrap gap-4 text-sm sm:ml-[5.75rem]">
                 <Select label="You speak" options={Object.entries(ACCENTS)} value={setup.accent} onChange={(accent) => change({ accent })} />
