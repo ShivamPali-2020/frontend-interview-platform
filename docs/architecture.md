@@ -19,7 +19,7 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 | A topic `/<track>` | Practice, Output-based magic, Advanced practice, Rapid fire, Path, Watch, Learn, Solved examples |
 | Interview `/interview` | Mock interview, Quick questions, Interview day, With a friend. The last two only say what is coming. `?round=`, `?design=` and `?defend=` open the room in front of a call, and `/interview/example` plays one ([ai.md](ai.md#the-interview)) |
 | Library `/library` | All playlists, the official docs, your own links, and the people we thank |
-| Support `/support` | Ways to help the site, with money or without, and a form to write to us. The answers appear there, too |
+| Support `/support` | Ways to help the site, with money or without. What people gave stands on the wall with their name. Below is a form to write to us, and the answers appear there, too |
 | Front desk `/admin` | Only for the team: numbers, messages, people, switches ([backend.md](backend.md#the-front-desk)). For everybody else, this page does not exist |
 
 **Practice comes first, everywhere.** It is what this site has and others do not. Who would rather learn first finds the way to the path next to it.
@@ -181,7 +181,7 @@ Some of it looks strange until you know the reason:
 - Broken pages, and the pictures of CSS questions, are measured in the Chrome of your computer (`build/chrome.ts`), because the pretend browser of the other tests knows no layout. Without Chrome these tests are skipped on your computer. The pipeline never skips them.
 - Slugs, orders, paths, links to the docs and links between exercises fit together.
 - The row of topics is right for every combination of plates.
-- Rules with numbers have their own tests: progress, revision, today's plan, the support reminder, the loop guard, contrast, everything around the interview.
+- Rules with numbers have their own tests: progress, revision, today's plan, the note after a set, the loop guard, contrast, everything around the interview.
 - Two browsers and the real server exchange changes, and two people must not see what is private.
 
 Exercises mostly wait for timers. So `build/parts.ts` splits them into parts that run at the same time. If you add many exercises of one kind, give it more parts in `vite.config.ts`.

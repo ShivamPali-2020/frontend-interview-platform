@@ -21,7 +21,8 @@ export default function Privacy() {
           <p>The people who run this site see your name, picture and email address, when you were here last, and how much you solved. As on any site, they could also look into the rest of the database.</p>
         </Part>
         <Part title="Messages">
-          <p>What you write on the page <Link to="/support#write" className="font-semibold underline hover:text-accent">Support</Link> is saved in the database, with the name that you type and the page that it is about. If you are signed in, it belongs to your account. Whoever helps with this site can read it. A thank-you hangs on the wall for everybody only if you allowed that.</p>
+          <p>What you write on the page <Link to="/support#write" className="font-semibold underline hover:text-accent">Support</Link> is saved in the database, with the name that you type and the page that it is about. If you are signed in, it belongs to your account. Whoever helps with this site can read it. A thank-you is shown to everybody only if you allowed that.</p>
+          <p>The site does not see payments. If you put what you gave <Link to="/support#wall" className="font-semibold underline hover:text-accent">on the wall</Link>, everybody can see your name, what it was and your words there, as soon as the team has found the payment.</p>
           <p>Your browser remembers which messages are yours, so that you find the answers. If one of them should be deleted, write to us again.</p>
         </Part>
         <Part title="Partners">

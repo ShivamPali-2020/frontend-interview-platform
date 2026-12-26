@@ -55,7 +55,8 @@ export type Interview = Setup & {
 export type Sticky = { id: string; text: string; x: number; y: number; colour: Colour }
 /** What the app remembers about you, apart from progress. */
 export type Settings = {
-  support: { solved: number; distance: number; at: number; ended?: boolean }
+  /** How many problems you had solved when a set was last celebrated, and until when nobody asks for support. */
+  support: { solved: number; quiet?: number }
   roles: Role[]
   /** The day on which you said "Later" to an interviewer who called. */
   later: number

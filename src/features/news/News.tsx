@@ -3,14 +3,15 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAccount } from '@/lib/account'
 import { getSetting, saveSetting } from '@/lib/db'
-import { useLetters } from './letters'
+import { isFresh, useLetters } from './letters'
 
-/** A note at the entrance: an answer for you, or news from the team. You take it down for yourself. */
+/** A note at the entrance: something for you, or news from the team. You take it down for yourself. */
 export function News() {
   const { news } = useAccount()
   const taken = useLiveQuery(async () => (await getSetting('news')) ?? 0)
-  const answered = useLetters().some(({ answer, read }) => answer && !read)
-  if (answered) return <Paper label="For you" text="The team has answered your message." to="/support#letters" go="Read it" />
+  const fresh = useLetters().find(isFresh)
+  if (fresh?.answer) return <Paper label="For you" text="The team has answered your message." to="/support#letters" go="Read it" />
+  if (fresh) return <Paper label="Thank you!" text="Your treat stands on the wall now, and everybody can see it." to="/support#wall" go="Have a look" />
   if (!news || taken === undefined || taken === news.id) return null
   return <Paper label="New" text={news.text} to={news.to} go="Have a look" onClose={() => void saveSetting('news', news.id)} />
 }
