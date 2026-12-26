@@ -9,7 +9,7 @@ const check = async (text) => {
   await user.clear(field)
   await user.type(field, text)
   await user.click(screen.getByRole('button', { name: 'Check' }))
-  await sleep(20)
+  await sleep(40)
 }
 /** What the page has said, such as `ABC-1000 100`. */
 const answers = () => screen.getAllByRole('listitem').map((item) => {

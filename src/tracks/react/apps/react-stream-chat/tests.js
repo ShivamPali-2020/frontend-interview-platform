@@ -7,8 +7,8 @@ function start(answer) {
   mount({ 'api.ts': { ask: async (messages, signal) => {
     let push, close
     const stream = new ReadableStream({ start(c) {
-      push = async (piece) => { try { c.enqueue(typeof piece === 'string' ? bytes(piece) : piece) } catch {} await sleep(10) }
-      close = async () => { try { c.close() } catch {} await sleep(10) }
+      push = async (piece) => { try { c.enqueue(typeof piece === 'string' ? bytes(piece) : piece) } catch {} await sleep(40) }
+      close = async () => { try { c.close() } catch {} await sleep(40) }
       signal.addEventListener('abort', () => { try { c.error(signal.reason) } catch {} })
     } })
     calls.push({ messages: messages.map((m) => ({ from: m.from, text: m.text })), signal, push, close })
@@ -19,7 +19,7 @@ function start(answer) {
 }
 const field = () => screen.getByLabelText('Your message')
 const button = (name) => screen.getByRole('button', { name })
-const send = async (text) => { await user.type(field(), text); await user.click(button('Send')); await sleep(10) }
+const send = async (text) => { await user.type(field(), text); await user.click(button('Send')); await sleep(40) }
 const said = () => within(screen.getByRole('log')).queryAllByRole('article').map((a) => [a.getAttribute('aria-label'), (a.querySelector('p') ?? a).textContent.trim()])
 const from = (from, text) => ({ from, text })
 
@@ -79,7 +79,7 @@ test('an answer that breaks off can be repeated', async () => {
   await calls[0].close()
   expect((await screen.findByRole('alert')).textContent, 'alert').toBe('The answer broke off')
   await user.click(button('Try again'))
-  await sleep(10)
+  await sleep(40)
   expect(calls[1].messages, 'second request').toEqual([from('you', 'Hello')])
   await calls[1].push(event('Everything') + DONE)
   await waitFor(() => expect(said(), 'conversation').toEqual([['You', 'Hello'], ['Assistant', 'Everything']]))
@@ -130,7 +130,7 @@ test('changing a message stops the answer', async () => {
   await user.clear(field())
   await user.type(field(), 'New')
   await user.click(button('Send again'))
-  await sleep(10)
+  await sleep(40)
   expect(calls[0].signal.aborted, 'old signal aborted').toBe(true)
   await calls[0].push(event(' goes on'))
   await calls[1].push(event('New answer'))

@@ -20,7 +20,7 @@ async function drag(letter, target) {
     if (!send('dragover', target)) send('drop', target)
   }
   send('dragend', from)
-  await sleep(0)
+  await sleep(40)
 }
 
 test('a card moves to another column', async () => {
@@ -51,10 +51,12 @@ test('the board does not wait for the server', async () => {
 })
 
 test('only the failed card goes back', async () => {
-  start(async (id) => { await sleep(id === 'a' ? 80 : 5); if (id === 'a') throw new Error('no') })
+  let refuse
+  start(async (id) => { if (id === 'a') await new Promise((_, no) => { refuse = () => no(new Error('no')) }) })
   await drag('A', column('Done'))
   await drag('B', column('Doing'))
   expect(board(), 'before the answer').toBe('C DEB A')
+  refuse?.()
   expect((await screen.findByRole('alert')).textContent, 'alert').toBe('Could not move Card A')
   expect(board(), 'after the failure').toBe('AC DEB ')
   await waitFor(() => expect(card('A').getAttribute('draggable'), 'draggable afterwards').toBe('true'))

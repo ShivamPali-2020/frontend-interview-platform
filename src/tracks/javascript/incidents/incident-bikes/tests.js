@@ -7,11 +7,11 @@ async function start() {
 }
 const choose = async (name) => {
   await user.selectOptions(screen.getByRole('combobox', { name: 'Order' }), name)
-  await sleep(20)
+  await sleep(40)
 }
 const tick = async () => {
   await user.click(screen.getByRole('checkbox', { name: 'With delivery' }))
-  await sleep(20)
+  await sleep(40)
 }
 const names = () => screen.getAllByRole('listitem').map((item) => /Anna|Bruno|Clara|Dario/.exec(item.textContent)[0])
 const prices = () => screen.getAllByRole('listitem').map((item) => Number(/₹\s?([\d,]+)/.exec(item.textContent)[1].replaceAll(',', '')))

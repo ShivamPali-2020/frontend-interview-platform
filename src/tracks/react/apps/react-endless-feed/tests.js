@@ -16,13 +16,13 @@ function start({ pages = 40, fails = [], wait = 0 } = {}) {
       onArrival: (listener) => { arrivals.add(listener); return () => void arrivals.delete(listener) },
     },
   })
-  return { calls, arrivals, arrive: async (id) => { for (const listener of arrivals) listener({ id, city: 'Goa' }); await sleep(20) } }
+  return { calls, arrivals, arrive: async (id) => { for (const listener of arrivals) listener({ id, city: 'Goa' }); await sleep(50) } }
 }
 const list = () => screen.getByRole('list', { name: 'Parcels' })
 const items = () => within(list()).queryAllByRole('listitem')
 const ids = () => items().map((item) => item.textContent.match(/P\d+|N\d+/)[0])
 const row = (id) => items().find((item) => new RegExp(`${id}\\b`).test(item.textContent))
-const scroll = async (rows) => { list().scrollTop = rows * ROW; fireEvent.scroll(list()); await sleep(20) }
+const scroll = async (rows) => { list().scrollTop = rows * ROW; fireEvent.scroll(list()); await sleep(50) }
 const ready = () => waitFor(() => expect(items().length > 0, 'rows are there').toBe(true))
 
 test('draws only what one can see', async () => {
@@ -45,7 +45,7 @@ test('the list is as long as everything that is loaded', async () => {
 })
 
 test('loads the next page in time', async () => {
-  const { calls } = start({ wait: 60 })
+  const { calls } = start({ wait: 300 })
   await ready()
   expect(calls, 'cursors at first').toEqual([undefined])
   await scroll(30)

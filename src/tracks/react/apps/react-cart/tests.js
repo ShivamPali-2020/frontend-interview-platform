@@ -83,7 +83,7 @@ test('returns to the accepted quantity after a failure', async () => {
   let refuse
   start(async (id, n) => { if (id === 'm' && n === 2) await new Promise((_, no) => { refuse = () => no(new Error('no')) }) })
   await press('Add Mug')
-  await sleep(20)
+  await sleep(50)
   await press('Add Mug')
   expect(quantity('Mug'), 'before the answer').toBe('2')
   await press('Add Lamp')
@@ -97,7 +97,7 @@ test('returns to the accepted quantity after a failure', async () => {
 test('a failed removal brings the product back', async () => {
   start(async (_id, n) => { if (n === 0) throw new Error('no') })
   await press('Add Mug', 'Add Mug')
-  await sleep(20)
+  await sleep(50)
   await press('Remove Mug')
   await screen.findByRole('alert')
   expect(quantity('Mug'), 'quantity').toBe('2')
@@ -114,7 +114,7 @@ test('older failures do not matter', async () => {
 test('two failures in a row return to the last accepted quantity', async () => {
   start(async (_id, _n, call) => { if (call > 1) { await sleep(60); throw new Error('no') } })
   await press('Add Mug')
-  await sleep(20)
+  await sleep(50)
   await press('Add Mug', 'Add Mug')
   await screen.findByRole('alert')
   expect(quantity('Mug')).toBe('1')

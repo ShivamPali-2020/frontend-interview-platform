@@ -12,7 +12,7 @@ async function start({ answer = at(1, 10_000), load = 0 } = {}) {
   server.say = async (...messages) => {
     for (const message of messages) {
       server.listener(message)
-      await sleep(20)
+      await sleep(40)
     }
   }
   return server
@@ -30,7 +30,7 @@ test('shows the price, and every new offer', async () => {
 
 test('the first answer comes late, and the price does not fall', async () => {
   const server = await start({ load: 150, answer: at(7, 41_000) })
-  await sleep(20)
+  await sleep(40)
   await server.say(at(8, 42_000))
   await appears(42_000)
   await sleep(250)

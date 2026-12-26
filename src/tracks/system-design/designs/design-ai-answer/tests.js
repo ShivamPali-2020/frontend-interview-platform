@@ -215,7 +215,7 @@ test('a piece that arrives starts the count again', async () => {
   for (let i = 0; i < 4; i++) {
     await waitFor(() => expect(asked.length, 'questions').toBe(i + 1))
     asked[i].write(`${i}`)
-    await sleep(20)
+    await sleep(40)
     asked[i].fail()
   }
   await waitFor(() => expect(asked.length, 'questions after four single failures').toBe(5))
