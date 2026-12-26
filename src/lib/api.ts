@@ -2,8 +2,12 @@ import type { Provider } from '@/features/ai/config'
 
 // What the browser and the server say to each other. The server uses the same types.
 
-export type Login = 'google' | 'github' | 'test'
+export type Login = 'google' | 'github' | 'email' | 'test'
 export type Person = { id: string; name: string; image?: string | null }
+/** Who comes with a code has no name yet. Partners read this one until then. */
+export const NAMELESS = 'Somebody new'
+/** The address of your account, and the services that open it, too. */
+export type Ways = { email: string; ways: Login[] }
 /**
  * The ways to sign in on this site, who you are, which AI you have connected, and who practises with you. `free` is how many
  * free answers are left today, or would be after signing in. `call` says the same about the one interview that everybody gets

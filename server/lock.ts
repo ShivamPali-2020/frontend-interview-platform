@@ -19,8 +19,12 @@ export async function unlock(secret: string, owner: string, locked: string) {
   return text && new TextDecoder().decode(text)
 }
 
+const signing = (secret: string, use: 'sign' | 'verify') => crypto.subtle.importKey('raw', bytes(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [use])
+
+/** The signature of a text in base64. Without the secret of the server, nobody can tell which text it was. */
+export const sign = async (secret: string, text: string) => Buffer.from(await crypto.subtle.sign('HMAC', await signing(secret, 'sign'), bytes(text))).toString('base64')
+
 /** Does the signature in base64 belong to this text? Nobody can write one without the secret of the server. */
 export async function isSigned(secret: string, text: string, signature: string) {
-  const key = await crypto.subtle.importKey('raw', bytes(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
-  return crypto.subtle.verify('HMAC', key, Buffer.from(signature, 'base64'), bytes(text))
+  return crypto.subtle.verify('HMAC', await signing(secret, 'verify'), Buffer.from(signature, 'base64'), bytes(text))
 }

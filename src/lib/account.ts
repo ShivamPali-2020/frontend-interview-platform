@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Provider } from '@/features/ai/config'
-import { api, type Login, type Me } from './api'
+import { api, ApiError, NAMELESS, type Me } from './api'
 
 /** On your own computer, AI keys in `.env.local` work without a login (`build/ai.ts`). */
 export const atHome = globalThis.location?.hostname === 'localhost'
@@ -41,15 +41,43 @@ export function refresh() {
 /** The same, but the server is asked only once for each page. */
 export const account = () => asked ?? refresh()
 
-/** Leaves the page, and comes back signed in. The test login exists only on your own computer. */
-export async function signIn(login: Login, name: string) {
-  const back = location.pathname + location.search
-  if (login !== 'test') {
-    const { url } = await api<{ url: string }>('POST', '/auth/sign-in/social', { provider: login, callbackURL: back, errorCallbackURL: '/profile' })
-    location.href = url
-    return
-  }
+export type Service = 'google' | 'github'
+/** This page, without what went wrong the last time. */
+const here = () => {
+  const url = new URL(location.href)
+  for (const name of ['error', 'error_description']) url.searchParams.delete(name)
+  return url.pathname + url.search
+}
+async function leaveFor(service: Service, path: string) {
+  const { url } = await api<{ url: string }>('POST', path, { provider: service, callbackURL: here(), errorCallbackURL: '/profile' })
+  location.href = url
+}
+/** Loads the page again, as the person who is signed in now. */
+export const comeIn = () => location.assign(here())
+
+/** Leaves the page, and comes back signed in. */
+export const signIn = (service: Service) => leaveFor(service, '/auth/sign-in/social')
+/** From then on, this login opens the account of whoever is signed in now. */
+export const connect = (service: Service) => leaveFor(service, '/auth/link-social')
+
+export const askForCode = (email: string) => api('POST', '/code', { email })
+/** Signs in with a code. Returns whether we know a name for this person. */
+export async function enterCode(email: string, otp: string) {
+  const { user } = await api<{ user: { name: string } }>('POST', '/auth/sign-in/email-otp', { email, otp }).catch((error: Error) => {
+    throw error instanceof ApiError ? new ApiError(WRONG[error.message] ?? error.message, error.status) : error
+  })
+  return user.name !== NAMELESS
+}
+/** The login library has its own words. */
+const WRONG: Record<string, string> = {
+  'Invalid OTP': 'That is not the code. Look at the newest email again.',
+  'OTP expired': 'This code is too old. Send yourself a new one.',
+  'Too many attempts': 'That was wrong three times, so this code is locked. Send yourself a new one.',
+}
+
+/** The test login exists only on your own computer. */
+export async function signInForTesting(name: string) {
   const person = { name, email: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}@example.com`, password: 'only-for-tests' }
   await api('POST', '/auth/sign-in/email', person).catch(() => api('POST', '/auth/sign-up/email', person))
-  location.reload()
+  comeIn()
 }

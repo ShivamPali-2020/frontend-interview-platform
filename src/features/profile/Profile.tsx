@@ -14,6 +14,13 @@ import { counts } from '@/lib/sections'
 import { timesOf } from '@/lib/summary'
 import { useProgress, type Row } from '@/lib/useProgress'
 
+/** Why a login did not work, by the names that the login library puts into the address. */
+const REFUSED: Record<string, string> = {
+  unable_to_create_user: 'New accounts are switched off at the moment. You can use the site without one.',
+  account_not_linked: 'There is an account with this email address already, but the address was not confirmed. Sign in the way you did before, or with a code by email.',
+  account_already_linked_to_different_user: 'This login opens another account here. Are both yours? Then delete this one at the end of the page, sign in the other way, and connect it there. What is in this browser stays, and you can add it.',
+}
+
 /** What you have done. Everything here comes from your own runs and chapters. */
 export default function Profile() {
   const progress = useProgress()
@@ -43,7 +50,7 @@ export default function Profile() {
         <p className="hand text-2xl text-accent">{days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'The next run starts a new streak'}</p>
       </div>
 
-      {error && <p role="alert" className="mt-6 text-fail">{error === 'unable_to_create_user' ? 'New accounts are switched off at the moment. You can use the site without one.' : 'The sign-in did not work. Please try it once more.'}</p>}
+      {error && <p role="alert" className="mt-6 max-w-2xl text-fail">{REFUSED[error] ?? 'The sign-in did not work. Please try it once more.'}</p>}
       <Account />
 
       <div className="mt-14 grid gap-x-8 gap-y-14 lg:grid-cols-2">

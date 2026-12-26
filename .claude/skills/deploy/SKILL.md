@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Puts Engineering Gym online on Cloudflare, sets up the login with Google and GitHub, and finds out what is wrong with the live site. Use when somebody wants to deploy, publish or update the website, add a login or a secret, go back to an older version, or when something works in `pnpm dev` but not online.
+description: Puts Engineering Gym online on Cloudflare, sets up the login with Google, GitHub and codes by email, and finds out what is wrong with the live site. Use when somebody wants to deploy, publish or update the website, add a login or a secret, go back to an older version, or when something works in `pnpm dev` but not online.
 ---
 
 # Put the site online

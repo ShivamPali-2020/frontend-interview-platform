@@ -28,7 +28,7 @@ test('the tables fit to the login library, also after an update of it', async ()
 
 test('without a login, only the question who you are gets an answer', async () => {
   const { ask } = gym
-  expect((await ask('GET', '/api/me')).body).toEqual({ logins: ['test'], messages: true, services: [], partners: [], challenges: [] })
+  expect((await ask('GET', '/api/me')).body).toEqual({ logins: ['email', 'test'], messages: true, services: [], partners: [], challenges: [] })
   expect(await ask('POST', '/api/sync', { body: { since: 0, changes: [] } })).toMatchObject({ status: 401, body: { error: 'Sign in first.' } })
   expect((await ask('POST', '/api/partners/invites')).status).toBe(401)
   expect((await ask('GET', '/api/nothing')).status).toBe(404)
@@ -235,7 +235,7 @@ test('you can change your name, and a deleted account leaves nothing behind', as
   await kay.ask('POST', '/api/messages', { kind: 'idea', text: 'More about grids' })
 
   expect((await kay.ask('DELETE', '/api/me')).status).toBe(200)
-  expect((await kay.ask('GET', '/api/me')).body).toEqual({ logins: ['test'], messages: true, services: [], partners: [], challenges: [] })
+  expect((await kay.ask('GET', '/api/me')).body).toEqual({ logins: ['email', 'test'], messages: true, services: [], partners: [], challenges: [] })
   const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'").all<{ name: string }>()
   expect(results.map((r) => r.name)).toContain('progress')
   for (const { name } of results) {

@@ -15,7 +15,9 @@ export default function Privacy() {
         </Part>
         <Part title="After you sign in">
           {logins.length === 0 && <p>This site has no login yet. When it has one, this is how it works.</p>}
-          <p>Google or GitHub tells the site your <b>name, email address and picture</b>. The site cannot do anything in your account there. A cookie keeps you signed in for about two months after your last visit, and the site uses cookies for nothing else.</p>
+          <p>Google or GitHub tells the site your <b>name, email address and picture</b>. GitHub also names your other addresses. The site only looks whether one of them has an account here, and does not save them. It cannot do anything in your account at Google or GitHub.</p>
+          <p>With a <b>code by email</b>, the site knows your address, and the name that you type. It also counts how many codes went to an address on one day, in a form that does not show the address. The counts of a day are deleted when somebody asks for a code on a later day, and not with your account.</p>
+          <p>A cookie keeps you signed in for about two months after your last visit, and the site uses cookies for nothing else.</p>
           <p>Your <b>progress</b> is saved in a database, so that it is on all your devices: code, runs, reviews, notes, answers, the reports of your interviews and what came up in them, what you train for, and the steps that you skipped.</p>
           <p>Your <b>résumé</b>, the job description, and the conversation, code and whiteboard of an interview stay in the browser where you had it.</p>
           <p>The people who run this site see your name, picture and email address, when you were here last, and how much you solved. As on any site, they could also look into the rest of the database.</p>
@@ -36,6 +38,7 @@ export default function Privacy() {
         </Part>
         <Part title="Other companies">
           <p>The site runs at <b>Cloudflare</b>, which sees your internet address, as every host does. When something fails, a note about that request stays there for up to 7 days.</p>
+          <p>If you sign in with a code, <b>Resend</b> in the USA sends the email. It gets your address and the code, and keeps a record of the email for 30 days.</p>
           <p>If you answer an interviewer by <b>voice</b>, your browser turns it into text. Chrome sends the sound to Google for that. The browser also reads the words of the interviewer aloud. Voices that are called “Google” or “Online” are made at Google or Microsoft, which get these words.</p>
           <p>The picture of your <b>camera</b> stays on the page in front of you. Nobody gets it, not even the AI, and nothing is recorded.</p>
           <p><b>Videos</b> and their small pictures come from YouTube, and pages of the <b>documentation</b> from their own sites. Such a site sees your visit when a page here shows something of it.</p>

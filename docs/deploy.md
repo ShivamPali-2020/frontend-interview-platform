@@ -30,7 +30,7 @@ Now everybody can practise. If the browser complains about the certificate, wait
 
 ## Login
 
-Google and GitHub each want to know the site before people can sign in with them. One of the two is enough.
+People can sign in with GitHub, with Google, or with a code by email. One of the three is enough, and each appears on the site as soon as its secrets are there. Whoever uses the same address everywhere has one account ([how](backend.md#signing-in)).
 
 **GitHub**
 
@@ -55,12 +55,23 @@ Google and GitHub each want to know the site before people can sign in with them
 3. Copy the client ID and the secret. Google shows the secret only once.
 4. Under *Branding*, enter `https://engineeringgym.com` as the homepage, `https://engineeringgym.com/privacy` as the privacy policy, and `engineeringgym.com` as an authorized domain. Under *Audience*, publish the app. The site only asks for name, email address and picture, so [Google does not have to review it](https://support.google.com/cloud/answer/13463073). Its window shows your address instead of the name of the app until you let Google check the brand, which is not necessary.
 
+**Codes by email**
+
+[Resend](https://resend.com/pricing) sends them: up to 100 a day and 3,000 a month for free, and never a bill. When they are used up, the site says so, and people sign in with Google or GitHub. A day ends at midnight UTC.
+
+1. Create an account at Resend, and add the domain `engineeringgym.com`. *Sign in to Cloudflare* [adds the DNS records by itself](https://resend.com/docs/dashboard/domains/cloudflare). They belong to `send.engineeringgym.com` and `resend._domainkey.engineeringgym.com`, so the site stays as it is. Leave tracking and receiving off.
+2. Wait until the domain is *Verified*. That takes some minutes.
+3. Create an [API key](https://resend.com/docs/dashboard/api-keys/introduction) that may only send, and only from this domain. Resend shows it only once.
+
+The emails come from `login@engineeringgym.com`. This mailbox does not exist, and the email says that nobody reads answers.
+
 **The secrets**
 
 | Name | Value |
 | --- | --- |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From GitHub |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google |
+| `RESEND_API_KEY` | From Resend |
 | `AUTH_SECRET` | Any long random text. `openssl rand -base64 32` makes one |
 | `OWNER` | Your email address, see below |
 
@@ -70,18 +81,18 @@ The terminal can do it, too. The tool asks for one after the other and hides wha
 
 ```sh
 pnpm exec cf auth login   # once, a browser window asks you to confirm
-for name in AUTH_SECRET OWNER GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+for name in AUTH_SECRET OWNER GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET RESEND_API_KEY; do
   pnpm exec cf workers secrets update $name --type secret_text
 done
 ```
 
 **You are the owner**
 
-The site has a front desk at `/admin`, with the numbers, the messages of visitors, all accounts and some switches ([backend.md](backend.md#the-front-desk)). It opens only for you, and for people to whom you give a role there. The secret `OWNER` says who you are: the email address of the Google or GitHub account that you sign in with. It is a secret, because this code is public and your address is nobody's business.
+The site has a front desk at `/admin`, with the numbers, the messages of visitors, all accounts and some switches ([backend.md](backend.md#the-front-desk)). It opens only for you, and for people to whom you give a role there. The secret `OWNER` says who you are: the email address of your account here. Your profile shows it under "Ways to sign in". It is a secret, because this code is public and your address is nobody's business.
 
-At GitHub, it is the one that is marked as *Primary* in your [email settings](https://github.com/settings/emails), and it has to be confirmed. Only if your GitHub profile shows an address to everybody, it is that one.
+If you came with GitHub first, it is the address that is marked as *Primary* in your [email settings](https://github.com/settings/emails), and it has to be confirmed there.
 
-A login appears on the site as soon as its two values and `AUTH_SECRET` are there. Do not change `AUTH_SECRET` later without a reason: it signs all logins and locks the AI keys of everybody, so all people would have to sign in and connect their AI again.
+Every login also needs `AUTH_SECRET`. Do not change `AUTH_SECRET` later without a reason: it signs all logins and locks the AI keys of everybody, so all people would have to sign in and connect their AI again.
 
 ## Every other time
 
@@ -167,6 +178,7 @@ Servers are slower than that computer. So after the first deployment, look at th
 | A chat shows an old picture or title | It keeps what it saw first. LinkedIn looks again if you open the link in its [Post Inspector](https://www.linkedin.com/post-inspector/) |
 | No front desk | `OWNER` must be exactly the email address of the account that you signed in with ([which one?](#login)). Reload the page after you have changed it |
 | No "Sign in" | A secret is missing, or its name has a mistake. The dashboard shows the names of all that are there, and so does `pnpm exec cf workers secrets list` |
+| "The email could not be sent" | The log under *Observability* says why Resend refused it. Usually the domain is not verified, or the key is wrong |
 | "The sign-in did not work" | The callback address at Google or GitHub must be the one above, letter by letter. Google may need some hours for a change |
 | "Something failed on the server" | The error is in the dashboard: *Workers & Pages → engineering-gym → Observability* |
 | The pipeline is red at "Tests and build" | Nothing went online. The step says what failed. `pnpm test` and `pnpm build` show the same on your computer |

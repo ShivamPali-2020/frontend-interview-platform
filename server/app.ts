@@ -1,8 +1,9 @@
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import express, { json, type ErrorRequestHandler, type RequestHandler } from 'express'
-import type { Me } from '../src/lib/api.ts'
+import type { Login, Me, Ways } from '../src/lib/api.ts'
 import { aiKeys, aiOf } from './ai.ts'
 import { AUTH_PATHS, authOf, loginsOf, nobody, personOf, renew, siteOf } from './auth.ts'
+import { codes } from './codes.ts'
 import { desk } from './desk.ts'
 import type { Env } from './env.ts'
 import { messages } from './messages.ts'
@@ -27,6 +28,7 @@ export function createApp(env: Env) {
   })
 
   app.all(AUTH_PATHS.map((path) => `/api/auth${path}`), (req, res) => toNodeHandler(authOf(env, req.headers.host!))(req, res))
+  app.post('/api/code', json(), codes(env))
 
   app.get('/api/me', async (req, res) => {
     const headers = fromNodeHeaders(req.headers)
@@ -48,6 +50,11 @@ export function createApp(env: Env) {
     if (!name || name.length > 60) throw new Stop(400, 'A name has 1 to 60 letters.')
     await env.DB.prepare('UPDATE user SET name = ? WHERE id = ?').bind(name, id).run()
     res.json({})
+  })
+  app.get('/api/me/ways', async (req, res) => {
+    const { id } = await personOf(env, fromNodeHeaders(req.headers))
+    const { results } = await env.DB.prepare('SELECT user.email, account.providerId AS way FROM user LEFT JOIN account ON account.userId = user.id WHERE user.id = ?').bind(id).all<{ email: string; way: Login | null }>()
+    res.json({ email: results[0]!.email, ways: results.flatMap(({ way }) => way ?? []) } satisfies Ways)
   })
   // Everything else about this person goes with it (ON DELETE CASCADE).
   app.delete('/api/me', async (req, res) => {
@@ -77,6 +84,7 @@ const onlyThisSite: RequestHandler = (req, res, next) => {
 
 const answerError: ErrorRequestHandler = (error, _req, res, _next) => {
   const status = error.status ?? 500
-  if (status >= 500) console.error(error)
-  res.status(status).json({ error: status >= 500 ? 'Something failed on the server. Try again in a minute.' : error.message })
+  const meant = status < 500 || error instanceof Stop
+  if (!meant) console.error(error)
+  res.status(status).json({ error: meant ? error.message : 'Something failed on the server. Try again in a minute.' })
 }

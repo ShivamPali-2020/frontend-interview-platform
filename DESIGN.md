@@ -45,6 +45,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `Frame` | An area of the board with a name on its edge |
 | `Selected` | The one most important thing on a page, in the frame of a drawing tool |
 | `Barbell`, `Rack`, `MiniBar` | What somebody trains for, as plates on a bar. The rack has the plates to choose from, and each one is a checkbox. The small bar is for the menu |
+| `CodeField` | The code from an email, as six plates on a bar (`features/account/`). One real field lies on top, so pasting and the suggestion of a phone work. The right code lifts the bar |
 | `sheet` | A white sheet with a dark edge, for text, forms and tools |
 | `Folder` | A sheet with index tabs |
 | `Tabs` | Index tabs across a page. Each one has an address |

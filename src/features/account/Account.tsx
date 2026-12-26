@@ -1,9 +1,11 @@
-import { useState, type SubmitEvent } from 'react'
-import { refresh, useAccount } from '@/lib/account'
-import { api, type Person } from '@/lib/api'
+import { useEffect, useState, type SubmitEvent } from 'react'
+import { Tick } from '@/design/board'
+import { Icon } from '@/design/Icon'
+import { connect, refresh, useAccount, type Service } from '@/lib/account'
+import { api, NAMELESS, type Person, type Ways as Known } from '@/lib/api'
 import { deleteAccount, leave, settle, useSync } from '@/lib/sync'
 import { Avatar } from './Avatar'
-import { SignIn } from './SignIn'
+import { SERVICES, SignIn } from './SignIn'
 
 /** Who you are on this site, and whether your progress is safe there. */
 export function Account() {
@@ -22,7 +24,9 @@ export function Account() {
 
 function Member({ person }: { person: Person }) {
   const { busy, at, problem } = useSync()
-  const [open, setOpen] = useState<'name' | 'leave'>()
+  // Who came with a code, and left before they told their name.
+  const nameless = person.name === NAMELESS
+  const [open, setOpen] = useState<'name' | 'leave' | undefined>(nameless ? 'name' : undefined)
   const [failed, setFailed] = useState('')
 
   async function rename(event: SubmitEvent<HTMLFormElement>) {
@@ -38,7 +42,7 @@ function Member({ person }: { person: Person }) {
       <div className="mr-auto">
         {open === 'name' ? (
           <form className="flex gap-2" onSubmit={rename}>
-            <input name="name" aria-label="Your name" required maxLength={60} autoFocus defaultValue={person.name} className="field py-1" />
+            <input name="name" aria-label="Your name" placeholder="What should we call you?" required maxLength={60} autoFocus={!nameless} defaultValue={nameless ? '' : person.name} className="field py-1" />
             <button className="btn-primary">Save</button>
           </form>
         ) : (
@@ -60,7 +64,38 @@ function Member({ person }: { person: Person }) {
           {failed && <p role="alert" className="mt-3 text-fail">{failed}</p>}
         </div>
       )}
+      <Ways />
     </section>
+  )
+}
+
+/** Everything that opens this account. The address does it for every service that has confirmed it, and through a code. */
+function Ways() {
+  const { logins } = useAccount()
+  const [known, setKnown] = useState<Known>()
+  const [problem, setProblem] = useState('')
+  useEffect(() => void api<Known>('GET', '/me/ways').then(setKnown, () => {}), [])
+  if (!known) return null
+  const services = (Object.keys(SERVICES) as Service[]).filter((service) => logins.includes(service) || known.ways.includes(service))
+  const ticked = 'flex items-center gap-2 rounded-full bg-raised py-1.5 pr-3 pl-3.5 font-semibold'
+  return (
+    <div className="w-full border-t-[1.5px] border-line pt-4">
+      <h2 className="font-bold">Ways to sign in</h2>
+      <p className="mt-0.5 text-muted">All of them open this account. Do you have another email address at one of them? Connect it, and you never end up with two accounts.</p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {services.map((service) => {
+          const { name, mark } = SERVICES[service]
+          return (
+            <li key={service}>
+              {known.ways.includes(service) ? <span className={ticked}>{mark} {name} <Tick className="size-4 text-pass" /><span className="sr-only">is connected</span></span>
+                : <button className="btn" onClick={() => void connect(service).catch((error: Error) => setProblem(error.message))}>{mark} Connect {name}</button>}
+            </li>
+          )
+        })}
+        <li className="max-w-full"><span className={ticked}><Icon name="mail" /> <span className="truncate">{logins.includes('email') && 'A code to '}{known.email}</span></span></li>
+      </ul>
+      {problem && <p role="alert" className="mt-3 text-fail">{problem}</p>}
+    </div>
   )
 }
 
