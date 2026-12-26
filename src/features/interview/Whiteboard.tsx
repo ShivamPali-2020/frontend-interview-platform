@@ -1,4 +1,4 @@
-import { CaptureUpdateAction, convertToExcalidrawElements, Excalidraw, exportToBlob, exportToSvg, getDataURL, getVisibleSceneBounds, hashElementsVersion, MainMenu, newElementWith } from '@excalidraw/excalidraw'
+import { CaptureUpdateAction, convertToExcalidrawElements, Excalidraw, exportToBlob, exportToCanvas, getDataURL, getVisibleSceneBounds, hashElementsVersion, MainMenu, newElementWith } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 import type { Collaborator, ExcalidrawImperativeAPI, SocketId } from '@excalidraw/excalidraw/types'
 import { animate } from 'motion/react'
@@ -192,12 +192,21 @@ async function pictureOf(elements: Drawn[]) {
   return (await getDataURL(picture)).split(',')[1]
 }
 
-/** A board that one can only look at. */
+/** A board that one can only look at. It is a canvas, because Excalidraw packs whole fonts into an SVG. */
 export function Picture({ elements }: { elements: Drawn[] }) {
   const host = useRef<HTMLDivElement>(null)
-  const exportWithDarkMode = useTheme() === 'night'
+  const night = useTheme() === 'night'
   useEffect(() => {
-    void exportToSvg({ elements, files: null, exportPadding: 20, appState: { exportBackground: false, exportWithDarkMode } }).then((svg: SVGElement) => host.current?.replaceChildren(svg))
-  }, [elements, exportWithDarkMode])
-  return <div ref={host} role="img" aria-label="Your whiteboard" className="[&>svg]:mx-auto [&>svg]:h-auto [&>svg]:max-h-[70vh] [&>svg]:max-w-full" />
+    // Two points for each one, so that it is sharp. Phones refuse a canvas that is too large.
+    const getDimensions = (width: number, height: number) => {
+      const scale = Math.min(2, 3000 / Math.max(width, height))
+      return { width: width * scale, height: height * scale, scale }
+    }
+    void exportToCanvas({ elements, files: null, exportPadding: 20, appState: { exportBackground: false }, getDimensions }).then((canvas: HTMLCanvasElement) => {
+      canvas.style.width = `${canvas.width / 2}px`
+      host.current?.replaceChildren(canvas)
+    })
+  }, [elements])
+  // At night, Excalidraw changes the colours of its board in the same way.
+  return <div ref={host} role="img" aria-label="Your whiteboard" style={{ filter: night ? 'invert(93%) hue-rotate(180deg)' : undefined }} className="[&>canvas]:mx-auto [&>canvas]:h-auto [&>canvas]:max-h-[70vh] [&>canvas]:max-w-full [&>canvas]:object-contain" />
 }

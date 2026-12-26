@@ -17,8 +17,3 @@
 /assets/*
   Cache-Control: public, max-age=60, stale-while-revalidate=31536000
   Access-Control-Allow-Origin: *
-
-# This worker makes the font of a whiteboard smaller, with code that it writes itself. It sees nothing of the page.
-/assets/subset-worker*
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval'
