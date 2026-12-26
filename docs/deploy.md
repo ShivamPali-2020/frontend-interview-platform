@@ -168,7 +168,7 @@ Servers are slower than that computer. So after the first deployment, look at th
 | "The sign-in did not work" | The callback address at Google or GitHub must be the one above, letter by letter. Google may need some hours for a change |
 | "Something failed on the server" | The error is in the dashboard: *Workers & Pages → engineering-gym → Observability* |
 | The pipeline is red at "Tests and build" | Nothing went online. The step says what failed. `pnpm test` and `pnpm build` show the same on your computer |
-| It is red at "Deploy" | The token is missing or old, or it may not change Workers and D1. Make a new one, save it again, and press *Re-run failed jobs* |
+| It is red at "Deploy" | The token is missing or old, or it may not change Workers and D1. Make a new one, save it again, and press *Re-run failed jobs* in the newest run. An older run would put its older version online |
 | It is red at "Does the site answer?" | The new version is there, but it fails. Do a *Rollback* (next line), then look for the reason under *Observability*. After the very first deployment, the certificate may only need more time |
 | The new version is broken | *Workers & Pages → engineering-gym → Deployments*, the three dots of an older version, *Rollback*. The database stays as it is, so a new table must never break the old version |
 | Data was destroyed | D1 can go back to any minute of the last 7 days: `pnpm exec cf d1 time-travel --help` |
