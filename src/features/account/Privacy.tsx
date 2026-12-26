@@ -17,10 +17,12 @@ export default function Privacy() {
           {logins.length === 0 && <p>This site has no login yet. When it has one, this is how it works.</p>}
           <p>Google or GitHub tells the site your <b>name, email address and picture</b>. GitHub also names your other addresses. The site only looks whether one of them has an account here, and does not save them. It cannot do anything in your account at Google or GitHub.</p>
           <p>With a <b>code by email</b>, the site knows your address, and the name that you type. It also counts how many codes went to an address on one day, in a form that does not show the address. The counts of a day are deleted when somebody asks for a code on a later day, and not with your account.</p>
+          <p>Everybody gets a <b>username</b>. If you change it, the site keeps the old one, too, so that nobody else can use it to look like you. Both are gone with your account.</p>
+          <p>If you choose a <b>password</b>, your browser turns it into a long code first, and only that code leaves it. The database has only a signature of it, which does not show your password. The site also counts wrong passwords for one username or address on one day, in the same form as the codes.</p>
           <p>A cookie keeps you signed in for about two months after your last visit, and the site uses cookies for nothing else.</p>
           <p>Your <b>progress</b> is saved in a database, so that it is on all your devices: code, runs, reviews, notes, answers, the reports of your interviews and what came up in them, what you train for, and the steps that you skipped.</p>
           <p>Your <b>résumé</b>, the job description, and the conversation, code and whiteboard of an interview stay in the browser where you had it.</p>
-          <p>The people who run this site see your name, picture and email address, when you were here last, and how much you solved. As on any site, they could also look into the rest of the database.</p>
+          <p>The people who run this site see your name, username, picture and email address, when you were here last, and how much you solved. As on any site, they could also look into the rest of the database.</p>
         </Part>
         <Part title="Messages">
           <p>What you write on the page <Link to="/support#write" className="font-semibold underline hover:text-accent">Support</Link> is saved in the database, with the name that you type and the page that it is about. If you are signed in, it belongs to your account. Whoever helps with this site can read it. A thank-you is shown to everybody only if you allowed that.</p>
@@ -28,8 +30,8 @@ export default function Privacy() {
           <p>Your browser remembers which messages are yours, so that you find the answers. If one of them should be deleted, write to us again.</p>
         </Part>
         <Part title="Partners">
-          <p>If you practise with somebody, they see your name, your picture, your days in a row, and which problems you solved and when. They can open your code for a problem after they have solved it, too, or have given up. Notes, answers, failed runs and reports stay private.</p>
-          <p>Whoever has a link that you made to invite somebody sees your name and picture.</p>
+          <p>If you practise with somebody, they see your name, your username, your picture, your days in a row, and which problems you solved and when. They can open your code for a problem after they have solved it, too, or have given up. Notes, answers, failed runs and reports stay private.</p>
+          <p>Whoever has a link that you made to invite somebody sees your name and picture. Somebody whom you ask by username sees your name, username and picture, and you see nothing of them until they say yes. Whoever has an account can find out whether a username exists. Nobody else sees yours.</p>
         </Part>
         <Part title="AI">
           <p>An AI gets something only when you ask it, or while an interviewer watches you work. Then your words, your code and, in an interview, your résumé and the job description go to the service that you connected. This site passes them on without keeping them. What the service does with them is in its own rules.</p>

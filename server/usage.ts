@@ -10,6 +10,15 @@ export const count = ({ DB }: Env, user: string, kind: string, limit: number, mo
      RETURNING count`,
   ).bind(user, kind, today(), more, limit)
 
+/** The same for somebody who has not signed in yet. `key` is a signature, so the table does not show whom it is about. */
+export async function countHidden({ DB }: Env, key: string, limit: number) {
+  const [, counted] = await DB.batch([
+    DB.prepare('DELETE FROM code WHERE day < ?').bind(today()),
+    DB.prepare('INSERT INTO code (address, day, count) VALUES (?1, ?2, 1) ON CONFLICT DO UPDATE SET count = count + 1 WHERE count < ?3 RETURNING count').bind(key, today(), limit),
+  ])
+  return counted!.results.length > 0
+}
+
 /** Requests in one call: every turn is one, and so is the report. */
 const TURNS = 40
 /** Who had to stop at the very beginning may start once more. */

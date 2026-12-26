@@ -1,11 +1,13 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { Tick } from '@/design/board'
 import { Icon } from '@/design/Icon'
-import { connect, refresh, useAccount, type Service } from '@/lib/account'
-import { api, NAMELESS, type Person, type Ways as Known } from '@/lib/api'
+import { askForCode, connect, refresh, useAccount, type Service } from '@/lib/account'
+import { api, ApiError, NAMELESS, type Person, type Ways as Known } from '@/lib/api'
+import { savePassword } from '@/lib/password'
 import { deleteAccount, leave, settle, useSync } from '@/lib/sync'
 import { Avatar } from './Avatar'
-import { SERVICES, SignIn } from './SignIn'
+import { PasswordField } from './PasswordField'
+import { Code, SERVICES, SignIn, UsernameField } from './SignIn'
 
 /** Who you are on this site, and whether your progress is safe there. */
 export function Account() {
@@ -26,8 +28,11 @@ function Member({ person }: { person: Person }) {
   const { busy, at, problem } = useSync()
   // Who came with a code, and left before they told their name.
   const nameless = person.name === NAMELESS
-  const [open, setOpen] = useState<'name' | 'leave' | undefined>(nameless ? 'name' : undefined)
+  const [open, setOpen] = useState<'name' | 'username' | 'leave' | undefined>(nameless ? 'name' : undefined)
   const [failed, setFailed] = useState('')
+  const [known, setKnown] = useState<Known>()
+  const load = () => api<Known>('GET', '/me/ways').then(setKnown, () => {})
+  useEffect(() => void load(), [])
 
   async function rename(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -48,6 +53,7 @@ function Member({ person }: { person: Person }) {
         ) : (
           <p className="flex items-baseline gap-3"><span className="title text-xl">{person.name}</span><button className="underline hover:text-accent" onClick={() => setOpen('name')}>Rename</button></p>
         )}
+        {person.username && open !== 'username' && <p className="text-muted">@{person.username}{known && !known.renamed && <button className="ml-3 underline hover:text-accent" onClick={() => setOpen('username')}>Change</button>}</p>}
         <p role="status" className={problem ? 'text-fail' : 'text-muted'}>
           {problem ?? (busy || !at ? 'Saving your progress' : `Everything is saved, ${new Date(at).toLocaleTimeString(undefined, { timeStyle: 'short' })}`)}
         </p>
@@ -64,18 +70,33 @@ function Member({ person }: { person: Person }) {
           {failed && <p role="alert" className="mt-3 text-fail">{failed}</p>}
         </div>
       )}
-      <Ways />
+      {open === 'username' && <Rename old={person.username!} onDone={(changed) => { setOpen(undefined); if (changed) void Promise.all([refresh(), load()]) }} />}
+      {known && <Ways known={known} onChange={load} />}
     </section>
   )
 }
 
-/** Everything that opens this account. The address does it for every service that has confirmed it, and through a code. */
-function Ways() {
-  const { logins } = useAccount()
-  const [known, setKnown] = useState<Known>()
+/** Another username. That works once, so it says so first. */
+function Rename({ old, onDone }: { old: string; onDone: (changed: boolean) => void }) {
+  const [username, setUsername] = useState(old)
   const [problem, setProblem] = useState('')
-  useEffect(() => void api<Known>('GET', '/me/ways').then(setKnown, () => {}), [])
-  if (!known) return null
+  return (
+    <form data-note="yellow" className="note w-full max-w-md space-y-3 text-sm" onSubmit={(event) => { event.preventDefault(); void api('PUT', '/me/username', { username }).then(() => onDone(true), (error: Error) => setProblem(error.message)) }}>
+      <p className="text-base font-bold">You can do this only once</p>
+      <p>After that, your username stays as it is. Nobody else gets the old one, and you cannot sign in with it any more.</p>
+      <UsernameField value={username} onChange={setUsername} rule="3 to 20 small letters and numbers. A - or _ may stand between them." />
+      {problem && <p role="alert" className="font-semibold text-fail">{problem}</p>}
+      <div className="flex items-center gap-4"><button className="btn-primary" disabled={username === old}>Change it for good</button><button type="button" className="underline" onClick={() => onDone(false)}>Keep @{old}</button></div>
+    </form>
+  )
+}
+
+/** Everything that opens this account. The address does it for every service that has confirmed it, and through a code. */
+function Ways({ known, onChange }: { known: Known; onChange: () => void }) {
+  const { logins } = useAccount()
+  const [problem, setProblem] = useState('')
+  const [choosing, setChoosing] = useState(false)
+  const [said, setSaid] = useState('')
   const services = (Object.keys(SERVICES) as Service[]).filter((service) => logins.includes(service) || known.ways.includes(service))
   const ticked = 'flex items-center gap-2 rounded-full bg-raised py-1.5 pr-3 pl-3.5 font-semibold'
   return (
@@ -92,10 +113,50 @@ function Ways() {
             </li>
           )
         })}
+        {logins.includes('email') && (
+          <li>{known.password ? <span className={ticked}>Password <Tick className="size-4 text-pass" /><button className="underline hover:text-accent" onClick={() => setChoosing(true)}>Change</button></span> : <button className="btn" onClick={() => setChoosing(true)}>Choose a password</button>}</li>
+        )}
         <li className="max-w-full"><span className={ticked}><Icon name="mail" /> <span className="truncate">{logins.includes('email') && 'A code to '}{known.email}</span></span></li>
       </ul>
       {problem && <p role="alert" className="mt-3 text-fail">{problem}</p>}
+      {choosing && <NewPassword email={known.email} onDone={(saved) => { setChoosing(false); if (!saved) return; setSaid(known.password ? 'Your new password works from now on. All other devices are signed out.' : 'From now on, you can also sign in with this password.'); onChange() }} />}
+      <p role="status" className="mt-3 font-semibold text-pass empty:hidden">{!choosing && said}</p>
     </div>
+  )
+}
+
+/** Who signed in a while ago proves with a code that it is still them. */
+function NewPassword({ email, onDone }: { email: string; onDone: (saved: boolean) => void }) {
+  const [password, setPassword] = useState('')
+  const [asked, setAsked] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+
+  async function save(password: string) {
+    setPassword(password)
+    setBusy(true)
+    setProblem('')
+    try {
+      await savePassword(password).then(() => onDone(true)).catch(async (error: Error) => {
+        if (!(error instanceof ApiError) || error.status !== 403) throw error
+        await askForCode(email)
+        setAsked(true)
+      })
+    } catch (error) {
+      setProblem((error as Error).message)
+      setAsked(false)
+    }
+    setBusy(false)
+  }
+  const wrong = problem && <p role="alert" className="font-semibold text-fail">{problem}</p>
+  if (asked) return <div className="mt-4"><p className="mb-1 font-bold">First, we make sure that it is you</p><Code email={email} onBack={() => setAsked(false)} onIn={() => void save(password)} />{wrong}</div>
+  return (
+    <form className="mt-4 max-w-80 space-y-3" onSubmit={(event) => { event.preventDefault(); void save(String(new FormData(event.currentTarget).get('password'))) }}>
+      <input hidden autoComplete="username" value={email} readOnly />
+      <PasswordField label="New password" fresh />
+      {wrong}
+      <div className="flex items-center gap-4"><button className="btn-primary" disabled={busy}>Save it</button><button type="button" className="underline" onClick={() => onDone(false)}>Keep it as it is</button></div>
+    </form>
   )
 }
 

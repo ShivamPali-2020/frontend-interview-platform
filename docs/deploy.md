@@ -30,7 +30,7 @@ Now everybody can practise. If the browser complains about the certificate, wait
 
 ## Login
 
-People can sign in with GitHub, with Google, or with a code by email. One of the three is enough, and each appears on the site as soon as its secrets are there. Whoever uses the same address everywhere has one account ([how](backend.md#signing-in)).
+People can sign in with GitHub, with Google, or with an account of our own: a username and a password, or a code by email. One of the three is enough, and each appears on the site as soon as its secrets are there. Whoever uses the same address everywhere has one account ([how](backend.md#signing-in)).
 
 **GitHub**
 
@@ -55,7 +55,9 @@ People can sign in with GitHub, with Google, or with a code by email. One of the
 3. Copy the client ID and the secret. Google shows the secret only once.
 4. Under *Branding*, enter `https://engineeringgym.com` as the homepage, `https://engineeringgym.com/privacy` as the privacy policy, and `engineeringgym.com` as an authorized domain. Under *Audience*, publish the app. The site only asks for name, email address and picture, so [Google does not have to review it](https://support.google.com/cloud/answer/13463073). Its window shows your address instead of the name of the app until you let Google check the brand, which is not necessary.
 
-**Codes by email**
+**An account of our own**
+
+It needs a service that sends codes by email. Without one, the site offers no passwords either, because nobody could confirm an address or replace a forgotten password.
 
 [Resend](https://resend.com/pricing) sends them: up to 100 a day and 3,000 a month for free, and never a bill. When they are used up, the site says so, and people sign in with Google or GitHub. A day ends at midnight UTC.
 
@@ -92,7 +94,7 @@ The site has a front desk at `/admin`, with the numbers, the messages of visitor
 
 If you came with GitHub first, it is the address that is marked as *Primary* in your [email settings](https://github.com/settings/emails), and it has to be confirmed there.
 
-Every login also needs `AUTH_SECRET`. Do not change `AUTH_SECRET` later without a reason: it signs all logins and locks the AI keys of everybody, so all people would have to sign in and connect their AI again.
+Every login also needs `AUTH_SECRET`. Do not change `AUTH_SECRET` later without a reason: it signs all logins and locks the AI keys of everybody, so all people would have to sign in and connect their AI again, and choose a new password.
 
 ## Every other time
 

@@ -57,7 +57,7 @@ test('admins see people, find them, and can remove an account with everything in
   const find = async (search: string) => (await admin.ask('GET', `/api/desk/people?search=${search}`)).body as Member[]
   // Who helps comes first.
   expect(((await admin.ask('GET', '/api/desk/people')).body as Member[]).map(({ name }) => name)).toEqual(['owner', 'asha', 'mo', 'tara', 'sia'])
-  expect(await find('TARA')).toEqual([{ id: tara.id, name: 'tara', email: 'tara@example.com', image: null, since: expect.stringContaining('T'), seen: expect.stringContaining('T'), summary: '{"solved":{"debounce":5},"days":2,"last":5}', called: 1 }])
+  expect(await find('TARA')).toEqual([{ id: tara.id, name: 'tara', username: 'tara', email: 'tara@example.com', image: null, since: expect.stringContaining('T'), seen: expect.stringContaining('T'), summary: '{"solved":{"debounce":5},"days":2,"last":5}', called: 1 }])
   expect(await find('%25')).toEqual([])
   expect((await find('owner'))[0]!.staff).toBe('owner')
 

@@ -67,7 +67,7 @@ function Line({ person, isMe, act }: { person: Member; isMe: boolean; act: (text
     <li className="grid items-center gap-x-5 gap-y-3 px-4 py-3.5 text-sm sm:px-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_21.5rem]">
       <div className="flex min-w-0 items-center gap-3">
         <Avatar person={person} className="size-10 text-base" />
-        <div className="min-w-0"><p className="truncate text-base font-bold">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</p><p className="truncate text-muted">{email}</p></div>
+        <div className="min-w-0"><p className="truncate text-base font-bold">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</p><p className="truncate text-muted">{person.username && `@${person.username} · `}{email}</p></div>
       </div>
       <div>
         <p>{solved} solved{days > 0 && `, ${days} ${days === 1 ? 'day' : 'days'} in a row`}</p>

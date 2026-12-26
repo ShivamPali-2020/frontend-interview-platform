@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { NAMELESS, type Ways } from '../src/lib/api.ts'
+import { stretch } from '../src/lib/password.ts'
 import { decide } from './site.ts'
 import { openSite } from './testing.ts'
 
@@ -63,7 +64,11 @@ async function read(email: string) {
   expect((await code(email)).status).toBe(200)
   return enter(email.trim(), newest())
 }
-const waysOf = async (cookie: string) => (await gym.ask('GET', '/api/me/ways', { cookie })).body as Ways
+const all = async (cookie: string) => (await gym.ask('GET', '/api/me/ways', { cookie })).body as Ways
+const waysOf = async (cookie: string) => {
+  const { email, ways } = await all(cookie)
+  return { email, ways }
+}
 const accounts = async (like: string) => (await gym.env.DB.prepare('SELECT count(*) AS count FROM user WHERE email LIKE ?').bind(like).first<number>('count'))!
 
 test.each([['github', 'google'], ['google', 'github']] as const)('the same address is the same person: %s first, then %s, then a code', async (first, second) => {
@@ -167,6 +172,113 @@ test('when the service for emails refuses, people hear what to do', async () => 
   // The log is for the owner, and nobody's address belongs into it.
   expect(told.mock.calls).toEqual([['The email with a code was refused: 403 validation_error']])
   told.mockRestore()
+})
+
+const PASSWORD = await stretch('three quick foxes'), OTHER = await stretch('three slow foxes')
+const enterWith = async (login: string, password = PASSWORD) => {
+  const { status, headers, body } = await gym.ask('POST', '/api/password', { body: { login, password } })
+  return { status, body, cookie: cookieOf(headers) }
+}
+const me = async (cookie: string) => (await gym.ask('GET', '/api/me', { cookie })).body.person
+const put = (cookie: string, path: string, body: object) => gym.ask('PUT', path, { cookie, body })
+/** Somebody creates an account: a code, a username, a password and a name. */
+async function join(email: string, username: string, name = 'Asha') {
+  const { cookie } = await read(email)
+  expect((await me(cookie)).username).toBeUndefined()
+  for (const [path, body] of [['/api/me/username', { username }], ['/api/me/password', { password: PASSWORD }], ['/api/me', { name }]] as const) expect((await put(cookie, path, body)).status).toBe(200)
+  return cookie
+}
+
+test('an account of our own: username or address, and a password', async () => {
+  const first = await join('asha@example.com', 'asha')
+  expect(await all(first)).toEqual({ email: 'asha@example.com', ways: [], password: true, renamed: false })
+  for (const login of ['asha', '@Asha', ' ASHA@example.com ']) {
+    const { status, cookie } = await enterWith(login)
+    expect([status, (await me(cookie))?.username]).toEqual([200, 'asha'])
+  }
+  // Wrong is wrong, and nobody learns whether the account exists.
+  const answers = await Promise.all([enterWith('asha', OTHER), enterWith('asha@example.com', OTHER), enterWith('nobody', OTHER), enterWith('nobody@example.com', OTHER)])
+  expect(new Set(answers.map(({ status, body }) => `${status} ${body.error}`)).size).toBe(1)
+  expect(answers[0]).toMatchObject({ status: 401, cookie: '' })
+  // The same address is still the same person.
+  expect((await me((await come('google', 61, 'asha@example.com')).cookie)).username).toBe('asha')
+})
+
+test('wrong passwords are counted, also for somebody who does not exist, and a code still works', async () => {
+  await join('ravi@example.com', 'ravi')
+  for (const login of ['ravi', 'nobody-at-all']) {
+    for (let i = 0; i < 10; i++) expect((await enterWith(login, OTHER)).status).toBe(401)
+    expect(await enterWith(login)).toMatchObject({ status: 429, body: { error: expect.stringContaining('code by email') } })
+  }
+  expect((await read('ravi@example.com')).status).toBe(200)
+  // The right one begins to count anew.
+  await gym.env.DB.prepare('UPDATE code SET day = day - 1').run()
+  for (let i = 0; i < 9; i++) await enterWith('ravi', OTHER)
+  expect((await enterWith('ravi')).status).toBe(200)
+  expect((await enterWith('ravi', OTHER)).status).toBe(401)
+})
+
+test('a new password needs a new login, and signs out everybody else', async () => {
+  const cookie = await join('tara@example.com', 'tara')
+  const thief = (await enterWith('tara')).cookie
+  await gym.env.DB.prepare("UPDATE session SET createdAt = '2026-01-01T00:00:00.000Z'").run()
+  for (const old of [cookie, thief]) expect((await put(old, '/api/me/password', { password: OTHER })).status).toBe(403)
+  const fresh = (await read('tara@example.com')).cookie
+  expect((await put(fresh, '/api/me/password', { password: OTHER })).status).toBe(200)
+  expect([await me(thief), await me(cookie), (await me(fresh)).username]).toEqual([undefined, undefined, 'tara'])
+  expect([(await enterWith('tara')).status, (await enterWith('tara', OTHER)).status]).toEqual([401, 200])
+  // The first password of somebody who came another way signs out nobody.
+  const phone = (await come('google', 62, 'uma@example.com')).cookie, laptop = (await come('google', 62, 'uma@example.com')).cookie
+  expect((await put(laptop, '/api/me/password', { password: PASSWORD })).status).toBe(200)
+  expect((await me(phone)).username).toBe('gita-g')
+})
+
+test('the database shows no password, and a password that was not made slow is refused', async () => {
+  const cookie = await join('vik@example.com', 'vik')
+  const { results } = await gym.env.DB.prepare('SELECT password FROM account WHERE password IS NOT NULL').all()
+  expect(JSON.stringify(results)).not.toContain(PASSWORD)
+  expect(new Set(results.map(({ password }) => password)).size).toBe(results.length) // Equal passwords look different.
+  for (const password of ['three quick foxes', '', 7, null]) {
+    expect((await put(cookie, '/api/me/password', { password })).status).toBe(400)
+    expect((await gym.ask('POST', '/api/password', { body: { login: 'vik', password } })).status).toBe(400)
+  }
+  expect((await put('', '/api/me/password', { password: PASSWORD })).status).toBe(401)
+})
+
+test('whoever gets their address back also gets rid of a password that somebody else has set', async () => {
+  const early = await come('github', 63, { email: 'mine@example.com', verified: false })
+  expect((await put(early.cookie, '/api/me/password', { password: OTHER })).status).toBe(200)
+  await read('mine@example.com')
+  expect((await enterWith('mine@example.com', OTHER)).status).toBe(401)
+})
+
+test('everybody has a username, and can change it once', async () => {
+  const names: string[] = []
+  for (const id of [71, 72]) names.push((await me((await come('google', id, `g${id}@example.com`)).cookie)).username)
+  for (const name of names) expect(name).toMatch(/^gita-g(-\d{4})?$/)
+  expect(new Set(names).size).toBe(2)
+
+  const wim = await join('wim@example.com', 'wim', 'Wim')
+  const choose = async (cookie: string, username: unknown) => { const { status, body } = await put(cookie, '/api/me/username', { username: username as string }); return body.error ?? status }
+  for (const username of ['', 'ab', 'a'.repeat(21), '-wim', 'wim-', 'wi--m', 'w im', 'wim@example.com', 'wïm', null]) expect(await choose(wim, username)).toMatch(/^A username has/)
+  for (const username of ['admin', 'ad-min', 'Engineering-Gym']) expect(await choose(wim, username)).toMatch(/belongs to the team/)
+  expect(await choose(wim, names[0])).toMatch(/Somebody has/)
+  expect(await choose(wim, 'wim')).toBe(200) // The same one is no change.
+  expect((await all(wim)).renamed).toBe(false)
+  expect(await choose(wim, 'Wim_2')).toBe(200)
+  expect([(await me(wim)).username, (await all(wim)).renamed]).toEqual(['wim_2', true])
+  expect(await choose(wim, 'wim3')).toMatch(/changed your username once/)
+  // Nobody can pretend to be who Wim was.
+  const xia = await join('xia@example.com', 'xia')
+  expect(await choose(xia, 'wim')).toMatch(/Somebody has/)
+  expect((await enterWith('wim_2')).status).toBe(200)
+  expect((await enterWith('wim')).status).toBe(401)
+})
+
+test('two people cannot get the same username at the same moment', async () => {
+  const cookies = [(await read('one@example.com')).cookie, (await read('two@example.com')).cookie]
+  const answers = await Promise.all(cookies.map((cookie) => put(cookie, '/api/me/username', { username: 'same' })))
+  expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 409])
 })
 
 test('while new accounts are switched off, codes go only to people who have one', async () => {

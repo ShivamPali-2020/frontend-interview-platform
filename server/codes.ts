@@ -4,7 +4,7 @@ import type { Env } from './env.ts'
 import { sign } from './lock.ts'
 import { siteFor } from './site.ts'
 import { Stop } from './stop.ts'
-import { today } from './usage.ts'
+import { countHidden } from './usage.ts'
 
 /** So many codes go to one address on one day. The site has 100 a day for everybody together (docs/deploy.md). */
 const PER_DAY = 5
@@ -20,12 +20,7 @@ export const codes = (env: Env): RequestHandler => async (req, res) => {
   if (email.length > 254 || !ADDRESS.test(email)) throw new Stop(400, 'This does not look like an email address.')
   if (!(await siteFor(env)).rules.accounts && !(await DB.prepare('SELECT 1 FROM user WHERE email = ?').bind(email).first()))
     throw new Stop(403, 'New accounts are switched off at the moment. You can use the site without one.')
-  const [, counted] = await DB.batch([
-    DB.prepare('DELETE FROM code WHERE day < ?').bind(today()),
-    DB.prepare('INSERT INTO code (address, day, count) VALUES (?1, ?2, 1) ON CONFLICT DO UPDATE SET count = count + 1 WHERE count < ?3 RETURNING count')
-      .bind(await sign(secretOf(env, host)!, `code for ${email}`), today(), PER_DAY),
-  ])
-  if (!counted!.results.length) throw new Stop(429, `This address got ${PER_DAY} codes today, and that is the limit. The newest one works for ${CODE_MINUTES} minutes.`)
+  if (!(await countHidden(env, await sign(secretOf(env, host)!, `code for ${email}`), PER_DAY))) throw new Stop(429, `This address got ${PER_DAY} codes today, and that is the limit. The newest one works for ${CODE_MINUTES} minutes.`)
   await send(env, host, email, await authOf(env, host).api.createVerificationOTP({ body: { email, type: 'sign-in' } }))
   res.json({})
 }

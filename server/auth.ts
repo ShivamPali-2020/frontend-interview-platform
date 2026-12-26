@@ -4,7 +4,7 @@ import { emailOTP } from 'better-auth/plugins/email-otp'
 import type { GithubProfile } from 'better-auth/social-providers'
 import { NAMELESS, type Login, type Person, type Staff } from '../src/lib/api.ts'
 import type { Env } from './env.ts'
-import { isSigned } from './lock.ts'
+import { hide, isHidden, isSigned } from './lock.ts'
 import { siteFor } from './site.ts'
 import { Stop } from './stop.ts'
 
@@ -45,8 +45,10 @@ async function githubUser({ DB }: Env, token: string) {
 export const loginsOf = (env: Env, host: string): Login[] =>
   secretOf(env, host) ? [...(Object.keys(services(env)) as Login[]), ...(env.RESEND_API_KEY || isLocal(host) ? ['email' as const] : []), ...(isLocal(host) ? ['test' as const] : [])] : []
 
-/** The only addresses of Better Auth that are open. The last two answer only on your own computer. */
-export const AUTH_PATHS = ['/sign-in/social', '/link-social', '/callback/:service', '/sign-in/email-otp', '/sign-out', '/error', '/sign-up/email', '/sign-in/email']
+/** For the test login, only on your own computer. Everybody else goes through `passwords.ts`, which counts wrong passwords. */
+const LOCAL_PATHS = ['/sign-up/email', '/sign-in/email']
+/** The only addresses of Better Auth that are open. */
+export const AUTH_PATHS = ['/sign-in/social', '/link-social', '/callback/:service', '/sign-in/email-otp', '/sign-out', '/error', ...LOCAL_PATHS]
 
 /** With these tokens, somebody could act for you at Google or GitHub. Nothing here needs them. */
 const withoutTokens = async <T extends object>(account: T) => ({ data: { ...account, accessToken: null, refreshToken: null, idToken: null } })
@@ -58,7 +60,15 @@ const create = (env: Env, host: string) =>
     secret: secretOf(env, host),
     database: env.DB,
     socialProviders: services(env),
-    emailAndPassword: { enabled: isLocal(host) },
+    emailAndPassword: {
+      enabled: true,
+      password: {
+        hash: (password) => hide(secretOf(env, host)!, password),
+        // The test login works also for somebody who has tried out a password of their own.
+        verify: async ({ hash, password }) => (isLocal(host) && password === 'only-for-tests') || isHidden(secretOf(env, host)!, password, hash),
+      },
+    },
+    disabledPaths: isLocal(host) ? [] : LOCAL_PATHS,
     session: { expiresIn: STAY, updateAge: DAY },
     // The same confirmed address is the same person, whichever way they come. A login with another address opens their account
     // only after they have connected it themselves, while they were signed in.
@@ -93,28 +103,28 @@ export function authOf(env: Env, host: string) {
   return auth
 }
 
-type Known = { email: string; emailVerified: number; staff?: Staff | null }
+type Known = { username: string | null; email: string; emailVerified: number; staff?: Staff | null }
 /** The owner has the email address that is in the secret `OWNER`, and no table can change that. On your own computer, it is the test login with the name "Owner". */
-export function staffOf(env: Env, host: string, { email, emailVerified, staff }: Known): Staff | undefined {
+export function staffOf(env: Env, host: string, { email, emailVerified, staff }: Omit<Known, 'username'>): Staff | undefined {
   const owner = isLocal(host) ? email === 'owner@example.com' : !!emailVerified && email.toLowerCase() === env.OWNER?.trim().toLowerCase()
   return owner ? 'owner' : (staff ?? undefined)
 }
 
 /**
  * Who is asking? The login library can tell, too, but it needs more computing time for that than a request has for free.
- * So this checks the signature of its cookie, and asks the database once. `until` is when the login ends.
+ * So this checks the signature of its cookie, and asks the database once. `since` and `until` are when the login began and ends.
  */
 export async function personOf(env: Env, headers: Headers) {
   const [, token, signature] = /^(.+)\.(.+)$/.exec(getSessionCookie(headers) ?? '') ?? []
   const secret = secretOf(env, headers.get('host')!)
   const person =
     secret && token && (await isSigned(secret, token, signature!)) &&
-    (await env.DB.prepare('SELECT user.id, user.name, user.image, user.email, user.emailVerified, user.staff, session.expiresAt AS until FROM session JOIN user ON user.id = session.userId WHERE session.token = ? AND session.expiresAt > ?')
+    (await env.DB.prepare('SELECT user.id, user.name, user.username, user.image, user.email, user.emailVerified, user.staff, session.createdAt AS since, session.expiresAt AS until FROM session JOIN user ON user.id = session.userId WHERE session.token = ? AND session.expiresAt > ?')
       .bind(token, new Date().toISOString())
-      .first<Person & Known & { until: string }>())
+      .first<Person & Known & { since: string; until: string }>())
   if (!person) throw new Stop(401, 'Sign in first.')
-  const { id, name, image, until } = person
-  return { id, name, image, until, staff: staffOf(env, headers.get('host')!, person) }
+  const { id, name, username, image, since, until } = person
+  return { id, name, username, image, token, since, until, staff: staffOf(env, headers.get('host')!, person) }
 }
 
 /** For addresses that work without an account, too. */

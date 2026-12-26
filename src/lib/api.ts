@@ -3,11 +3,12 @@ import type { Provider } from '@/features/ai/config'
 // What the browser and the server say to each other. The server uses the same types.
 
 export type Login = 'google' | 'github' | 'email' | 'test'
-export type Person = { id: string; name: string; image?: string | null }
+/** Only you, your partners and the front desk see a username. It is missing until somebody has a name. */
+export type Person = { id: string; name: string; username?: string | null; image?: string | null }
 /** Who comes with a code has no name yet. Partners read this one until then. */
 export const NAMELESS = 'Somebody new'
-/** The address of your account, and the services that open it, too. */
-export type Ways = { email: string; ways: Login[] }
+/** The address of your account, and what opens it, too. Whoever has `renamed` themselves cannot do it again. */
+export type Ways = { email: string; ways: Login[]; password: boolean; renamed: boolean }
 /**
  * The ways to sign in on this site, who you are, which AI you have connected, and who practises with you. `free` is how many
  * free answers are left today, or would be after signing in. `call` says the same about the one interview that everybody gets
@@ -21,6 +22,7 @@ export type Me = {
   call?: 'free' | 'used' | 'full'
   partners: Partner[]
   challenges: Challenge[]
+  asks: Ask[]
   news?: News
   /** Whether people can write to the team at the moment. */
   messages: boolean
@@ -36,6 +38,8 @@ export type Synced = { changes: Change[]; cursor: number; more: boolean }
 
 /** `summary` is what the browser of this person wrote about their progress, as JSON (`src/lib/summary.ts`). */
 export type Partner = Person & { since: number; summary: string | null }
+/** Somebody typed a username to practise together. With a `name`, they ask you. Without one, you ask them, and see nothing of them yet. */
+export type Ask = { id: string; username: string | null; name: string | null; image: string | null }
 /** `sender` and `receiver` are the ids of two partners. */
 export type Challenge = { sender: string; receiver: string; slug: string; at: number }
 
