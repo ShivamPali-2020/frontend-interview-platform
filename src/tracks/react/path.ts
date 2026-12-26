@@ -11,4 +11,8 @@ const steps = [
   ['suspense', 'server-state', 'live-data', 'server-rendering', 'actions', 'react-toasts', 'react-cart', 'react-kanban', 'react-stream-chat'],
   ['routes', 'route-data', 'activity', 'zustand', 'redux', 'redux-async', 'react-form-builder', 'react-spreadsheet'],
 ]
-export default track.parts.map(({ title }, i) => ({ title, steps: steps[i]! })) satisfies Station[]
+export default [
+  ...track.parts.map(({ title }, i) => ({ title, steps: steps[i]! })),
+  // Not in the parts above, because their titles would say what was broken.
+  { title: 'Something is broken', steps: ['incident-focus', 'incident-requests', 'incident-reply', 'incident-patient', 'incident-auction'] },
+] satisfies Station[]

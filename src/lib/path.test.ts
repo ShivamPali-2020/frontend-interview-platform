@@ -50,7 +50,7 @@ test('in every station, what teaches comes first', () => {
 
 test('the paths of JavaScript and CSS have the whole series and all exercises', () => {
   const sizes = (track: string) => { const { stations, steps } = pathOf(track, rowsOf(), []); return [stations.length, steps.length] }
-  expect([sizes('javascript'), sizes('css')]).toEqual([[9, 57], [8, 29]])
+  expect([sizes('javascript'), sizes('css')]).toEqual([[10, 64], [8, 29]])
 })
 
 test('a video is a step of its own, counted through all seasons and without the extras', () => {

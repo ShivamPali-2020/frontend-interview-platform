@@ -1,0 +1,66 @@
+/** A file with some rows, each of which takes `work` milliseconds of computing. */
+function start({ rows, work }) {
+  mount({
+    'school.js': {
+      files: { 'test.csv': {} },
+      rowsOf: () => Array.from({ length: rows }, (_, i) => ({ name: `Pupil ${i + 1}` })),
+      check: async (row) => {
+        const end = performance.now() + work
+        while (performance.now() < end);
+        return row
+      },
+    },
+  })
+}
+const press = (name) => user.click(screen.getByRole('button', { name }))
+const status = () => screen.getByRole('status').textContent
+const CANCELLED = 'Cancelled. Nothing was imported'
+
+test('imports every row', async () => {
+  start({ rows: 300, work: 1 })
+  await press('Import')
+  await waitFor(() => expect(status(), 'the status').toBe('300 pupils imported'), { timeout: 3000 })
+})
+
+test('Cancel ends it at once', async () => {
+  start({ rows: 1500, work: 1 })
+  await press('Import')
+  await sleep(100)
+  const clicked = performance.now()
+  await press('Cancel')
+  await waitFor(() => expect(status(), 'the status').toBe(CANCELLED), { interval: 10 })
+  expect(performance.now() - clicked, 'milliseconds until it ended').toBeAtMost(300)
+})
+
+test('one sees how far it is, and can begin again after Cancel', async () => {
+  start({ rows: 700, work: 1 })
+  await press('Import')
+  const seen = new Set()
+  for (let i = 0; i < 12; i++) {
+    await sleep(25)
+    seen.add(status())
+  }
+  expect(seen.size).toBeAtLeast(3)
+  await press('Cancel')
+  await waitFor(() => expect(status()).toBe(CANCELLED))
+  await press('Import')
+  await waitFor(() => expect(status()).toBe('700 pupils imported'), { timeout: 3000 })
+}, { hidden: true })
+
+test('twenty thousand quick rows are still quick', async () => {
+  start({ rows: 20_000, work: 0 })
+  const began = performance.now()
+  await press('Import')
+  await waitFor(() => expect(status(), 'the status').toBe('20,000 pupils imported'), { timeout: 2000 })
+  expect(performance.now() - began, 'milliseconds').toBeAtMost(2000)
+}, { stage: 2 })
+
+test('Cancel is also quick when every row takes long', async () => {
+  start({ rows: 150, work: 20 })
+  await press('Import')
+  await sleep(100)
+  const clicked = performance.now()
+  await press('Cancel')
+  await waitFor(() => expect(status()).toBe(CANCELLED), { interval: 10 })
+  expect(performance.now() - clicked).toBeAtMost(300)
+}, { stage: 2, hidden: true })

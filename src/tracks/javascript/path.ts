@@ -11,5 +11,7 @@ export default [
   { title: '“this”, and copies of objects', steps: ['namaste-javascript/25', 'borrowed-methods', 'deep-clone'] },
   { title: 'Memory and caches', steps: ['lru-cache', 'cache', 'virtual-list'] },
   { title: 'When the network fails', steps: ['retry', 'analytics', 'autosave', 'token-refresh', 'optimistic', 'task-graph', 'resumable-upload'] },
+  // The title of a station must not say what was broken.
+  { title: 'Something is broken', steps: ['incident-bikes', 'incident-voucher', 'incident-birthday', 'incident-labels', 'incident-old-friends', 'incident-kitchen', 'incident-cancel'] },
   { title: 'Build your own', steps: ['use-state', 'use-effect', 'store', 'router', 'scheduler', 'signals', 'redux-tools', 'navigation', 'mini-query', 'mini-react'] },
 ] satisfies Station[]
