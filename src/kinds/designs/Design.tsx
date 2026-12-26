@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { lazy, Suspense, use, useEffect, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigationType, useSearchParams } from 'react-router'
 import { CURSORS, Pointer, Tick } from '@/design/board'
 import { getAnswers, getAttempts, getLessons, getRevisions, saveLesson, type Answer } from '@/lib/db'
 import { solving, type Saved } from '@/lib/progress'
@@ -37,8 +37,9 @@ function Way({ card, saved }: { card: Card; saved: Saved & { answers: Answer[] }
 
   const go = (to: Stop) => setParams({ step: to.toLowerCase() }, { replace: true })
   const goOn = () => go(stops[stops.indexOf(stop) + 1]!)
+  const back = useNavigationType() === 'POP'
   // In Chrome, `scrollTo` returns a promise, and an effect must not.
-  useEffect(() => { scrollTo(0, 0) }, [stop])
+  useEffect(() => { if (!back) scrollTo(0, 0) }, [stop])
 
   if (params.get('step') === 'solution' && stops.includes('Build')) return <Solved card={card} design={design} known={solving(card, saved).open} />
 

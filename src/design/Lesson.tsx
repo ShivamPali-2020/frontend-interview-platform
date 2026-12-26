@@ -1,5 +1,6 @@
 import { motion, useScroll } from 'motion/react'
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLocation, useNavigationType } from 'react-router'
 import type { Example, Teaching } from '@/lib/teaching'
 import { Blocks } from './Blocks'
 import { Rich } from './Text'
@@ -8,10 +9,21 @@ export const Title = ({ children }: { children: ReactNode }) => <h1 className="t
 export const Heading = ({ children }: { children: ReactNode }) => <h2 className="title mb-4 text-2xl">{children}</h2>
 export const Footer = ({ children }: { children: ReactNode }) => <footer className="flex flex-wrap items-center gap-3 border-t-[1.5px] border-dashed border-edge pt-6">{children}</footer>
 
-/** The scrolling page. The line at its edge shows how far you have read. */
+/** How far somebody had read when they left. The browser does not remember it for a sheet, and on a phone it looks before the text is there. */
+const places = new Map<string, number>()
+
+/** The scrolling page. The line at its edge shows how far you have read, and after "back" you are there again. */
 export function Page({ children }: { children: ReactNode }) {
   const page = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({ container: page })
+  const { pathname, search } = useLocation()
+  const back = useNavigationType() === 'POP'
+  useLayoutEffect(() => {
+    const sheet = innerWidth >= 1024 ? page.current! : document.documentElement
+    const place = back ? places.get(pathname + search) : 0
+    if (place !== undefined) sheet.scrollTop = place
+    return () => void places.set(pathname + search, sheet.scrollTop)
+  }, [])
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <motion.span aria-hidden style={{ scaleY: scrollYProgress }} className="absolute inset-y-0 left-0 z-1 w-1.5 origin-top bg-note max-lg:hidden" />

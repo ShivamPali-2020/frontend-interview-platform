@@ -12,6 +12,7 @@ import { Reminder } from '@/features/support/SupportNote'
 import { useAccount } from '@/lib/account'
 import { tracks } from '@/lib/registry'
 import { nameOf, stackOf, useRoles, type Role } from '@/lib/roles'
+import { goBack, labelOf, useWayBack, type Step } from '@/lib/wayBack'
 
 const PLACES = [{ to: '/', title: 'Today' }, { to: '/interview', title: 'Interview' }, { to: '/library', title: 'Library' }]
 
@@ -34,13 +35,13 @@ export function Shell({ children }: { children: ReactNode }) {
 const useOpenTopic = () => useLocation().pathname.split('/')[1]!
 
 function Header({ roles }: { roles?: Role[] }) {
-  const open = useOpenTopic()
-  const topic = tracks[open]
+  const way = useWayBack()
   const { person, logins, staff, waiting } = useAccount()
   return (
     <header className="bar sticky top-0 z-30 h-(--header) px-3 pt-3 sm:px-5">
       <div className="sheet flex h-14 items-center gap-1 rounded-full! pr-2.5 pl-3">
-        <Link to="/" className="group title flex items-center gap-2 whitespace-nowrap sm:gap-2.5 sm:text-lg"><Logo className="size-8 shrink-0" /><span className={`max-[27.5rem]:w-min max-[27.5rem]:text-[0.86rem] max-[27.5rem]:leading-[1.05] max-[27.5rem]:whitespace-normal md:max-[54rem]:sr-only ${roles && roles.length > 1 ? 'max-[30rem]:sr-only' : 'max-[24.3rem]:sr-only'} ${topic ? 'max-lg:full:sr-only' : ''}`}>Engineering Gym</span></Link>
+        <Link to="/" className="group title flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5 sm:text-lg"><Logo className="size-8 shrink-0" /><span className={way ? 'sr-only' : `max-[27.5rem]:w-min max-[27.5rem]:text-[0.86rem] max-[27.5rem]:leading-[1.05] max-[27.5rem]:whitespace-normal md:max-[54rem]:sr-only ${roles && roles.length > 1 ? 'max-[30rem]:sr-only' : 'max-[24.3rem]:sr-only'}`}>Engineering Gym</span></Link>
+        {way && <Back way={way} />}
         <nav aria-label="Main" className="ml-5 flex gap-1 max-md:hidden">
           {PLACES.map(({ to, title }) => (
             <NavLink key={to} to={to} end={to === '/'} className={to === '/interview' ? 'group btn-call relative mx-1.5 text-[0.94rem]' : 'group relative px-3.5 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink'}>
@@ -56,11 +57,9 @@ function Header({ roles }: { roles?: Role[] }) {
         </nav>
         <span className="flex-1" />
         <NavLink to="/interview" aria-label="Interview" className="btn-call relative size-10 shrink-0 p-0! md:hidden"><Icon name="phone" /><span className="absolute top-0 right-0"><Live /></span></NavLink>
-        {/* Where the row of topics is hidden, this leads back. */}
-        {topic && <Link to={`/${open}`} data-note={topic.colour} className="mr-1 hidden items-center gap-1.5 rounded-full border-[1.5px] border-edge bg-note py-1.5 pr-4 pl-2.5 text-[0.94rem] font-semibold whitespace-nowrap text-pen max-[22rem]:pr-2.5 max-[22rem]:pl-1.5 transition-transform hover:-translate-x-1 full:flex"><Icon name="back" /> {topic.title}</Link>}
         {roles && (
-          <button popoverTarget="rack" aria-label={`You train for ${nameOf(roles)}. Change it`} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-full border-[1.5px] border-edge bg-raised px-3 text-[0.94rem] font-bold whitespace-nowrap transition-colors hover:bg-panel sm:px-3.5 ${topic ? 'max-lg:full:hidden' : ''}`}>
-            <MiniBar roles={roles} /><span className="max-lg:hidden max-xl:full:hidden">{nameOf(roles)}</span>
+          <button popoverTarget="rack" aria-label={`You train for ${nameOf(roles)}. Change it`} className={`flex h-10 shrink-0 items-center gap-2.5 rounded-full border-[1.5px] border-edge bg-raised px-3 text-[0.94rem] font-bold whitespace-nowrap transition-colors hover:bg-panel sm:px-3.5 ${way ? 'max-lg:hidden' : ''}`}>
+            <MiniBar roles={roles} /><span className={way ? 'max-xl:hidden' : 'max-lg:hidden'}>{nameOf(roles)}</span>
           </button>
         )}
         <Coffee />
@@ -86,6 +85,18 @@ function Header({ roles }: { roles?: Role[] }) {
         </section>
       )}
     </header>
+  )
+}
+
+/** Every page below the places and the topics begins with this, where everybody looks for it. It says where it leads. */
+function Back({ way }: { way: Step }) {
+  const { name, tab, colour } = labelOf(way.to)
+  return (
+    <Link to={way.to} onClick={(event) => goBack(event, way)} data-note={colour} title={`Back to ${name}${tab ? `, ${tab}` : ''}`} className={`stick group ml-2 flex h-10 min-w-0 items-center gap-1.5 rounded-full border-[1.5px] border-edge pr-4 pl-2.5 text-[0.94rem] font-semibold ${colour ? 'bg-note text-pen' : 'bg-panel hover:bg-raised'}`}>
+      <Icon name="back" className="size-5 shrink-0 transition-transform group-hover:-translate-x-1" />
+      <span className="sr-only">Back to </span>
+      <span className="max-w-40 truncate xl:max-w-72">{name}{tab && <span className="max-lg:hidden"> · {tab}</span>}</span>
+    </Link>
   )
 }
 

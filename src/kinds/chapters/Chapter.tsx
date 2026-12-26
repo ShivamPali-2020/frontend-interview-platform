@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
 import { use, useState, ViewTransition } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Blocks } from '@/design/Blocks'
 import { Note, tiltOf } from '@/design/board'
 import { Folder } from '@/design/Folder'
@@ -28,7 +28,9 @@ export default function Chapter({ card }: { card: Card }) {
   const lesson = use(loadChapter(card))
   const progress = useLiveQuery(async () => (await getLessons()).find((l) => l.slug === lesson.slug) ?? { slug: lesson.slug }, [lesson.slug])
   const answers = useLiveQuery(getAnswers)
-  const [tab, setTab] = useState<Tab>('Learn')
+  // In the address, so that the way back leads to the same tab.
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.find((name) => name.toLowerCase() === params.get('step')) ?? 'Learn'
   const examples = lesson.steps.flatMap((step) => step.blocks.flatMap((b) => (typeof b === 'object' && 'run' in b ? b : [])))
   const [example, setExample] = useState(examples[0])
   // An example from the tutor. It opens in the lab until you go on.
@@ -45,7 +47,7 @@ export default function Chapter({ card }: { card: Card }) {
   const shown = solving && side === 'tutor' ? 'lab' : side
 
   function turnTo(next: Tab) {
-    setTab(next)
+    setParams({ step: next.toLowerCase() }, { replace: true })
     setTried(undefined)
   }
 
@@ -58,8 +60,8 @@ export default function Chapter({ card }: { card: Card }) {
   return (
     <div data-full className="workspace lg:grid-cols-2">
       <Folder label="Chapter" tabs={TABS} value={tab} onChange={turnTo}>
-        {/* A new key per tab starts each one at the top. */}
-        <Page key={tab}>
+        {/* A new key per tab starts each one at the top. It waits for what is on it, or it could not find the old place. */}
+        {(tab === 'Learn' || (progress && answers)) && <Page key={tab}>
           {tab === 'Learn' && (
             <>
               <Lesson lesson={lesson} picture={<Picture visual={lesson.visual} />} open={open} onRun={run}>
@@ -103,7 +105,7 @@ export default function Chapter({ card }: { card: Card }) {
             </>
           )}
           <Wrong />
-        </Page>
+        </Page>}
       </Folder>
 
       <div id="side" className="flex min-h-0 min-w-0 scroll-mt-(--header) flex-col gap-1">

@@ -12,6 +12,7 @@ import { LivePreview } from '@/lab/LivePreview'
 import { useSandbox } from '@/lab/useSandbox'
 import type { Files } from '@/lib/content'
 import { cardsOf, type Card } from '@/lib/registry'
+import { NEXT } from '@/lib/wayBack'
 import type { Design } from './load'
 
 /**
@@ -22,7 +23,6 @@ export function Solved({ card, design, known }: { card: Card; design: Design; kn
   const [open, setOpen] = useState(known)
   return (
     <div className="mx-auto max-w-6xl px-5 pt-6 pb-20">
-      <Link to={`/${card.track}/examples`} className="text-sm font-semibold text-accent underline decoration-2 underline-offset-3 hover:text-ink">All solved examples</Link>
       <AnimatePresence mode="popLayout" initial={false}>
         {!open && (
           <motion.div key="cover" className="relative z-1 mt-6 grid place-items-center *:col-start-1 *:row-start-1" exit={{ y: -380, rotate: 8, opacity: 0 }} transition={{ duration: 0.6, ease: [0.5, 0, 0.8, 0.5] }}>
@@ -131,7 +131,7 @@ function Example({ card, design: { setting, plan, drawing }, known }: { card: Ca
         <p className="hand mr-2 text-2xl text-accent">And now without looking:</p>
         <Link className="btn-primary" to={`${card.path}?step=build`}>Build it</Link>
         <Link className="btn" to={`${card.path}?step=draw`}>Draw it</Link>
-        {next && <Link className="btn" to={`${next.path}?step=solution`}>Next example: {next.title}</Link>}
+        {next && <Link className="btn" to={`${next.path}?step=solution`} state={NEXT}>Next example: {next.title}</Link>}
       </Footer>
     </article>
   )

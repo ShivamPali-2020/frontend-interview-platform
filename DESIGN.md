@@ -52,7 +52,8 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `hang` | A topic that hangs from the bar at the top. The open one hangs lower. One that comes later is grey, with a dashed edge |
 | `Strip` | A row of links that may be wider than a phone. It scrolls to the one that is open |
 | `Pills` | One choice out of a few. The dark part glides to it |
-| `workspace` | A page that fills the window with one or more sheets. Put `data-full` on it: the footer and the row of topics hide, and the bar shows the way back |
+| `workspace` | A page that fills the window with one or more sheets. Put `data-full` on it, and the footer and the row of topics hide |
+| The way back | At the left of the bar, in the colour of its topic. It says where it leads, and comes by itself ([architecture.md](docs/architecture.md#what-a-visitor-sees)). Do not put another one on a page |
 | `call` | The whole window for a video call. People, words and notes have a column of their own, so nothing lies on the work next to it. On a small screen, notes and work take turns. The bar at the top hides |
 | `Caller`, `Mirror` | The people on a call, as tiles with a name (`features/interview/Stage.tsx`). The tile of the interviewer says what they do, in words and with their face |
 | `Face` | The drawn head of an interviewer. All of them have the same lines, and differ in hair, colours and details. They are invented, and the page about interviews says so |
@@ -86,7 +87,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 
 - Look at the page by day and at night, on 1440, 820 and 390 pixels, and once with "Calm".
 - Nothing scrolls sideways, except the map, long lines of code, and rows of tabs on a phone.
-- The bar at the top has room for three plates and the way to the interview from 320 pixels on, for the cup ("Buy me a coffee") from 352, and for the button "Sign in" from 1104.
+- The bar at the top has room for three plates and the way to the interview from 320 pixels on, for the cup ("Buy me a coffee") from 352, and for the button "Sign in" from 1104. Next to a way back, the plates show from 1024. If it gets narrow, the name in the way back becomes shorter, and nothing else.
 - On a call, draw and type yourself while the interviewer talks, on every size.
 - Everything works with the keyboard, and the focus is visible.
 - Colour is never the only sign.

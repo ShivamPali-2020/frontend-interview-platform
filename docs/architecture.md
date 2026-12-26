@@ -26,7 +26,15 @@ So a new topic needs no change in the app, and neither does a new exercise. Only
 
 **Every page has a name** in `src/lib/pages.ts`: for the tab of the browser, for the numbers of the front desk, and for the file that search engines and chats read ([deploy.md](deploy.md#search-engines-and-links-in-a-chat)). Topics and exercises have theirs from their cards. A page of its own needs a line there.
 
-Three places stand in the bar at the top. **The topics hang below it, so that everybody sees at once what there is to learn.** Topics that come later hang at the end, in grey. A page with `data-full` fills the window and hides that row. The bar then shows the way back to the topic. In CSS, `full:` is the variant for it.
+Three places stand in the bar at the top. **The topics hang below it, so that everybody sees at once what there is to learn.** Topics that come later hang at the end, in grey. A page with `data-full` fills the window and hides that row. In CSS, `full:` is the variant for it.
+
+**On every page below a place or a topic, the bar begins with the way back**, such as "← JavaScript · Advanced". It comes by itself (`src/lib/wayBack.ts`), so a page needs no link of its own for it:
+
+- It leads to the page where you chose this one, and to the old place on it. A lesson has its open tab in the address (`?step=`), and its sheet remembers how far you have read (`Page` in `src/design/Lesson.tsx`).
+- Who follows a link in a lesson gets back to that lesson. After "Next: …", it is still the list, and not every exercise before. Such a link needs `state={NEXT}`.
+- All pages of the docs count as one, and so do the lobby, a call and its report.
+- Who comes from outside gets to the tab where the exercise stands.
+- Nothing is saved for it. The browser itself says which pages came before (`window.navigation`), also after a reload. For an old browser that cannot, the app remembers them until the next reload, and opens the page at its top.
 
 ## Folders
 
@@ -52,7 +60,7 @@ Three places stand in the bar at the top. **The topics hang below it, so that ev
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
 4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them: after you have solved the exercise or given up, or when you lift the cover of a solved example.
 
-The start page needs about 247 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview, the page of a topic, every single exercise and each small picture (`scene.tsx`) load when they are shown. If it gets too heavy, look at the lists of videos: they are almost half of all cards.
+The start page needs about 249 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview, the page of a topic, every single exercise and each small picture (`scene.tsx`) load when they are shown. If it gets too heavy, look at the lists of videos: they are almost half of all cards.
 
 A kind (`src/kinds/<kind>/index.ts`) says:
 

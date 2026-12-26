@@ -6,7 +6,7 @@ import { Folder } from '@/design/Folder'
 import { useAfter } from '@/features/path/GoOn'
 import { getEpisodes, saveEpisode, type Episode } from '@/lib/db'
 import type { Card, Video } from '@/lib/registry'
-import { isFor, useRoles } from '@/lib/roles'
+import { NEXT } from '@/lib/wayBack'
 import { courseOf } from '.'
 import { Player } from './Player'
 import { thumbnail, videoUrl } from './youtube'
@@ -16,7 +16,6 @@ const CONFIDENCE = ['Not rated', 'Shaky', 'Okay', 'Solid']
 /** The player, your notes, and all videos of one series. */
 export default function Series({ card }: { card: Card }) {
   const saved = useLiveQuery(getEpisodes)
-  const roles = useRoles()
   const [params, setParams] = useSearchParams()
   const [playing, setPlaying] = useState(false)
   const [show, setShow] = useState<'All' | 'To revise'>('All')
@@ -31,7 +30,7 @@ export default function Series({ card }: { card: Card }) {
   const following = course[course.findIndex((v) => v.id === current.id) + 1]
   // The path often goes on with an exercise, and not with the next video.
   const after = useAfter(current.id)
-  if (!saved || !roles) return null
+  if (!saved) return null
 
   function open(id: string) {
     setParams({ v: id }, { replace: true })
@@ -45,11 +44,10 @@ export default function Series({ card }: { card: Card }) {
 
   return (
     <div className="mx-auto grid max-w-7xl items-start gap-x-8 gap-y-3 px-5 pt-4 pb-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <p className="lg:col-span-2"><Link to={isFor(card, roles) ? `/${card.track}/watch` : '/library'} className="font-bold text-accent underline underline-offset-4 hover:text-ink">Back to all folders</Link></p>
       <section>
         <Player video={current} playing={playing} onPlay={() => open(current.id)} />
         <Details key={current.id} video={current} record={recordOf(current.id)} hasNext={!!current.ep && !!following} onFinish={finish}>
-          {after && after.slug !== following?.id && <p className="hand mt-4 text-2xl leading-tight text-muted">On your path, <Link to={after.path} className="text-accent underline decoration-2 underline-offset-4 hover:text-ink">“{after.title}”</Link> comes next.</p>}
+          {after && after.slug !== following?.id && <p className="hand mt-4 text-2xl leading-tight text-muted">On your path, <Link to={after.path} state={NEXT} className="text-accent underline decoration-2 underline-offset-4 hover:text-ink">“{after.title}”</Link> comes next.</p>}
         </Details>
       </section>
 

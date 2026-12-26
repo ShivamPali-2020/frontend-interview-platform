@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { pathOf, paths, type Step } from '@/lib/path'
 import { isFor, useRoles } from '@/lib/roles'
 import { useProgress } from '@/lib/useProgress'
+import { NEXT } from '@/lib/wayBack'
 
 /** Where the path goes on after an exercise or a video. If nothing is left behind it, then where you have left something out. */
 export function useAfter(slug: string): Step | undefined {
@@ -18,5 +19,5 @@ export function useAfter(slug: string): Step | undefined {
 /** At the end of an exercise: the next step of the path. */
 export function GoOn({ slug, className = 'btn-primary', onClick }: { slug: string; className?: string; onClick?: () => void }) {
   const after = useAfter(slug)
-  return after && <Link to={after.path} onClick={onClick} className={`${className} whitespace-normal!`}>Next: {after.title}</Link>
+  return after && <Link to={after.path} state={NEXT} onClick={onClick} className={`${className} whitespace-normal!`}>Next: {after.title}</Link>
 }

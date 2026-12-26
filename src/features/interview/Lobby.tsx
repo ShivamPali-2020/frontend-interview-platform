@@ -154,7 +154,6 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
   return (
     <div data-note={ROUNDS[topic].colour} className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-9 px-5 pt-7 pb-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_1fr]">
       <header>
-        <p className="mb-6"><Link to={solved ? solved.card.path : '/interview'} className="font-bold text-accent underline underline-offset-4 hover:text-ink">{solved ? 'Back to your code' : 'Back to all rounds'}</Link></p>
         <h1 className="title text-5xl leading-[1.04] sm:text-6xl">
           {setup.minutes} minutes {solved ? <>about <span className="marker">your own code</span></> : <>of <span key={topic} className="marker">{topic}</span></>}, with {who}
         </h1>
