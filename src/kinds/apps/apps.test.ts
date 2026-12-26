@@ -13,8 +13,8 @@ beforeAll(() => {
 })
 stopTimers()
 
-/** Also the step "Build" of a design. */
-const apps = cards.filter(({ kind, stops }) => kind === 'apps' || stops?.includes('Build'))
+/** Also what is broken, and the step "Build" of a design. */
+const apps = cards.filter(({ kind, stops }) => ['apps', 'incidents'].includes(kind) || stops?.includes('Build'))
 
 test.each(mine(apps))('the solution of $slug passes every check', async (card) => {
   const { tests, locked, starter } = await loadApp(card)

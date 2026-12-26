@@ -145,7 +145,7 @@ function Lobby({ past, saved, drawing, solved }: LobbyProps) {
     const full: Setup = { ...setup, resume: read('resume'), job: read('job'), problem: about && (await loadDesign(about)).call, prepared: board.length > 0, defends: solved?.card.slug }
     const drawn = deal(full, await getDrawn())
     await countDrawn(textsIn(drawn))
-    const system = interviewer(full, past, drawn, exercise, solved?.card.kind === 'pages')
+    const system = interviewer(full, past, drawn, exercise, solved?.card.kind)
     const id = await addInterview({ ...full, system, messages: opening({ ...full, code, board }, hello(full, exercise)), startedAt: Date.now(), used: 0, code, board, cost: 0 })
     navigate(`/interview/${id}`, { state: { camera: !!camera.stream } })
   }

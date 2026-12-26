@@ -15,6 +15,7 @@ Practice comes first, in every topic.
 - **Problems.** One file of JavaScript and a real situation. A shopper types one word, and the search service receives eleven requests. When your first version works, the requirements change.
 - **Apps.** Small React apps with several files, as in a machine coding round. The app runs while you type.
 - **Broken pages.** A footer in the middle of the screen, a menu behind a video. You repair the CSS and see the page at once, on every width, and the checks measure what the browser really draws.
+- **Incidents.** Since eleven o'clock, every visitor asks the server forty times a second. You get the messages, the log and the code. Make it happen, say what it was, repair it, and write down how it never comes back.
 - **Output-based magic.** What does this code print? Tap the lines in the right order, then it really runs, and each line lands next to your guess. For CSS, you choose the picture that the browser will draw.
 - **A path through every topic.** For everybody who would rather learn first: stations with videos and lessons, and then a problem. It knows where you are, and you can skip what you know.
 - **Chapters.** A React course, told as the story of one product. Every chapter explains the idea first, with examples that run. Then comes a problem, and then the interview questions.

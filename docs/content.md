@@ -7,6 +7,7 @@ Every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. As soon as it i
 | `problems` | One file of JavaScript with checks | `starter.js`, `solution.js`, `tests.js`, `scene.tsx` |
 | `apps` | A small React app with several files | `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `pages` | A page with a complaint. You repair its CSS | `starter/page.html`, `starter/styles.css`, `solution/styles.css`, `tests.js`, `scene.tsx` |
+| `incidents` | Something is broken for real people. You find out why, and repair it | `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `chapters` | A lesson, a lab and interview questions | `learn.md`, `before/`, `after/`, `check.js` |
 | `designs` | A big frontend, in five steps | `learn.md`, `simulate.ts` and `simulate.test.ts`, `Stage.tsx`, `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `playgrounds` | An idea that you can touch | `Page.tsx` and whatever it needs |
@@ -16,7 +17,7 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 
 **For every kind:**
 
-- The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`, and those of pages with `css-`.
+- The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`, those of pages with `css-`, and those of incidents with `incident-`.
 - **`order`** counts from 1 inside one kind of one track, without gaps. In a course it counts inside its `part`. To put something in the middle, move the others up.
 - **The path.** Put the slug into `src/tracks/<track>/path.ts`, at the station where it fits. A station is one idea: first what teaches it, then what to do with it. A test fails until every exercise stands there exactly once.
 - **`roles`** are only for an exercise that not everybody needs who learns the topic. A design always has them, because "System design" belongs to frontends and to backends.
@@ -27,7 +28,7 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 
 | Tab | What is in it |
 | --- | --- |
-| Practice | `problems`, `apps` and `pages` up to "Intermediate", the simulators and apps of `designs` |
+| Practice | `problems`, `apps`, `pages` and `incidents` up to "Intermediate", the simulators and apps of `designs` |
 | Output-based magic | the questions in `output.md`: what does this code print, or draw? |
 | Advanced practice | the same kinds with the level "Advanced", the whiteboard and the interview of `designs` |
 | Rapid fire | the `questions` of all chapters and designs, and `questions.md` |
@@ -44,7 +45,7 @@ A link to a good page elsewhere needs no folder. It is one line in `resources` i
 2. **One idea is hard, not ten.** A reader should be able to say afterwards what they learned.
 3. **The twist comes from the business.** The first version works, and then real life changes one thing that breaks an easy solution.
 4. **It says everything that is checked.** Hidden checks look at stated requirements in ways that people forget. They never test a surprise.
-5. **It gives nothing away.** Title, setting and picture show the problem, never the solution. Search engines and chats show the title, the setting and the first of the `concepts` to everybody, so put the word first that people would search for.
+5. **It gives nothing away.** Title, setting and picture show the problem, never the solution. Search engines and chats show the title, the setting and the first of the `concepts` to everybody, so put the word first that people would search for. For the same reason, a setting has at most about 150 letters.
 6. **It is honest about its limits.** `tradeoffs` say when another way is better, and `production` what real code needs on top.
 
 Use short sentences and simple words. Names and places can come from anywhere, but keep one story per exercise.
@@ -144,9 +145,32 @@ test('the price is inside its card, on every screen', async () => {
 - **Several good repairs must pass.** Measure the result, and never look for a certain property, unless the brief asks for it. Allow one pixel of difference, for windows from 250 to 1200 pixels high and for wider fonts, such as Verdana.
 - `pnpm exec vitest run --project 'pages-*'` runs them in the Chrome of your computer, because the pretend browser of the other tests knows no layout. Without Chrome they are skipped, so don't take a skipped test for a good one.
 
+## An incident
+
+Something worked, and now it does not, or not for everybody. People get messages, a log and the code, but no task that says what to build. They make it happen, say what it was, repair it, and write down how it never comes back.
+
+It is an app that is broken. With an `App.tsx` it is a React app. In a topic without React, `index.js` fills the element `#root`, and the files import each other with their full names (`./api.js`). On top of the brief of an app, `IncidentBrief` from `@/kinds/incidents` has:
+
+| Field | What it is |
+| --- | --- |
+| `reports` | Messages with a name and a time. The first one complains, and one of them seems to contradict it |
+| `log` | Lines such as `11:05:00 WARN GET /rooms: 1,120 requests a second from 28 open pages` |
+| `suspects` | Four short names of causes. One is `guilty`. `why` says what speaks for or against it |
+| `report` | An interview question: how does it never come back? With a strong answer, in paragraphs |
+
+- **One can make it happen in the preview**, and `problem` says how, step by step. If it needs a slow network or a whole day, a locked file plays that, and quicker than in real life.
+- **The evidence is enough.** Whoever reads all messages, the log and the code can rule out three suspects without a guess. `why` never uses anything that does not stand there.
+- **The numbers fit together.** An answer takes 25 ms, so there are forty requests a second. Calculate them, or measure them.
+- **Nothing names the cause** before it is found: not the title, the setting, the `concepts` (the first is always `debugging`) or the station in the path. So all incidents of a topic stand at one station.
+- **The twist is what happens after the repair**: a second way into the same mistake, or something that the repair made visible.
+- A repair that only hides the symptom fails, such as a reload, a longer wait or a focus that is put back by hand. Say so in `constraints`.
+- `production` and `report` are about the next time: a test, an alarm, a limit, a rule. Blame nobody.
+
+They run with the apps: `pnpm exec vitest run --project 'apps-*' -t <slug>`.
+
 ## The picture of an exercise
 
-Problems, apps and pages have a small moving picture, `scene.tsx`. It is drawn on 240 by 120, in one colour, and shows the problem.
+Problems, apps, pages and incidents have a small moving picture, `scene.tsx`. It is drawn on 240 by 120, in one colour, and shows the problem.
 
 ```tsx
 import { delay, range } from '@/design/timing'

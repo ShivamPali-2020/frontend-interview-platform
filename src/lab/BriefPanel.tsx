@@ -20,6 +20,10 @@ type BriefProps = {
   item: Case
   /** Missing until saved data has loaded. */
   state?: CaseState
+  /** Instead of the sentence about what is going wrong. */
+  evidence?: ReactNode
+  /** Something to write, once the solution is open. */
+  report?: ReactNode
   /** What the solution must look like from the outside. */
   contract: ReactNode
   /** Rendered only when the solution is open. */
@@ -28,16 +32,16 @@ type BriefProps = {
 }
 
 /** The left side of every workspace: Solve, Review and Explanation. */
-export function BriefPanel({ item, state, contract, reference, review }: BriefProps) {
+export function BriefPanel({ item, state, evidence, report, contract, reference, review }: BriefProps) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Solve')
   const { due = false, twistOpen = false, unlocked = false } = state?.progress ?? {}
   return (
     <Folder label="The case" tabs={TABS} value={tab} onChange={setTab}>
       {/* A new key per tab starts each one at the top. */}
       <div key={tab} role="tabpanel" className="min-h-0 flex-1 overscroll-contain px-5 py-5 leading-relaxed lg:overflow-auto">
-        {tab === 'Solve' && <SolvePanel item={item} contract={contract} twistOpen={twistOpen} due={due} />}
+        {tab === 'Solve' && <SolvePanel item={item} evidence={evidence} contract={contract} twistOpen={twistOpen} due={due} />}
         {tab === 'Review' && state && <ReviewPanel item={item} attempts={state.attempts} review={review} onLoad={state.replace} />}
-        {tab === 'Explanation' && (unlocked ? <ExplanationPanel item={item} reference={reference} show={review.show} nextReview={due ? undefined : state?.revision?.dueAt} /> : (
+        {tab === 'Explanation' && (unlocked ? <ExplanationPanel item={item} report={report} reference={reference} show={review.show} nextReview={due ? undefined : state?.revision?.dueAt} /> : (
           <div className="space-y-4">
             <p className="text-muted">This opens when every check passes, including the twist.</p>
             <button className="btn" onClick={() => confirm('Reveal the solution? This will come back for revision tomorrow.') && reveal(item.slug)}>Give up and reveal</button>
@@ -48,7 +52,7 @@ export function BriefPanel({ item, state, contract, reference, review }: BriefPr
   )
 }
 
-function SolvePanel({ item: m, twistOpen, due, contract }: { item: Case; twistOpen: boolean; due: boolean; contract: ReactNode }) {
+function SolvePanel({ item: m, twistOpen, due, evidence, contract }: { item: Case; twistOpen: boolean; due: boolean } & Pick<BriefProps, 'evidence' | 'contract'>) {
   return (
     <article className="max-w-prose space-y-7">
       <ViewTransition name={`note-${m.slug}`} default="none" share="auto">
@@ -73,7 +77,7 @@ function SolvePanel({ item: m, twistOpen, due, contract }: { item: Case; twistOp
         </motion.section>
       )}
       <div className="space-y-3">{m.story.map((p) => <p key={p}><Rich text={p} /></p>)}</div>
-      <Section title="What is going wrong"><p><Rich text={m.problem} /></p></Section>
+      {evidence ?? <Section title="What is going wrong"><p><Rich text={m.problem} /></p></Section>}
       <Section title="Requirements"><List items={m.requirements} /></Section>
       {contract}
       <Section title="Constraints"><List items={m.constraints} /></Section>
@@ -133,10 +137,11 @@ function ReviewPanel({ item, attempts, review, onLoad }: { item: Case; attempts:
   )
 }
 
-function ExplanationPanel({ item: m, reference, show, nextReview }: { item: Case; reference: ReactNode; show: Review['show']; nextReview?: number }) {
+function ExplanationPanel({ item: m, report, reference, show, nextReview }: { item: Case; show: Review['show']; nextReview?: number } & Pick<BriefProps, 'report' | 'reference'>) {
   return (
     <article className="space-y-7">
       <div className="max-w-prose space-y-3">{m.discovery.map((p) => <p key={p}><Rich text={p} /></p>)}</div>
+      {report && <Section title="Write the report">{report}</Section>}
       <Section title="Reference solution"><Suspense fallback={<p className="text-muted">Loading…</p>}>{reference}</Suspense></Section>
       <Together slug={m.slug} show={show} />
       <Section title="Trade-offs and alternatives"><List items={m.tradeoffs} /></Section>

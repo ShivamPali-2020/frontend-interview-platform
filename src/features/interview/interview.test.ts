@@ -210,7 +210,7 @@ describe('the instructions of the interviewer', () => {
     // Only the change at the end comes by chance.
     expect(textsIn(deal(call, nothing))).toHaveLength(1)
     const page = { ...call, topic: 'Machine coding' } as const
-    expect([true, false].map((isPage) => interviewer(page, [], deal(page, nothing), exercise, isPage).includes('There is no JavaScript in it'))).toEqual([true, false])
+    expect(['pages', 'incidents', 'apps'].map((kind) => /They (repaired a page|found out why|write a React app)/.exec(interviewer(page, [], deal(page, nothing), exercise, kind))?.[1])).toEqual(['repaired a page', 'found out why', 'write a React app'])
   })
 
   test('the interviewer reads your résumé and the job, if you give them', () => {

@@ -1,4 +1,4 @@
-import { use, useEffect, useMemo, useRef, useState } from 'react'
+import { use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Folder } from '@/design/Folder'
 import { List, Section } from '@/design/Text'
 import { DefendIt } from '@/features/interview/Ring'
@@ -29,9 +29,17 @@ const page: Review = {
     'whether it repairs the cause or hides the symptom, the choice of layout (normal flow, flexbox, grid, positioning), what happens with longer texts, other languages, larger fonts and other widths, the cascade and specificity, fixed numbers and !important, accessibility, browser support and maintainability',
   show,
 }
+const repair: Review = {
+  subject: 'repair of a broken app',
+  criteria:
+    'whether it repairs the cause or hides the symptom, whether the same mistake is left in another place, what else the change does, how small and readable it is, what happens when something fails or answers late, what it cleans up, and which test would have caught the mistake',
+  show,
+}
+
+type BuildProps = { card: Card; /** For an incident: what is known about it. */ evidence?: ReactNode; /** What you write when it is over. */ report?: ReactNode }
 
 /** An app with several files, or a page with its CSS. */
-export default function Build({ card }: { card: Card }) {
+export default function Build({ card, evidence, report }: BuildProps) {
   const item = use(loadApp(card))
   const isPage = 'page.html' in item.starter
   // Several files are saved as one JSON draft, so storage works the same as for problems.
@@ -63,9 +71,11 @@ export default function Build({ card }: { card: Card }) {
       <BriefPanel
         item={item}
         state={state}
-        review={isPage ? page : app}
+        review={isPage ? page : evidence ? repair : app}
+        evidence={evidence}
+        report={report}
         contract={<Section title={isPage ? 'What the checks measure' : 'What the checks look for'}><List items={item.screen} /></Section>}
-        reference={<Reference card={card} />}
+        reference={<Reference card={card} marked={!!evidence} />}
       />
       {state && (
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] xl:grid-rows-[minmax(0,1fr)]">
@@ -93,12 +103,14 @@ export default function Build({ card }: { card: Card }) {
   )
 }
 
-function Reference({ card }: { card: Card }) {
+/** With `marked`, one sees which lines have changed. */
+function Reference({ card, marked }: { card: Card; marked: boolean }) {
+  const { starter } = use(loadApp(card))
   const files = use(loadSolution(card))
-  const [active, setActive] = useState('App.tsx' in files ? 'App.tsx' : 'styles.css')
+  const [active, setActive] = useState(Object.keys(files).find((name) => files[name] !== starter[name])!)
   return (
     <Folder label="Solution files" tabs={Object.keys(files)} value={active} onChange={setActive} show={(name) => <span className="font-mono text-xs">{name}</span>}>
-      <div className="h-[28rem]"><Editor key={active} value={files[active]!} language={languageOf(active)} readOnly /></div>
+      <div className="h-[28rem]"><Editor key={active} value={files[active]!} language={languageOf(active)} compare={marked ? (starter[active] ?? '') : undefined} readOnly /></div>
     </Folder>
   )
 }

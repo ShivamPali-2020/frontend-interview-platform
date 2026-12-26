@@ -70,6 +70,8 @@ export default {
 } satisfies Kind
 ```
 
+Apps, broken pages, incidents and the app of a design share one page, `src/kinds/apps/Build.tsx`, with the files, the preview and the checks. An incident gives it two more parts: the evidence before the requirements, and the report after the discovery.
+
 ## Roles
 
 A **role** is what somebody trains for: frontend, backend or testing. People put one or several on a bar, as plates (`src/design/Barbell.tsx`). Frontend and backend together are "Full stack". The rules are in `src/lib/roles.ts`.
@@ -94,7 +96,7 @@ A **role** is what somebody trains for: frontend, backend or testing. People put
 
 Every topic has the same tabs in the same order: first what you do, then what teaches it. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one. `/<track>` opens the first, which is Practice.
 
-- **A kind says where its exercises belong**, in `places`. Chapters go to Learn. Problems, apps and broken pages go to Practice, or to Advanced practice if their level is "Advanced" (`byLevel`).
+- **A kind says where its exercises belong**, in `places`. Chapters go to Learn. Problems, apps, broken pages and incidents go to Practice, or to Advanced practice if their level is "Advanced" (`byLevel`).
 - **An exercise can be in several tabs.** A design has its lesson in Learn, the simulator and the app in Practice, and the whiteboard and the interview in Advanced practice. `steps` names them, and the note opens at the first one that is not done.
 - **Output-based magic** plays the questions of `output.md` (`src/features/output/`). First you say what the code does, then it runs in the locked frame, and each line lands next to your guess. `?q=3` is the address of one. The answer is saved like the one to an interview question.
 - **Solved examples** is for finished designs (`solved`). Its notes lead to `?step=solution`, where a cover lies on the solution (`src/kinds/designs/Solved.tsx`). Nothing counts there, and lifting the cover does not open the solution in "Build".
@@ -128,7 +130,7 @@ Everything that you make is saved in your browser, in IndexedDB. `src/lib/db.ts`
 - The database is called `casework`, after the first name of this app. Renaming it would lose everybody's progress.
 - A change of the tables needs a new `db.version(n)`. Never edit an old one. A new table with something that people make also goes into `YOURS`, or no backup and no other device would get it.
 - **Rows need the same key on every device**: a slug, an address or a time, never a number that the browser counts up.
-- Progress is never stored, only calculated: `progressOf` for problems, apps and broken pages, a rule in `index.ts` for the other kinds.
+- Progress is never stored, only calculated: `progressOf` for problems, apps, broken pages and incidents, a rule in `index.ts` for the other kinds.
 - After a solved problem you rate yourself. "Shaky" brings it back after one day, "okay" after three, "solid" after seven, then after twice as long each time. When it is due, its solution is locked again.
 
 ## The code that you write runs in a locked frame

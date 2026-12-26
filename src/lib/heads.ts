@@ -61,6 +61,7 @@ const list = new Intl.ListFormat('en')
 const KIND: Record<string, (card: Card, topic: string) => string> = {
   problems: ({ setting }, topic) => `${setting} Solve it in ${topic}, with checks that run in your browser.`,
   apps: ({ setting }, topic) => `${setting} Build it in ${topic}, with checks that run in your browser.`,
+  incidents: ({ setting }) => `${setting} Read the messages and the log, find out why, and repair it.`,
   pages: ({ setting }, topic) => `${setting} Find the reason, and repair the ${topic} in your browser.`,
   designs: ({ setting }) => `${setting} Find the design, break it in a simulator, draw it, then defend it.`,
   playgrounds: ({ setting }) => `${setting} A small experiment in your browser.`,

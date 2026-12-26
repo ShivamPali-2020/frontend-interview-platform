@@ -8,7 +8,7 @@ Practice for engineering interviews: problems, apps, broken pages, a React cours
 - `pnpm ship` puts it online for everybody. Only the owner decides that, each time.
 - One dev server or preview at a time in this folder: they share a database in `.cloudflare/`.
 - Run every tool through pnpm (`pnpm exec …`). `.npmrc` pins Node 24, because the build reads TypeScript directly.
-- One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*`, `pages-*` (needs Chrome), `chapters-*` and `designs-*`. The app of a design runs with `apps-*`, and its simulator with `--project unit`, like everything else and the server.
+- One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*` (incidents, too), `pages-*` (needs Chrome), `chapters-*` and `designs-*`. The app of a design runs with `apps-*`, and its simulator with `--project unit`, like everything else and the server.
 
 ## Where things are
 
@@ -28,7 +28,7 @@ These documents are part of the code. If you change how something works, change 
 ## Rules
 
 **Exercises**
-- **No spoilers.** The owner solves them, too. Never print, quote or summarise solutions, hidden checks or locked twists in chat unless asked. Commit content separately from app code.
+- **No spoilers.** The owner solves them, too. Never print, quote or summarise solutions, hidden checks, locked twists or causes of incidents in chat unless asked. Commit content separately from app code.
 - The same goes for everybody else's eyes: titles, descriptions and the HTML of a page are public ([deploy.md](docs/deploy.md#search-engines-and-links-in-a-chat)).
 - **While somebody solves, nothing helps them:** no AI, no suggestions in the editor, no solution. A hidden check that fails says only "Hidden check failed". The solution opens when it is solved or given up, and loads only then. The one exception is the tab "Solved examples" of the designs: each has a cover, and loads when somebody lifts it.
 - **A review explains why** something could be better. It never rewrites the code.

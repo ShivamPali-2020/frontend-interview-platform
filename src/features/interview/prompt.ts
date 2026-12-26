@@ -70,8 +70,13 @@ ${EDITOR}`,
   project: `# Their code
 They write a React app in TypeScript, and it runs next to the code. <file> shows you every file that changed, and <preview> the errors and the console of the running app. They have React, React Router, Redux Toolkit, Zustand and Tailwind classes, but no other package and no server, so they invent data and delays themselves.`,
 }
-const PAGE = `# Their code
-They repaired a page of HTML and CSS, and it runs next to the code. <file> shows you every file that changed, and <preview> the errors. There is no JavaScript in it.`
+/** What they have done to an exercise that was broken, by its kind. */
+const REPAIRED: Record<string, string> = {
+  pages: `# Their code
+They repaired a page of HTML and CSS, and it runs next to the code. <file> shows you every file that changed, and <preview> the errors. There is no JavaScript in it.`,
+  incidents: `# Their code
+Something in this app was broken for real people. They found out why, and repaired it, and now it runs next to the code. <file> shows you every file that changed, and <preview> the errors and the console of the running app. Ask also how they found it, what they ruled out, and what would have caught it earlier.`,
+}
 
 /** The blocks for the sheet that lies next to their work. In a call about their own code, the task is on it from the start. */
 const sheet = (defends: boolean, minutes: number) => `# The sheet
@@ -169,8 +174,8 @@ ${reports.slice(-4).flatMap((r) => r.missed.map((m) => `- ${m.concept}`)).join('
 const describe = ({ title, problem, requirements, twist }: Pick<CaseBrief, 'title' | 'requirements' | 'problem' | 'twist'>) => `${title}. ${problem}
 ${[...requirements, ...twist.requirements].map((requirement) => `- ${requirement}`).join('\n')}`
 
-/** Instructions for the interviewer. Saved with the interview, because Claude refuses a conversation whose instructions changed. `page` means that the exercise is about CSS. */
-export function interviewer(setup: Setup, past: Interview[], deal: Deal, exercise?: Parameters<typeof describe>[0], page = false) {
+/** Instructions for the interviewer. Saved with the interview, because Claude refuses a conversation whose instructions changed. `kind` is the one of the exercise. */
+export function interviewer(setup: Setup, past: Interview[], deal: Deal, exercise?: Parameters<typeof describe>[0], kind = '') {
   const { name, face, accent } = personOf(setup)
   const { topic, level, minutes } = setup
   return `You are ${name}, a staff frontend engineer, and you interview a candidate on a video call. Your vote decides whether they get the job. ${STYLES[face]}
@@ -188,7 +193,7 @@ ${exercise ? '' : `${start(setup)}
 
 `}${sheet(!!exercise, minutes)}
 
-${page ? PAGE : SCREENS[screenOf(topic)]}
+${REPAIRED[kind] ?? SCREENS[screenOf(topic)]}
 
 # How you interview
 - Casual words, difficult questions. ${exercise ? 'No' : 'As soon as the task is on the table, no'} definitions, no trivia, and nothing that one learned sentence answers. Every question comes from a realistic detail that makes the usual answer fail.

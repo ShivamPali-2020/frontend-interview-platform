@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Blocks } from '@/design/Blocks'
 import { Rich } from '@/design/Text'
 import { feedbackQuestion } from '@/features/ai/prompts'
 import { Ask } from '@/features/ai/ui'
 import type { Question } from '@/kinds/chapters'
 import { saveAnswer, type Answer } from '@/lib/db'
+import { parseAnswer } from '@/lib/teaching'
 import type { Asked } from './load'
 
 type AnswerProps = { question: Question; saved?: Answer; children?: ReactNode }
@@ -71,7 +73,7 @@ export function QuestionCard({ question, saved }: AnswerProps) {
         {open ? (
           <div className="rise w-full">
             <h4 className="hand mb-1 text-xl text-accent">A strong answer</h4>
-            <p className="leading-relaxed"><Rich text={question.a} /></p>
+            <Blocks items={parseAnswer(question.a)} />
             <Verdict question={question} />
           </div>
         ) : <button className="btn" onClick={() => setOpen(true)}>Compare with a strong answer</button>}
