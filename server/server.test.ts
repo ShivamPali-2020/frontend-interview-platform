@@ -28,7 +28,7 @@ test('the tables fit to the login library, also after an update of it', async ()
 
 test('without a login, only the question who you are gets an answer', async () => {
   const { ask } = gym
-  expect((await ask('GET', '/api/me')).body).toEqual({ logins: ['test'], messages: true, services: [], partners: [], challenges: [] })
+  expect((await ask('GET', '/api/me')).body).toEqual({ logins: ['email', 'test'], messages: true, services: [], partners: [], challenges: [], asks: [] })
   expect(await ask('POST', '/api/sync', { body: { since: 0, changes: [] } })).toMatchObject({ status: 401, body: { error: 'Sign in first.' } })
   expect((await ask('POST', '/api/partners/invites')).status).toBe(401)
   expect((await ask('GET', '/api/nothing')).status).toBe(404)
@@ -194,7 +194,7 @@ test('people see nothing of each other, until one invites the other', async () =
   expect((await eve.ask('GET', '/api/me')).body).toMatchObject({ partners: [], challenges: [] })
 
   const { partners } = (await bob.ask('GET', '/api/me')).body
-  expect(partners).toEqual([{ id: ann.id, name: 'ann', image: null, since: expect.any(Number), summary: '{"solved":{"debounce":2000}}' }])
+  expect(partners).toEqual([{ id: ann.id, name: 'ann', username: 'ann', image: null, since: expect.any(Number), summary: '{"solved":{"debounce":2000}}' }])
   expect((await ann.ask('GET', '/api/me')).body.partners).toMatchObject([{ id: bob.id, summary: null }])
 
   // The code stays closed until bob has solved or revealed the problem, too.
@@ -218,6 +218,40 @@ test('people see nothing of each other, until one invites the other', async () =
   expect((await bob.ask('GET', `/api/partners/${ann.id}/solutions/debounce`)).status).toBe(404)
 })
 
+test('a username is enough to ask somebody, and they decide', async () => {
+  const [mo, nia, oz] = await Promise.all(['mo', 'nia', 'ozz'].map((name) => gym.person(`${name}-a`)))
+  const asksOf = async (person: typeof mo) => (await person!.ask('GET', '/api/me')).body.asks
+  const partnersOf = async (person: typeof mo) => (await person!.ask('GET', '/api/me')).body.partners.map((p: { name: string }) => p.name)
+  for (const person of [mo, nia, oz]) await person!.ask('GET', '/api/me') // They get their usernames.
+
+  expect((await mo!.ask('POST', '/api/partners/asks/NIA-a')).status).toBe(200)
+  // Whoever asks sees nothing new. Whoever is asked sees who it is.
+  expect(await asksOf(mo)).toEqual([{ id: nia!.id, username: 'nia-a', name: null, image: null }])
+  expect(await asksOf(nia)).toEqual([{ id: mo!.id, username: 'mo-a', name: 'mo-a', image: null }])
+  expect(await partnersOf(mo)).toEqual([])
+  expect((await mo!.ask('PUT', `/api/partners/asks/${nia!.id}`)).status).toBe(404) // Nobody says yes for somebody else.
+  expect((await oz!.ask('PUT', `/api/partners/asks/${mo!.id}`)).status).toBe(404)
+  expect((await nia!.ask('PUT', `/api/partners/asks/${mo!.id}`)).status).toBe(200)
+  expect([await partnersOf(mo), await partnersOf(nia), await asksOf(mo), await asksOf(nia)]).toEqual([['nia-a'], ['mo-a'], [], []])
+
+  // No, or taken back.
+  for (const who of [oz, mo]) {
+    await oz!.ask('POST', '/api/partners/asks/mo-a')
+    expect(await asksOf(mo)).toHaveLength(1)
+    await who!.ask('DELETE', `/api/partners/asks/${who === oz ? mo!.id : oz!.id}`)
+    expect([await asksOf(mo), await asksOf(oz), await partnersOf(oz)]).toEqual([[], [], []])
+  }
+  // Both ask.
+  await oz!.ask('POST', '/api/partners/asks/mo-a')
+  await mo!.ask('POST', '/api/partners/asks/ozz-a')
+  expect([await partnersOf(oz), await asksOf(oz), await asksOf(mo)]).toEqual([['mo-a'], [], []])
+
+  for (const [username, status] of [['nobody-here', 404], ['mo-a', 400], ['nia-a', 400]] as const) expect((await mo!.ask('POST', `/api/partners/asks/${username}`)).status).toBe(status)
+  expect((await gym.ask('POST', '/api/partners/asks/mo-a')).status).toBe(401)
+  for (let i = 0; i < 20; i++) await nia!.ask('POST', '/api/partners/asks/nobody-here')
+  expect((await nia!.ask('POST', '/api/partners/asks/ozz-a')).status).toBe(429)
+})
+
 test('you can change your name, and a deleted account leaves nothing behind', async () => {
   const { env, person } = gym
   const kay = await person('kay')
@@ -235,7 +269,7 @@ test('you can change your name, and a deleted account leaves nothing behind', as
   await kay.ask('POST', '/api/messages', { kind: 'idea', text: 'More about grids' })
 
   expect((await kay.ask('DELETE', '/api/me')).status).toBe(200)
-  expect((await kay.ask('GET', '/api/me')).body).toEqual({ logins: ['test'], messages: true, services: [], partners: [], challenges: [] })
+  expect((await kay.ask('GET', '/api/me')).body).toEqual({ logins: ['email', 'test'], messages: true, services: [], partners: [], challenges: [], asks: [] })
   const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'").all<{ name: string }>()
   expect(results.map((r) => r.name)).toContain('progress')
   for (const { name } of results) {
@@ -251,7 +285,7 @@ test('on the internet, there is no test login, and no login at all without a sec
   const secrets = { ...env, AUTH_SECRET: 'x'.repeat(40), GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' }
   expect(loginsOf(secrets, DOMAIN)).toEqual(['google'])
   const post = (path: string, body: object) => authOf(secrets, DOMAIN).handler(new Request(`${SITE}/api/auth${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify(body) }))
-  expect((await post('/sign-up/email', { name: 'x', email: 'x@example.com', password: 'only-for-tests' })).status).toBe(400)
+  for (const path of ['/sign-up/email', '/sign-in/email']) expect((await post(path, { name: 'x', email: 'x@example.com', password: 'only-for-tests' })).status).toBe(404)
   const { url } = (await (await post('/sign-in/social', { provider: 'google', callbackURL: '/profile' })).json()) as { url: string }
   expect(new URL(url).searchParams.get('redirect_uri')).toBe(`${SITE}/api/auth/callback/google`)
   expect((await post('/sign-in/social', { provider: 'google', callbackURL: 'https://evil.example' })).status).toBe(403)

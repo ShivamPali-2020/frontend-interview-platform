@@ -1,6 +1,6 @@
 import { fromNodeHeaders } from 'better-auth/node'
 import { Router, type Request } from 'express'
-import type { Challenge, Partner } from '../src/lib/api.ts'
+import type { Ask, Challenge, Partner } from '../src/lib/api.ts'
 import { personOf } from './auth.ts'
 import type { Env } from './env.ts'
 import { Stop } from './stop.ts'
@@ -8,16 +8,21 @@ import { count } from './usage.ts'
 
 const WEEK = 7 * 86_400_000
 
-/** The partners of somebody with what they may see of them, and the challenges between them. What a partner gave up on (`open`) is private. */
+/** The partners of somebody with what they may see of them, the challenges between them, and who asks whom. What a partner gave up on (`open`) is private. */
 export async function partnersOf({ DB }: Env, user: string) {
-  const [partners, challenges] = await DB.batch([
+  const [partners, challenges, asks] = await DB.batch([
     DB.prepare(
-      `SELECT user.id, user.name, user.image, partner.since, json_remove(progress.value, '$.open') AS summary FROM partner JOIN user ON user.id = partner.friend
+      `SELECT user.id, user.name, user.username, user.image, partner.since, json_remove(progress.value, '$.open') AS summary FROM partner JOIN user ON user.id = partner.friend
        LEFT JOIN progress ON progress.user = partner.friend AND progress.kind = 'summary' AND progress.key = '' WHERE partner.user = ? ORDER BY partner.since`,
     ).bind(user),
     DB.prepare('SELECT * FROM challenge WHERE sender = ?1 OR receiver = ?1 ORDER BY at DESC').bind(user),
+    // Whoever is asked sees who it is. Whoever asks sees only the username that they typed.
+    DB.prepare(
+      `SELECT user.id, user.username, iif(receiver = ?1, user.name, NULL) AS name, iif(receiver = ?1, user.image, NULL) AS image
+       FROM ask JOIN user ON user.id = iif(receiver = ?1, sender, receiver) WHERE sender = ?1 OR receiver = ?1 ORDER BY at`,
+    ).bind(user),
   ])
-  return { partners: partners!.results as Partner[], challenges: challenges!.results as Challenge[] }
+  return { partners: partners!.results as Partner[], challenges: challenges!.results as Challenge[], asks: asks!.results as Ask[] }
 }
 
 /** Two people who practise together see each other's days and solved problems. Nothing else, unless a rule below says so. */
@@ -49,8 +54,29 @@ export function partners(env: Env) {
       if (friend === id) throw new Stop(400, 'This is your own invitation. Send it to somebody.')
       const pair = DB.prepare('INSERT OR IGNORE INTO partner VALUES (?, ?, ?)')
       // An invitation works once.
-      await DB.batch([pair.bind(id, friend, Date.now()), pair.bind(friend, id, Date.now()), DB.prepare('DELETE FROM invite WHERE token = ?').bind(req.params.token)])
+      await DB.batch([pair.bind(id, friend, Date.now()), pair.bind(friend, id, Date.now()), unask(id, friend), DB.prepare('DELETE FROM invite WHERE token = ?').bind(req.params.token)])
       res.json({ id: friend, name })
+    })
+    // Without a link: by username. The other one sees who asks, and decides.
+    .post('/asks/:username', async (req, res) => {
+      const id = await me(req)
+      if (!(await count(env, id, 'invites', 20).first())) throw new Stop(429, 'That is enough for today.')
+      const friend = await DB.prepare('SELECT id, EXISTS (SELECT 1 FROM partner WHERE user = ?2 AND friend = user.id) AS known FROM user WHERE username = ?1').bind(req.params.username.toLowerCase(), id).first<{ id: string; known: 0 | 1 }>()
+      if (!friend) throw new Stop(404, 'Nobody has this username. Look at it once more, or send a link.')
+      if (friend.id === id) throw new Stop(400, 'This is you. Type the username of a friend.')
+      if (friend.known) throw new Stop(400, 'You practise together already.')
+      // Maybe they asked first. Then both want it.
+      if (!(await accept(friend.id, id))) await DB.prepare('INSERT OR IGNORE INTO ask VALUES (?, ?, ?)').bind(id, friend.id, Date.now()).run()
+      res.json({})
+    })
+    .put('/asks/:friend', async (req, res) => {
+      if (!(await accept(req.params.friend, await me(req)))) throw new Stop(404, 'They have taken it back.')
+      res.json({})
+    })
+    // Both may end it: who asked, and who was asked.
+    .delete('/asks/:friend', async (req, res) => {
+      await unask(await me(req), req.params.friend).run()
+      res.json({})
     })
     .delete('/:friend', async (req, res) => {
       const id = await me(req)
@@ -90,6 +116,19 @@ export function partners(env: Env) {
       res.json(solution)
     })
 
+  function unask(one: string, other: string) {
+    return DB.prepare('DELETE FROM ask WHERE (sender = ?1 AND receiver = ?2) OR (sender = ?2 AND receiver = ?1)').bind(one, other)
+  }
+  /** Makes two people partners, but only if the first one has asked the second one. */
+  async function accept(from: string, to: string) {
+    const [made] = await DB.batch([
+      DB.prepare('INSERT OR IGNORE INTO partner SELECT sender, receiver, ?3 FROM ask WHERE sender = ?1 AND receiver = ?2 RETURNING user').bind(from, to, Date.now()),
+      DB.prepare('INSERT OR IGNORE INTO partner SELECT receiver, sender, ?3 FROM ask WHERE sender = ?1 AND receiver = ?2').bind(from, to, Date.now()),
+      // Only if it worked. Otherwise somebody could end a question that is not theirs to answer.
+      DB.prepare('DELETE FROM ask WHERE ((sender = ?1 AND receiver = ?2) OR (sender = ?2 AND receiver = ?1)) AND EXISTS (SELECT 1 FROM partner WHERE user = ?1 AND friend = ?2)').bind(from, to),
+    ])
+    return made!.results.length > 0
+  }
   async function sender(token: string) {
     const person = await DB.prepare('SELECT user.id, user.name, user.image FROM invite JOIN user ON user.id = invite.user WHERE token = ? AND until > ?').bind(token, Date.now()).first<{ id: string; name: string; image: string | null }>()
     if (!person) throw new Stop(404, 'This invitation was used, or is older than a week. Ask for a new one.')

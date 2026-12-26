@@ -1,11 +1,11 @@
-/** A file with some rows, each of which takes `work` milliseconds of computing. */
-function start({ rows, work }) {
+/** A file with some rows, each of which takes `work` milliseconds of computing. A test can change that later. */
+function start(file) {
   mount({
     'school.js': {
       files: { 'test.csv': {} },
-      rowsOf: () => Array.from({ length: rows }, (_, i) => ({ name: `Pupil ${i + 1}` })),
+      rowsOf: () => Array.from({ length: file.rows }, (_, i) => ({ name: `Pupil ${i + 1}` })),
       check: async (row) => {
-        const end = performance.now() + work
+        const end = performance.now() + file.work
         while (performance.now() < end);
         return row
       },
@@ -33,18 +33,16 @@ test('Cancel ends it at once', async () => {
 })
 
 test('one sees how far it is, and can begin again after Cancel', async () => {
-  start({ rows: 700, work: 1 })
+  const file = { rows: 1500, work: 1 }
+  start(file)
   await press('Import')
   const seen = new Set()
-  for (let i = 0; i < 12; i++) {
-    await sleep(25)
-    seen.add(status())
-  }
-  expect(seen.size).toBeAtLeast(3)
+  await waitFor(() => { seen.add(status()); expect(seen.size).toBeAtLeast(3) }, { interval: 25 })
   await press('Cancel')
   await waitFor(() => expect(status()).toBe(CANCELLED))
+  file.work = 0
   await press('Import')
-  await waitFor(() => expect(status()).toBe('700 pupils imported'), { timeout: 3000 })
+  await waitFor(() => expect(status()).toBe('1,500 pupils imported'), { timeout: 3000 })
 }, { hidden: true })
 
 test('twenty thousand quick rows are still quick', async () => {

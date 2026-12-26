@@ -11,4 +11,6 @@ export type Env = InferEnv<UnwrapConfig<typeof config>['worker']> & {
   GOOGLE_CLIENT_SECRET?: string
   GITHUB_CLIENT_ID?: string
   GITHUB_CLIENT_SECRET?: string
+  /** For the codes by email (`codes.ts`). */
+  RESEND_API_KEY?: string
 }

@@ -167,6 +167,13 @@
 .dropped { animation: drop 0.55s var(--ease-spring); }
 @keyframes drop { from { transform: translateY(-16px) scale(1.07); } }
 
+/* The code from an email, as plates on a bar. The right one is lifted, and a wrong one falls off. */
+.code { transition: translate 0.45s var(--ease-spring); }
+.code[data-state='busy'] { opacity: 0.6; }
+.code[data-state='right'] { translate: 0 -8px; }
+.code[data-state='wrong'] { animation: shake 0.45s ease-in-out; }
+@keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
 /* ---- Pens ---- */
 
 /* A text marker behind words. It draws while the words come into view. */

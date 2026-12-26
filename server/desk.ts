@@ -121,11 +121,11 @@ export function desk(env: Env) {
     .get('/people', async (req, res) => {
       await team(req, true)
       const { results } = await DB.prepare(
-        `SELECT user.id, user.name, user.image, user.email, user.emailVerified, user.staff, user.createdAt AS since,
+        `SELECT user.id, user.name, user.username, user.image, user.email, user.emailVerified, user.staff, user.createdAt AS since,
          (SELECT max(updatedAt) FROM session WHERE userId = user.id) AS seen,
          (SELECT json_remove(value, '$.open') FROM progress WHERE progress.user = user.id AND kind = 'summary' AND key = '') AS summary,
          EXISTS (SELECT 1 FROM usage WHERE usage.user = user.id AND kind = 'call') AS called
-         FROM user WHERE instr(lower(user.name || ' ' || user.email), lower(?)) ORDER BY user.staff IS NULL, since DESC LIMIT 100`,
+         FROM user WHERE instr(lower(user.name || ' ' || user.email || ' ' || coalesce(user.username, '')), lower(?)) ORDER BY user.staff IS NULL, since DESC LIMIT 100`,
       ).bind(String(req.query.search ?? '').trim()).all<Member & { emailVerified: number }>()
       const people = results.map(({ emailVerified, ...person }) => ({ ...person, staff: staffOf(env, req.headers.host!, { ...person, emailVerified }) }))
       const rank = ({ staff }: { staff?: Staff }) => ['owner', 'admin', 'member', undefined].indexOf(staff)

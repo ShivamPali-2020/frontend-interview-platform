@@ -1,13 +1,16 @@
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import express, { json, type ErrorRequestHandler, type RequestHandler } from 'express'
-import type { Me } from '../src/lib/api.ts'
+import { NAMELESS, type Login, type Me, type Ways } from '../src/lib/api.ts'
 import { aiKeys, aiOf } from './ai.ts'
 import { AUTH_PATHS, authOf, loginsOf, nobody, personOf, renew, siteOf } from './auth.ts'
+import { codes } from './codes.ts'
 import { desk } from './desk.ts'
 import type { Env } from './env.ts'
 import { messages } from './messages.ts'
 import { migrate } from './migrate.ts'
+import { chooseUsername, giveUsername } from './names.ts'
 import { partners, partnersOf } from './partners.ts'
+import { enter, setPassword } from './passwords.ts'
 import { progress } from './progress.ts'
 import { isForeign } from './relay.ts'
 import { siteFor } from './site.ts'
@@ -27,20 +30,26 @@ export function createApp(env: Env) {
   })
 
   app.all(AUTH_PATHS.map((path) => `/api/auth${path}`), (req, res) => toNodeHandler(authOf(env, req.headers.host!))(req, res))
+  app.post('/api/code', json(), codes(env))
+  app.post('/api/password', json(), enter(env))
+  app.put('/api/me/password', json(), setPassword(env))
+  app.put('/api/me/username', json(), chooseUsername(env))
 
   app.get('/api/me', async (req, res) => {
     const headers = fromNodeHeaders(req.headers)
     const [person, { rules, news }] = await Promise.all([personOf(env, headers).catch(nobody), siteFor(env)])
-    const [ai, friends, cookies, waiting] = await Promise.all([
+    const [ai, friends, cookies, waiting, given] = await Promise.all([
       aiOf(env, rules, person?.id),
-      person ? partnersOf(env, person.id) : { partners: [], challenges: [] },
+      person ? partnersOf(env, person.id) : { partners: [], challenges: [], asks: [] },
       person ? renew(env, headers, person.until) : [],
       person?.staff && env.DB.prepare('SELECT count(*) AS count FROM message WHERE done = 0').first<number>('count'),
+      // Who has not told us a name yet chooses both together.
+      person && !person.username && person.name !== NAMELESS ? giveUsername(env, person.id, person.name) : undefined,
     ])
     if (cookies.length) res.set('set-cookie', cookies)
     const logins = loginsOf(env, req.headers.host!)
-    const { id, name, image, staff } = person ?? {}
-    res.json({ logins, person: person && { id: id!, name: name!, image }, staff, waiting: waiting ?? undefined, news, messages: rules.messages, ...ai, ...friends } satisfies Me)
+    const { id, name, username, image, staff } = person ?? {}
+    res.json({ logins, person: person && { id: id!, name: name!, username: username ?? given, image }, staff, waiting: waiting ?? undefined, news, messages: rules.messages, ...ai, ...friends } satisfies Me)
   })
   app.put('/api/me', json(), async (req, res) => {
     const { id } = await personOf(env, fromNodeHeaders(req.headers))
@@ -48,6 +57,13 @@ export function createApp(env: Env) {
     if (!name || name.length > 60) throw new Stop(400, 'A name has 1 to 60 letters.')
     await env.DB.prepare('UPDATE user SET name = ? WHERE id = ?').bind(name, id).run()
     res.json({})
+  })
+  app.get('/api/me/ways', async (req, res) => {
+    const { id } = await personOf(env, fromNodeHeaders(req.headers))
+    const { results } = await env.DB.prepare('SELECT user.email, user.formerly, account.providerId AS way FROM user LEFT JOIN account ON account.userId = user.id WHERE user.id = ?').bind(id).all<{ email: string; formerly: string | null; way: Login | 'credential' | null }>()
+    const { email, formerly } = results[0]!
+    const ways = results.flatMap(({ way }) => way ?? [])
+    res.json({ email, ways: ways.filter((way) => way !== 'credential'), password: ways.includes('credential'), renamed: formerly !== null } satisfies Ways)
   })
   // Everything else about this person goes with it (ON DELETE CASCADE).
   app.delete('/api/me', async (req, res) => {
@@ -77,6 +93,7 @@ const onlyThisSite: RequestHandler = (req, res, next) => {
 
 const answerError: ErrorRequestHandler = (error, _req, res, _next) => {
   const status = error.status ?? 500
-  if (status >= 500) console.error(error)
-  res.status(status).json({ error: status >= 500 ? 'Something failed on the server. Try again in a minute.' : error.message })
+  const meant = status < 500 || error instanceof Stop
+  if (!meant) console.error(error)
+  res.status(status).json({ error: meant ? error.message : 'Something failed on the server. Try again in a minute.' })
 }

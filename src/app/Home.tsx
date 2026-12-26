@@ -24,7 +24,7 @@ export function Home() {
   const progress = useProgress()
   const roles = useRoles()
   const calls = useCalls()
-  const { person, partners, challenges } = useAccount()
+  const { person, partners, challenges, asks } = useAccount()
   const [params, setParams] = useSearchParams()
   const train = params.get('train')
   // `/?train=backend` puts that plate on the bar, for example for a link in a group.
@@ -40,7 +40,13 @@ export function Home() {
     const [from, row] = [partners.find((p) => p.id === sender), rows.find((row) => row.slug === slug && !row.open)]
     return from && row ? [[`From ${firstName(from)}`, row] as const] : []
   }).slice(0, 2)
-  const call = calls && <div className="mt-3 mb-3"><DailyCall track={main?.track} /></div>
+  const asking = asks.flatMap(({ name }) => name ?? [])
+  const call = (
+    <>
+      {asking.length > 0 && <p className="mx-auto mt-3 max-w-6xl px-5"><Link to="/profile#partners" data-note="yellow" className="note inline-block py-2.5! text-sm"><b>{new Intl.ListFormat('en').format(asking.slice(0, 3))}</b> {asking.length > 1 ? 'want' : 'wants'} to practise with you. <span className="font-semibold underline">Answer</span></Link></p>}
+      {calls && <div className="mt-3 mb-3"><DailyCall track={main?.track} /></div>}
+    </>
+  )
   if (![attempts, lessons, episodes, wishes].some((list) => list.length)) return <Welcome roles={roles} ways={ways} call={call} />
 
   const { task, next } = main ?? {}
