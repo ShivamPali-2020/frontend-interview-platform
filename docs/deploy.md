@@ -57,30 +57,29 @@ Google and GitHub each want to know the site before people can sign in with them
 
 **The secrets**
 
-`AUTH_SECRET` is any long random text. This command makes one:
+| Name | Value |
+| --- | --- |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From GitHub |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google |
+| `AUTH_SECRET` | Any long random text. `openssl rand -base64 32` makes one |
+| `OWNER` | Your email address, see below |
 
-```sh
-openssl rand -base64 32
-```
+Open *Workers & Pages → engineering-gym → Settings* at Cloudflare. Under *Variables and Secrets*, press *Add*, choose the type **Secret**, and enter a name and its value. *Add variable* makes room for the next one, and *Deploy* saves all of them. Never choose *Text*: the dashboard shows it, and the next deployment deletes it. The secrets go nowhere else: not into Git, not into a file, and not to GitHub. Later deployments keep them.
 
-Then give all of them to Cloudflare. The tool asks for one after the other and hides what you paste. They go nowhere else: not into Git, not into a file, and not to GitHub. Later deployments keep them.
+The terminal can do it, too. The tool asks for one after the other and hides what you paste:
 
 ```sh
 pnpm exec cf auth login   # once, a browser window asks you to confirm
-for name in AUTH_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+for name in AUTH_SECRET OWNER GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
   pnpm exec cf workers secrets update $name --type secret_text
 done
 ```
 
 **You are the owner**
 
-The site has a front desk at `/admin`, with the numbers, the messages of visitors, all accounts and some switches ([backend.md](backend.md#the-front-desk)). It opens only for you, and for people to whom you give a role there. One more secret says who you are: the email address of the Google or GitHub account that you sign in with.
+The site has a front desk at `/admin`, with the numbers, the messages of visitors, all accounts and some switches ([backend.md](backend.md#the-front-desk)). It opens only for you, and for people to whom you give a role there. The secret `OWNER` says who you are: the email address of the Google or GitHub account that you sign in with. It is a secret, because this code is public and your address is nobody's business.
 
-```sh
-pnpm exec cf workers secrets update OWNER --type secret_text
-```
-
-It is a secret, because this code is public and your address is nobody's business. At GitHub, take the primary email address, and it has to be confirmed.
+At GitHub, it is the one that is marked as *Primary* in your [email settings](https://github.com/settings/emails), and it has to be confirmed. Only if your GitHub profile shows an address to everybody, it is that one.
 
 A login appears on the site as soon as its two values and `AUTH_SECRET` are there. Do not change `AUTH_SECRET` later without a reason: it signs all logins and locks the AI keys of everybody, so all people would have to sign in and connect their AI again.
 
@@ -104,6 +103,8 @@ GitHub then does what `.github/workflows/pipeline.yml` says:
 | It is merged into `main` | The same once more, because `main` may have changed meanwhile. If all of it passes, exactly these files go online, and the pipeline asks the live site for an answer |
 
 If a step fails, everything stops, and the site stays as it is. *Actions* at GitHub shows each run, and *Deployments* what is online. The version at Cloudflare has the first seven letters of the commit as its tag.
+
+**What stands in this repository is right.** If somebody changes other settings of the Worker in the dashboard, the next deployment puts them back. Only the secrets stay.
 
 `pnpm preview` has a database of its own in `.cloudflare/`, a test login, and no free AI answers.
 
@@ -164,8 +165,8 @@ Servers are slower than that computer. So after the first deployment, look at th
 | --- | --- |
 | A new page has the title "Nobody has drawn here yet", or no preview | It needs a line in `PAGES` (`src/lib/pages.ts`) and one in `ABOUT` (`src/lib/heads.ts`) |
 | A chat shows an old picture or title | It keeps what it saw first. LinkedIn looks again if you open the link in its [Post Inspector](https://www.linkedin.com/post-inspector/) |
-| No front desk | `OWNER` must be exactly the email address on your profile. Reload the page after you have changed it |
-| No "Sign in" | A secret is missing. `pnpm exec cf workers secrets list` shows the names of all that are there |
+| No front desk | `OWNER` must be exactly the email address of the account that you signed in with ([which one?](#login)). Reload the page after you have changed it |
+| No "Sign in" | A secret is missing, or its name has a mistake. The dashboard shows the names of all that are there, and so does `pnpm exec cf workers secrets list` |
 | "The sign-in did not work" | The callback address at Google or GitHub must be the one above, letter by letter. Google may need some hours for a change |
 | "Something failed on the server" | The error is in the dashboard: *Workers & Pages → engineering-gym → Observability* |
 | The pipeline is red at "Tests and build" | Nothing went online. The step says what failed. `pnpm test` and `pnpm build` show the same on your computer |
