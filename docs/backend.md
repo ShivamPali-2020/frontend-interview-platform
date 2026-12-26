@@ -9,7 +9,7 @@ It is one small [Express](https://expressjs.com) app. It runs as a [Cloudflare W
 | `index.ts` | The start. Everything goes to Express, except the answers of an AI and the counting of visits |
 | `app.ts` | Express: who may ask, who you are, errors |
 | `auth.ts` | Signing in, and who is asking |
-| `codes.ts` | Sends the codes by email |
+| `codes.ts`, `pass.ts` | Sends the codes by email, and draws the email: a day pass. Its first lines say how to look at it |
 | `passwords.ts`, `names.ts` | Signing in with a password, and usernames |
 | `progress.ts` | Your progress, from and to your devices |
 | `partners.ts` | Invitations, challenges, and the code of a partner |
