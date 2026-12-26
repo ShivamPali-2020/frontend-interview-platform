@@ -6,9 +6,9 @@ declare global {
   interface Window { lab: typeof lab; setWidth: (pixels: number) => Promise<void> }
 }
 
-/** For tests about CSS: the Chrome of this computer, because jsdom has no layout. Nothing where there is none, and then these tests are skipped. */
+/** For tests about CSS: the Chrome of this computer, because jsdom has no layout. Nothing where there is none, and then these tests are skipped. The pipeline never skips them. */
 export async function startChrome() {
-  const browser = await chromium.launch({ channel: 'chrome' }).catch(() => undefined)
+  const browser = await chromium.launch({ channel: 'chrome' }).catch((error) => { if (process.env.CI) throw error })
   if (!browser) return
   // The same code as in the locked frame.
   const [{ output }] = (await build({

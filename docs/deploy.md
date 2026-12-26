@@ -8,24 +8,23 @@ The site is at **https://engineeringgym.com**, and nowhere else. The domain stan
 
 **It must never change.** Browsers keep the progress of everybody without an account for exactly this address, so another one looks like lost progress. That is also why there is no second one: a Worker with a domain of its own has no address at `workers.dev`, and `www` and `http` only lead to the right one.
 
-For your own copy of this site, put your domain there. It has to be in the Cloudflare account that hosts the site.
+For your own copy of this site, put your domain there, and into `.github/workflows/pipeline.yml`. It has to be in the Cloudflare account that hosts the site.
 
 ## The first time
 
 1. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com) with the account that has the domain. Open the domain. It must say *Active*.
 2. **Only https.** In the domain, open *SSL/TLS → Edge Certificates*, and turn on [*Always Use HTTPS*](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/). Without it, `http://engineeringgym.com` would be a second address, with other progress and without a login.
 3. **Let `www` lead to the site.** Add a DNS record: type `AAAA`, name `www`, content `100::`, with the orange cloud. There is nothing at this address, and that is right: Cloudflare answers before anybody gets there. Then create a [redirect rule](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/) from `https://www.*` to `https://${1}`, with status 301, which keeps the query string.
-4. Sign in from your computer. A browser window asks you to confirm.
+4. **Make a key for the pipeline.** Open the [account API tokens](https://dash.cloudflare.com/?to=/:account/settings/api-tokens), and *Create token*. Take the template *Edit Cloudflare Workers*, add *D1* with *Edit*, and choose only this account and this domain. Cloudflare shows the token once.
+5. **Give it to GitHub.** It belongs to the environment `production`, and only runs of `main` get it from there. Both commands ask for a value and hide it. The [account ID](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/) is on the page *Workers & Pages*.
 
    ```sh
-   pnpm exec cf auth login
+   gh secret set CLOUDFLARE_API_TOKEN --env production
+   gh secret set CLOUDFLARE_ACCOUNT_ID --env production
    ```
 
-5. Deploy. This runs all tests, builds the site, creates the database `gym`, uploads everything, and gives the domain to the site. Cloudflare makes the DNS record and the certificate for it [by itself](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). It cannot do that if there is a `CNAME` record for the bare domain already, so delete such a record first.
-
-   ```sh
-   pnpm ship
-   ```
+   Without the tool `gh`, use *Settings → Environments → production* at GitHub. In a copy of this repository, create that environment first, and allow only the branch `main`.
+6. Merge a pull request into `main`, or press *Actions → Pipeline → Run workflow* at GitHub. The first run also creates the database `gym` and gives the domain to the site. Cloudflare makes the DNS record and the certificate for it [by itself](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). It cannot do that if there is a `CNAME` record for the bare domain already, so delete such a record first.
 
 Now everybody can practise. If the browser complains about the certificate, wait some minutes. "Sign in" appears after the next step.
 
@@ -64,9 +63,10 @@ Google and GitHub each want to know the site before people can sign in with them
 openssl rand -base64 32
 ```
 
-Then give all of them to Cloudflare. The tool asks for one after the other and hides what you paste. They go nowhere else: not into Git, not into a file.
+Then give all of them to Cloudflare. The tool asks for one after the other and hides what you paste. They go nowhere else: not into Git, not into a file, and not to GitHub. Later deployments keep them.
 
 ```sh
+pnpm exec cf auth login   # once, a browser window asks you to confirm
 for name in AUTH_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
   pnpm exec cf workers secrets update $name --type secret_text
 done
@@ -86,12 +86,29 @@ A login appears on the site as soon as its two values and `AUTH_SECRET` are ther
 
 ## Every other time
 
+**What gets into `main` goes online.** So nobody pushes there. Every change gets a branch and a pull request:
+
 ```sh
-pnpm preview   # the finished site on your own computer, with the real headers
-pnpm ship      # tests, build, upload
+git switch main && git pull
+git switch -c my-change
+pnpm dev                       # change something and try it
+pnpm preview                   # the finished site on your own computer, with the real headers
+git push -u origin my-change
+gh pr create                   # or the button at GitHub
 ```
 
+GitHub then does what `.github/workflows/pipeline.yml` says:
+
+| When | What |
+| --- | --- |
+| A pull request is opened or changed | All tests, the types, the build, and a question to the Cloudflare tool whether it could upload it. Nothing goes online |
+| It is merged into `main` | The same once more, because `main` may have changed meanwhile. If all of it passes, exactly these files go online, and the pipeline asks the live site for an answer |
+
+If a step fails, everything stops, and the site stays as it is. *Actions* at GitHub shows each run, and *Deployments* what is online. The version at Cloudflare has the first seven letters of the commit as its tag.
+
 `pnpm preview` has a database of its own in `.cloudflare/`, a test login, and no free AI answers.
+
+If GitHub does not work, `pnpm ship` does the same from your computer, after `pnpm exec cf auth login`. Do it only with the newest `main`, or the next merge takes your change away again.
 
 People who have the site open keep the old version. When they need a part of it that is gone, the page loads itself again and has the new one.
 
@@ -151,5 +168,8 @@ Servers are slower than that computer. So after the first deployment, look at th
 | No "Sign in" | A secret is missing. `pnpm exec cf workers secrets list` shows the names of all that are there |
 | "The sign-in did not work" | The callback address at Google or GitHub must be the one above, letter by letter. Google may need some hours for a change |
 | "Something failed on the server" | The error is in the dashboard: *Workers & Pages → engineering-gym → Observability* |
+| The pipeline is red at "Tests and build" | Nothing went online. The step says what failed. `pnpm test` and `pnpm build` show the same on your computer |
+| It is red at "Deploy" | The token is missing or old, or it may not change Workers and D1. Make a new one, save it again, and press *Re-run failed jobs* |
+| It is red at "Does the site answer?" | The new version is there, but it fails. Do a *Rollback* (next line), then look for the reason under *Observability*. After the very first deployment, the certificate may only need more time |
 | The new version is broken | *Workers & Pages → engineering-gym → Deployments*, the three dots of an older version, *Rollback*. The database stays as it is, so a new table must never break the old version |
 | Data was destroyed | D1 can go back to any minute of the last 7 days: `pnpm exec cf d1 time-travel --help` |

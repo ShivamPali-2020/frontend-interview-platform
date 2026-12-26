@@ -1,0 +1,72 @@
+# Checks every pull request. What gets into `main` goes online (docs/deploy.md).
+name: Pipeline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # A button at GitHub that puts `main` online once more.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# New commits in a pull request stop the checks of the old ones. Two deployments wait for each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SITE: https://engineeringgym.com
+  DO_NOT_TRACK: 1
+
+jobs:
+  check:
+    name: Tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The long number is one exact version. A name like `v7` could lead to other code tomorrow.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - name: Would Cloudflare take it? (Sends nothing)
+        run: pnpm exec cf deploy --prebuilt --dry-run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: site
+          path: .cloudflare/output
+          include-hidden-files: true
+          retention-days: 7
+
+  deploy:
+    name: Put it online
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The key to Cloudflare lies in this environment. GitHub hands it out only to `main`, and only the step that needs it gets it.
+    environment:
+      name: production
+      url: ${{ env.SITE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: corepack enable && pnpm install --frozen-lockfile
+      # Exactly the files that passed the checks.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: .cloudflare/output
+      - name: Deploy
+        run: pnpm exec cf deploy --prebuilt --tag "${GITHUB_SHA::7}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # The first request also brings the database up to date, so a mistake there shows here first, and not to a visitor.
+      - name: Does the site answer?
+        run: |
+          for path in / /api/me; do
+            curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 10 --retry-all-errors "$SITE$path"
+          done

@@ -50,7 +50,8 @@ Then open http://localhost:5173 in Chrome. Other browsers should work too, but t
 | `pnpm test` | Runs every solution, every starter, every example and the server. The exercises about CSS are measured in your Chrome |
 | `pnpm build` | Checks the types and builds the site |
 | `pnpm preview` | Builds the site and starts it as it will be online |
-| `pnpm ship` | Tests, builds and [puts it online](docs/deploy.md), for free |
+
+GitHub runs the same tests for every pull request. What gets merged into `main` [goes online](docs/deploy.md) by itself, for free.
 
 ## Connect an AI
 

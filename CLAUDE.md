@@ -5,7 +5,7 @@ Practice for engineering interviews: problems, apps, broken pages, incidents, a 
 ## Commands
 
 - `pnpm dev` (port 5173, or `PORT=…`), `pnpm test`, `pnpm build` (types and build), `pnpm preview` (the built site with the real headers).
-- `pnpm ship` puts it online for everybody. Only the owner decides that, each time.
+- **A merge into `main` puts it online for everybody** (`.github/workflows/pipeline.yml`). Only the owner merges, each time. So never push to `main`: every change gets a branch and a pull request.
 - One dev server or preview at a time in this folder: they share a database in `.cloudflare/`.
 - Run every tool through pnpm (`pnpm exec …`). `.npmrc` pins Node 24, because the build reads TypeScript directly.
 - One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*` (incidents, too), `pages-*` (needs Chrome), `chapters-*` and `designs-*` (concepts, too). The app of a design runs with `apps-*`, and its simulator with `--project unit`, like everything else and the server.

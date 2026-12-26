@@ -2,6 +2,7 @@
   "name": "engineering-gym",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.10.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && tsc --noEmit -p server && vite build",
