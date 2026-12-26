@@ -1,4 +1,4 @@
-import { refresh } from '@/lib/account'
+import { switchTo } from '@/lib/account'
 import { saveKey } from '@/lib/keys'
 import { PROVIDERS } from './config'
 
@@ -28,6 +28,6 @@ export async function fromOpenRouter(answer: URLSearchParams): Promise<string> {
   const { key } = ((await response?.json().catch(() => undefined)) ?? {}) as { key?: string }
   if (!key) throw new Error('OpenRouter did not confirm the login. Please try once more.')
   saveKey('openrouter', key)
-  await refresh()
+  switchTo('openrouter')
   return back
 }

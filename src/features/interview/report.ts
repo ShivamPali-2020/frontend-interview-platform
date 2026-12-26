@@ -120,5 +120,5 @@ ${messages.slice(1).map((m) => `${m.role === 'user' ? 'Candidate' : 'Interviewer
 ${material.map((m) => `${m.path}: ${m.title}${m.about ? ` (${m.about})` : ''}`).join('\n')}
 </material>`
   // The board as it was at the end, if something on it was drawn by hand.
-  return { provider, task: 'report', system: REPORTER, schema: reportSchema, check: readReport, messages: [{ role: 'user', content: [{ type: 'text', text: words }, ...(sketch ? [picture(sketch)] : [])] }] }
+  return { call: provider === 'call', task: 'report', system: REPORTER, schema: reportSchema, check: readReport, messages: [{ role: 'user', content: [{ type: 'text', text: words }, ...(sketch ? [picture(sketch)] : [])] }] }
 }

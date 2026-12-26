@@ -3,7 +3,6 @@ import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Frame, Tally, Tick } from '@/design/board'
 import { Account, DeleteAccount } from '@/features/account/Account'
-import type { Provider } from '@/features/ai/config'
 import { Services, Why } from '@/features/ai/Connect'
 import { Partners } from '@/features/partners/Partners'
 import { refresh, useAccount } from '@/lib/account'
@@ -140,14 +139,13 @@ function Interviews() {
 }
 
 function YourAi() {
-  const { person, free } = useAccount()
-  const [open, setOpen] = useState<Provider>()
+  const { person, services, free } = useAccount()
   return (
     <Frame name="Your AI" id="ai">
       <p className="mb-4 text-sm text-muted">
-        It interviews you, reviews your code and answers questions about a chapter. {free !== undefined && person && `Without one of your own, you have ${free} short answers left today.`}
+        It interviews you, reviews your code and answers questions about a chapter. {services.length ? 'The one in use answers everything, until you switch.' : free !== undefined && person && `Without one of your own, you have ${free} short answers left today.`}
       </p>
-      <Services open={open} onOpen={setOpen} />
+      <Services />
       <div className="mt-6"><Why /></div>
     </Frame>
   )

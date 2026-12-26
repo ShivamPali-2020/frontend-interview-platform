@@ -1,10 +1,10 @@
 import type Anthropic from '@anthropic-ai/sdk'
 
 /**
- * The services that can answer, and all that depends on them, except for the keys (`src/lib/keys.ts`). Where you cannot
- * choose, the first one that you have connected answers, so the free ones come first. `price` is in dollars per million
- * tokens, from their websites in December 2026, and only serves to show what an answer cost. `base` is their address, which
- * `public/_headers` has to allow, and `key` is the name in `.env.local`.
+ * The services that can answer, and all that depends on them, except for the keys (`src/lib/keys.ts`). Pages show them in this
+ * order, so the free ones come first. `price` is in dollars per million tokens, from their websites in December 2026, and only
+ * serves to show what an answer cost. `base` is their address, which `public/_headers` has to allow, and `key` is the name in
+ * `.env.local`.
  */
 export const PROVIDERS = {
   // It picks one of the free models for every question. It comes first, because it needs a login and no key to copy.
@@ -43,13 +43,13 @@ export const TASKS = {
 export type Message = Anthropic.Beta.BetaMessageParam
 export const textsOf = ({ content }: Message) => (Array.isArray(content) ? content.flatMap((block) => (block.type === 'text' ? block.text : [])) : [content ?? ''])
 
-export type Question = { provider?: Provider | 'call'; task: keyof typeof TASKS; system: string; messages: Message[]; schema?: Record<string, unknown>; /** Throws if the answer is no use, and then it does not count. */ check?: (text: string) => unknown }
+export type Question = { /** It belongs to the free interview of this site, unless you have an AI of your own. */ call?: boolean; task: keyof typeof TASKS; system: string; messages: Message[]; schema?: Record<string, unknown>; /** Throws if the answer is no use, and then it does not count. */ check?: (text: string) => unknown }
 /** `content` is what the next question has to send back. `cost` is in dollars, and `model` is the one that answered. */
 export type Answer = { text: string; content: Anthropic.Beta.BetaContentBlockParam[]; cost: number; model: string }
 
-/** `setup` names the service whose key is missing or wrong. `any` means that you did not choose it, so another one would do. */
+/** `setup` names the service whose key is missing or wrong. */
 export class AiError extends Error {
-  constructor(message: string, readonly setup?: Provider, readonly any = false) {
+  constructor(message: string, readonly setup?: Provider) {
     super(message)
   }
 }

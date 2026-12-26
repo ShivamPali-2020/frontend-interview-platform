@@ -5,7 +5,7 @@ import { Cross, Drawn, Note, Stamp, Tick, tiltOf } from '@/design/board'
 import { Code, List, Rich } from '@/design/Text'
 import { useAsk } from '@/features/ai/ask'
 import { PROVIDERS } from '@/features/ai/config'
-import { ConnectAny } from '@/features/ai/Connect'
+import { Connect } from '@/features/ai/Connect'
 import { price, Problem, Thinking } from '@/features/ai/ui'
 import { CodeBlock } from '@/lab/Editor'
 import { useAccount } from '@/lib/account'
@@ -30,8 +30,7 @@ export function ReportPage({ interview }: { interview: Interview }) {
   const free = provider === 'call'
 
   async function write() {
-    // If the free AI cannot do it, one of your own can.
-    const answer = await ai.run(reportQuestion(free && ai.error && services.length ? { ...interview, provider: undefined } : interview))
+    const answer = await ai.run(reportQuestion(interview))
     if (answer) await saveInterview(id, { report: readReport(answer.text), reporter: answer.model, cost: cost + answer.cost })
   }
   useOnOpen(() => report || void write())
@@ -57,18 +56,18 @@ export function ReportPage({ interview }: { interview: Interview }) {
         {ai.error && <div className="mt-5"><Problem error={ai.error} onRetry={write} /></div>}
       </header>
       {report && <Findings report={report} />}
-      {free && !services.length && (report || ai.error) && (
+      {free && !services.length && report && (
         <section className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div>
             <Heading>The next call</Heading>
             <p className="text-lg text-pretty text-muted">This one was free, and one is all that this site can pay for. With an AI of your own you get more of them, longer ones, and somebody who looks at your screen while you work. Some of these AIs are free, too, up to a limit.</p>
           </div>
-          <ConnectAny problem="It takes about two minutes." onRetry={() => (report ? navigate('/interview') : void write())} />
+          <Connect problem="It takes about two minutes." onRetry={() => navigate('/interview')} />
         </section>
       )}
       {here ? <Record interview={interview} /> : <p className="text-muted">What you said, wrote and drew is only in the browser where you had this interview.</p>}
       <footer className="flex flex-wrap items-center gap-3 border-t-[1.5px] border-dashed border-edge pt-6 text-sm">
-        <p className="mr-auto text-muted">{new Date(startedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, {Math.max(1, Math.round(used / 60_000))} min, {free ? 'free' : price(cost)}{provider === 'gemini' && ', or nothing without billing'}</p>
+        <p className="mr-auto text-muted">{new Date(startedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, {Math.max(1, Math.round(used / 60_000))} min, {free && !cost ? 'free' : price(cost)}{reporter.startsWith('gemini') && ', or nothing without billing'}</p>
         <button className="btn" onClick={remove}>Delete</button>
         <Link to="/interview" className="btn-primary">New interview</Link>
       </footer>

@@ -5,14 +5,13 @@ import type { Example } from '@/lib/teaching'
 import { useAsk } from './ask'
 import type { Message } from './config'
 import { tutorQuestion, type Taught } from './prompts'
-import { Problem, Thinking, useWho, Written } from './ui'
+import { Problem, Thinking, Who, Written } from './ui'
 
 const STARTERS = ['Explain the main idea in simpler words', 'Where would I need this at work?', 'Quiz me on this lesson']
 
 /** Questions about a lesson. The conversation lasts as long as the page is open. */
 export function Tutor({ lesson, open, onRun }: { lesson: Taught; open?: Example; onRun: (example: Example) => void }) {
   const ai = useAsk()
-  const who = useWho()
   const [history, setHistory] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const bottom = useRef<HTMLDivElement>(null)
@@ -38,7 +37,7 @@ export function Tutor({ lesson, open, onRun }: { lesson: Taught; open?: Example;
         {history.length === 0 && (
           <div className="flex h-full flex-col items-start justify-end gap-2">
             <p className="title text-2xl">What is still unclear?</p>
-            <p className="mb-3 max-w-prose text-muted">The tutor has read this lesson.{who && ` ${who}.`}</p>
+            <p className="mb-3 max-w-prose text-muted">The tutor has read this lesson.</p>
             {STARTERS.map((text) => <button key={text} className="btn" onClick={() => send(text)}>{text}</button>)}
           </div>
         )}
@@ -54,7 +53,7 @@ export function Tutor({ lesson, open, onRun }: { lesson: Taught; open?: Example;
         <div ref={bottom} />
       </div>
       <form
-        className="flex items-end gap-2 border-t-[1.5px] border-line px-4 py-3"
+        className="flex flex-wrap items-end gap-2 border-t-[1.5px] border-line px-4 py-3"
         onSubmit={(e) => {
           e.preventDefault()
           send(draft)
@@ -75,6 +74,7 @@ export function Tutor({ lesson, open, onRun }: { lesson: Taught; open?: Example;
         />
         {ai.busy ? <button type="button" className="btn" onClick={ai.stop}>Stop</button> : <button className="btn-primary" disabled={!draft.trim()}>Ask</button>}
       </form>
+      <div className="px-4 pb-3 empty:hidden"><Who /></div>
     </section>
   )
 }

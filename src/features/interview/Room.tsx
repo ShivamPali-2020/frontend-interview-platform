@@ -7,8 +7,8 @@ import { Pills } from '@/design/Pills'
 import { Rich } from '@/design/Text'
 import { useAsk } from '@/features/ai/ask'
 import type { Answer, Message } from '@/features/ai/config'
-import { ConnectAny } from '@/features/ai/Connect'
-import { Problem, Written } from '@/features/ai/ui'
+import { Connect } from '@/features/ai/Connect'
+import { Written } from '@/features/ai/ui'
 import { patience, useMic, useSpeaker } from '@/features/ai/voice'
 import { useAccount } from '@/lib/account'
 import { deleteInterview, getInterview, saveInterview, type Interview } from '@/lib/db'
@@ -106,10 +106,10 @@ function Room({ interview }: { interview: Interview }) {
     return saveInterview(id, ({ code, cost }) => ({ messages: [...history, message], used: Date.now() - start, cost: cost + answer.cost, code: editor ? below(code, editor) : code }))
   }
 
-  async function reply(history: Message[], who = provider) {
+  async function reply(history: Message[]) {
     speaker.hush()
     interrupted.current = false
-    const answer = await ai.run({ provider: who, task: 'interview', system, messages: history }, (text) => {
+    const answer = await ai.run({ call: provider === 'call', task: 'interview', system, messages: history }, (text) => {
       if (sent.current) mic.stop()
       sent.current = false
       if (byVoice) speaker.say(speech(text), false)
@@ -121,18 +121,17 @@ function Room({ interview }: { interview: Interview }) {
   // After hello, it is your turn. Nobody has asked an AI yet.
   useOnOpen(() => (answered ? void reply(messages) : byVoice && messages.length === 2 && speaker.say(spoken(messages[1]!), true)))
 
-  /** The free AI has reached its end, but one of your own goes on in the same conversation. */
-  async function again() {
-    const own = provider === 'call' && services.length > 0
-    if (own) await saveInterview(id, { provider: undefined })
-    void reply(messages, own ? undefined : provider)
+  /** Another AI goes on in the same conversation. The question to the last one is off, unless its answer is already coming. */
+  function goOn() {
+    eyes.stop()
+    if (answered && !ai.text) void reply(messages)
   }
 
   /** The interviewer looks at your screen while you work. Mostly, they say nothing. */
   async function look() {
     // Without waiting for anything first, so that an answer of yours always stops it.
     const history = withTurn(live(interview), draft, Date.now() - start, { quiet: true })
-    const answer = await eyes.run({ provider, task: 'look', system, messages: history })
+    const answer = await eyes.run({ task: 'look', system, messages: history })
     if (!answer) return
     const remark = speech(answer.text)
     if (byVoice && remark) {
@@ -198,7 +197,10 @@ function Room({ interview }: { interview: Interview }) {
   }
 
   const screen = screenOf(topic)
-  const [tab, setTab] = useState<'Task' | 'Conversation'>('Task')
+  const [tab, setTab] = useState<'Task' | 'Conversation' | 'Your AI'>('Task')
+  // A problem comes to the front by itself, and stays there until you open another tab.
+  const [read, setRead] = useState<Error>()
+  const front = ai.error && ai.error !== read ? 'Your AI' : tab
   const [place, setPlace] = useState<Place>('notes')
   // How much the interviewer has added to each place, and how much of that you have seen.
   const added: Record<Place, number> = { notes: Number(!!sheet.task) + sheet.asked.length + sheet.changes.length, work: messages.filter((message) => given(message).editor || given(message).board).length, app: 0 }
@@ -228,16 +230,27 @@ function Room({ interview }: { interview: Interview }) {
       <div data-part="words" className="max-h-28 overflow-auto overscroll-contain lg:max-h-[22vh]" aria-live="polite" aria-busy={!!writing}>
         {nods && !writing && <p className="hand text-lg leading-none text-interviewer">{person.name} nods.</p>}
         <p className="leading-snug font-bold tracking-[-0.01em] text-pretty lg:text-[1.15rem]">{question}</p>
-        {ai.busy && !ai.text && <Late>The AI is slow at the moment. Your answer is saved.</Late>}
+        {ai.busy && !ai.text && <Late>The AI is slow at the moment. Your answer is saved. <button className="font-semibold underline hover:text-accent" onClick={() => { setTab('Your AI'); go('notes') }}>Switch to another AI</button></Late>}
+        {/* The reason is in another tab, or on a phone behind your work. */}
+        {ai.error && (front !== 'Your AI' || place !== 'notes') && <p role="alert" className={`text-sm text-fail ${front === 'Your AI' ? 'lg:hidden' : ''}`}>The AI does not answer. <button className="font-semibold underline" onClick={() => { setRead(undefined); go('notes') }}>See why</button></p>}
       </div>
 
-      <Folder label="Notes" tabs={['Task', 'Conversation']} value={tab} onChange={setTab} part="notes" className={place === 'notes' ? '' : 'max-lg:invisible'}>
-        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
-          {ai.error ? (
-            <div className="p-4">
-              {provider === 'call' ? <><p role="alert" className="mb-4 text-sm text-fail">{ai.error.message}</p><ConnectAny problem="The call goes on where it stopped." onRetry={again} /></> : <Problem error={ai.error} onRetry={again} />}
+      <Folder label="Notes" tabs={['Task', 'Conversation', 'Your AI']} value={front} onChange={(tab) => { setTab(tab); setRead(ai.error) }} part="notes" className={place === 'notes' ? '' : 'max-lg:invisible'}>
+        {/* Every tab begins at its top, wherever the last one was. */}
+        <div key={front} className="min-h-0 flex-1 overflow-auto overscroll-contain">
+          {front === 'Task' ? <Sheet sheet={sheet} screen={screen} name={person.name} /> : front === 'Conversation' ? <Transcript name={person.name} said={said} writing={writing} /> : (
+            <div className="space-y-4 p-4">
+              {ai.error && <div role="alert" className="text-sm text-fail">{ai.error.message}<button className="btn mt-2 flex" onClick={goOn}>Try again</button></div>}
+              {/* Always the same one, because you may be typing a key when a problem arrives. */}
+              <Connect
+                problem={ai.error ? 'With another one, the call goes on where it stopped.' : services.length ? 'You can switch at any time. The call goes on where it is.' : 'The free AI of this site answers now. With one of your own, the call goes on where it is.'}
+                provider={ai.error?.setup}
+                broken={ai.error?.setup && [ai.error.setup]}
+                onRetry={goOn}
+              />
+              <p className="text-sm text-pretty text-muted">Whoever you switch to gets this whole call, and your résumé and the job description if you added them.</p>
             </div>
-          ) : tab === 'Task' ? <Sheet sheet={sheet} screen={screen} name={person.name} /> : <Transcript name={person.name} said={said} writing={writing} />}
+          )}
         </div>
       </Folder>
 

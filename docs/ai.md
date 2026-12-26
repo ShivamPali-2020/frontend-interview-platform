@@ -12,7 +12,7 @@ page → ask.ts → services.ts ─┬→ OpenRouter, Gemini, Groq, Claude, Open
 Everything in the browser is in `src/features/ai/`:
 
 - `config.ts` lists the services with their addresses, models and prices, and how hard a model thinks for each task. The order counts: the free ones come first, and OpenRouter is the very first, because it needs a login and no key to copy. To change a model, change it here.
-- `ask.ts` decides who answers. In an interview you choose. Everything else goes to the first service that you have connected, and short questions otherwise to the free AI of the site.
+- `ask.ts` decides who answers: your AI that is in use, for everything. If you have none, the free AI of the site answers short questions, and one interview.
 - `services.ts` turns a question into the request of each service, with their own libraries. They are large, so they load when somebody asks. It also decides what counts: an answer that was cut off or declined never does. Conversations are kept in the format of Claude, which holds the most. The others get the text and the pictures.
 - `prompts.ts` has the instructions for reviews, feedback and the tutor. Those for interviews are in `features/interview/prompt.ts`.
 
@@ -25,6 +25,18 @@ What is special about some of them:
 | Groq | It sees no pictures, and sends a report only as a whole |
 | Claude | It is told to keep a conversation in its cache, which makes long interviews cheap |
 
+## Switching
+
+You can connect as many of them as you like, and one is **in use**: the one that you connected or switched to last. It answers everything, in interviews, reviews, feedback and the tutor, until you switch again. `src/lib/keys.ts` remembers it next to the keys (`ai` in `localStorage`), and `account().services` has it first.
+
+- **There is one list for it** (`Services` in `Connect.tsx`), and it is wherever an AI is at work: on the profile, below an answer and next to the tutor (`Who`), after a problem (`Problem`), and in the tab "Your AI" of a call. The lobby has a row of its own, because there the site also tries whether each key works.
+- **Switching asks nothing.** Only if an answer of the last one is still missing, the new one gets the same question at once.
+- **In a conversation, the new one gets all of it**, in an interview also the résumé. It has to, because no service knows what another one was told. The call says so, and so does `/privacy`.
+- **"Disconnect" removes a key**, everywhere in this list and in the lobby. Then the next one that you have connected answers.
+- **A problem in a call opens the tab "Your AI" by itself.** The other tabs can still be read, and once somebody answers again, the one from before is back. The list never disappears under somebody who is typing a key.
+
+OpenRouter and Gemini have the badge "Recommended" (`RECOMMENDED`). Both are free. OpenRouter needs no key to copy, and Gemini does not pick another model for each question.
+
 ## Who has the keys
 
 **Only the browser of their owner.** People should not have to trust us with a key, so we never get one. It is saved in `localStorage` (`src/lib/keys.ts`), and every question goes from there straight to its service. Nobody needs an account for that. The page of an interview, the profile and `/privacy` promise it, and everybody can check it in the Network tab. So no key may ever go to our server, into a log or into the export.
@@ -33,7 +45,7 @@ A key in a browser is safe as long as no foreign code runs on the site:
 
 - **No script comes from outside**, and a page may talk only to us and to the six services (`script-src` and `connect-src` in `public/_headers`). A test compares this list with `config.ts`.
 - **Practice code cannot read a key.** Its frame counts as another website ([architecture.md](architecture.md)).
-- **"Disconnect" removes a key**, on the page of an interview and on the profile. Signing out with "No, remove it from here" removes all of them, and so does taking over another account.
+- **"Disconnect" removes a key.** Signing out with "No, remove it from here" removes all of them, and so does taking over another account.
 
 What is special about some of them:
 
@@ -52,7 +64,7 @@ All six were tried with made-up keys in Chrome, Firefox and the engine of Safari
 
 Everybody who signs in gets 10 answers a day without an AI of their own: for reviews, feedback and the tutor (`free` in `TASKS`).
 
-**And one interview.** It lasts 8 minutes, so there is no time to build an app. Nobody looks at the screen on their own, and the résumé stays out of it. There are 20 of them a day for all visitors together (`goOn` in `server/usage.ts`). Whoever has begun can always finish, and somebody who stopped after a few words may start again (`BARELY`). Afterwards, or when all of today are taken, the lobby shows how to connect an AI, and offers the example. In the middle of a call, one can go on with an AI of one's own.
+**And one interview.** It lasts 8 minutes, so there is no time to build an app. Nobody looks at the screen on their own, and the résumé stays out of it. There are 20 of them a day for all visitors together (`goOn` in `server/usage.ts`). Whoever has begun can always finish, and somebody who stopped after a few words may start again (`BARELY`). Afterwards, or when all of today are taken, the lobby shows how to connect an AI, and offers the example. In the middle of a call, one can go on with an AI of one's own, in the tab "Your AI". In the lobby, one can go from the free call to an AI of one's own, and back.
 
 All of this comes from a small model at Cloudflare (`FREE_MODEL` in `server/ai.ts`) and costs nothing, but all visitors share one quota a day. When it is used up, the site says so, and a short answer that failed does not count. This model runs only on the website, so `pnpm dev` does without it.
 
@@ -98,7 +110,7 @@ The interviewer can add blocks to what they say:
 | `<board>` | draws |
 | `…`, and nothing else | they say nothing, or they nod |
 
-- **Nothing ever lies on your work.** Faces, words and the sheet stay in a column of their own (`call` in `styles.css`). The interviewer draws only while your pen is up, the board moves only after you have rested for some seconds, their lines leave your cursor and your undo alone, and no tab changes while you draw or type. If you change something here, try it with a pen in your hand, on a phone, too.
+- **Nothing ever lies on your work.** Faces, words and the sheet stay in a column of their own (`call` in `styles.css`). The interviewer draws only while your pen is up, the board moves only after you have rested for some seconds, their lines leave your cursor and your undo alone, and no tab of your work changes while you draw or type. If you change something here, try it with a pen in your hand, on a phone, too.
 - **The board travels as text**, one line for each thing (`board.ts`), because that is cheap and every model understands it. A picture goes along only if you drew something by hand.
 - **The interviewer looks by themselves**, at most 15 times in a call, and only after a pause in your work. You can switch that off in the lobby.
 - **Messages are only added, never changed.** Claude refuses a conversation that is different from the last one. So the instructions are saved with it, too.

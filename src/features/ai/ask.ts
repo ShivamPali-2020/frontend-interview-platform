@@ -16,9 +16,9 @@ export async function check(onResult: (provider: Provider, connection: Connectio
   }))
 }
 
-/** Who answers: the service that was chosen, or the first one that you have connected. For short questions, this site pays a few answers a day. */
-export const serviceFor = ({ provider, task }: Pick<Question, 'provider' | 'task'>, { person, services, free }: Pick<Account, 'person' | 'services' | 'free'>): Service | undefined =>
-  provider ?? providers.find((p) => services.includes(p)) ?? (person && free && TASKS[task].free ? 'free' : undefined)
+/** Who answers: your AI. If you have none, this site pays for one short interview, and for a few short answers a day. */
+export const serviceFor = ({ call, task }: Pick<Question, 'call' | 'task'>, { person, services, free }: Pick<Account, 'person' | 'services' | 'free'>): Service | undefined =>
+  services[0] ?? (call ? 'call' : person && free && TASKS[task].free ? 'free' : undefined)
 
 /** Sends one question. `onText` receives everything written so far. */
 export async function ask(question: Question, onText?: (text: string) => void, signal = new AbortController().signal) {
@@ -26,14 +26,12 @@ export async function ask(question: Question, onText?: (text: string) => void, s
   const service = serviceFor(question, await account()) ?? serviceFor(question, await refresh())
   if (!service) {
     const { person, free } = await account()
-    throw new AiError(person && free === 0 && TASKS[question.task].free ? 'Your free answers for today are used up.' : 'No AI is connected yet.', providers[0], true)
+    throw new AiError(person && free === 0 && TASKS[question.task].free ? 'Your free answers for today are used up.' : 'No AI is connected yet.', providers[0])
   }
   const { answer } = await load()
   let text = ''
   try {
     return await answer(service, question, (more) => onText?.((text += more)), signal)
-  } catch (error) {
-    throw error instanceof AiError && error.setup && !question.provider ? new AiError(error.message, error.setup, true) : error
   } finally {
     if (service === 'free') void refresh()
   }

@@ -9,7 +9,7 @@ import { ask, check, type Connection } from './ask'
 import { PROVIDERS, providers, type Message, type Provider, type Question } from './config'
 import { opening, withTurn } from '@/features/interview/interview'
 import { readReport, reportSchema } from '@/features/interview/report'
-import { refresh } from '@/lib/account'
+import { account, disconnect, refresh, switchTo } from '@/lib/account'
 import type { Me } from '@/lib/api'
 import { forgetKey, forgetKeys, keyOf, withKey } from '@/lib/keys'
 import { relay } from '../../../build/ai.ts'
@@ -118,9 +118,7 @@ describe('Claude', () => {
   test('problems are explained, and a wrong key leads to the setup', async () => {
     const error = (message: string) => ({ type: 'error', error: { type: 'some_error', message } })
     await open(refuse(401, error('invalid x-api-key')))
-    await expect(ask({ ...question, provider: 'claude' })).rejects.toMatchObject({ message: 'Claude does not accept this key.', setup: 'claude', any: false })
-    // Nobody chose Claude here, so the setup may offer the others, too.
-    await expect(ask(question)).rejects.toMatchObject({ setup: 'claude', any: true })
+    await expect(ask(question)).rejects.toMatchObject({ message: 'Claude does not accept this key.', setup: 'claude' })
     await open(refuse(401, error('CORS requests are not allowed for this Organization.')))
     await expect(ask(question)).rejects.toMatchObject({ message: 'CORS requests are not allowed for this Organization.', setup: 'claude' })
     await open(refuse(529, error('Overloaded')))
@@ -184,7 +182,7 @@ describe.each([
     })
     const messages = [opening({ topic: 'React', code: '', minutes: 30 }, '')[0]!, { role: 'assistant', content: [thinking, { type: 'text', text: 'What is a key?' }] } as Message, { role: 'user', content: [{ type: 'text', text: 'Identity.' }, { type: 'text', text: '<clock>1 of 30 minutes</clock>' }] } as Message]
     const seen: string[] = []
-    const answer = await ask({ ...question, provider, messages }, (text) => seen.push(text))
+    const answer = await ask({ ...question, messages }, (text) => seen.push(text))
     expect(seen).toEqual(['Hello', 'Hello there.'])
     expect(answer).toMatchObject({ text: 'Hello there.', content: [{ type: 'text', text: 'Hello there.' }] })
     expect(answer.cost).toBeCloseTo(cost, 8)
@@ -213,7 +211,7 @@ describe.each([
       write(res, [{ content: 'I see.' }])
     })
     const [, turn] = withTurn({ topic: 'System design', code: '', minutes: 30, sketch: 'cGljdHVyZQ==', board: [{ id: 'k3Jd9', type: 'freedraw', x: 1, y: 2, width: 3, height: 4 }], messages: opening({ topic: 'System design', code: '', minutes: 30 }, 'Hello.') } as unknown as Interview, 'Like this.', 0).slice(1)
-    await ask({ ...question, provider, messages: [turn!] })
+    await ask({ ...question, messages: [turn!] })
     expect(sent!.messages[1]).toEqual({
       role: 'user',
       content: [
@@ -229,7 +227,7 @@ describe.each([
       sent = (await json(req)) as typeof sent
       write(res, [{ content: '{"verdict":' }, { content: '"Pass"}' }])
     })
-    const report: Question = { ...question, provider, task: 'report', schema: reportSchema }
+    const report: Question = { ...question, task: 'report', schema: reportSchema }
     expect(JSON.parse((await ask(report)).text)).toEqual({ verdict: 'Pass' })
     expect(sent!.response_format).toEqual({ type: 'json_schema', json_schema: { name: 'report', strict: true, schema: reportSchema } })
     // Not every free model can follow a schema.
@@ -254,18 +252,18 @@ describe.each([
     ]
     for (const [deltas, reason, message] of outcomes) {
       await start((_, res) => write(res, deltas, reason))
-      await expect(ask({ ...question, provider })).rejects.toThrow(message)
+      await expect(ask(question)).rejects.toThrow(message)
     }
     await start((_, res) => {
       events(res)({ choices: [{ index: 0, delta: { content: 'Half' }, finish_reason: null }] })
       setTimeout(() => res.destroy(), 20)
     })
-    await expect(ask({ ...question, provider })).rejects.toThrow(`No answer from ${name}: `)
+    await expect(ask(question)).rejects.toThrow(`No answer from ${name}: `)
     await start((_, res) => {
       events(res)({ error: { message: 'The model is overloaded.', code: 'server_is_overloaded' } })
       res.end()
     })
-    await expect(ask({ ...question, provider })).rejects.toThrow(`${name} has too much to do at the moment.`)
+    await expect(ask(question)).rejects.toThrow(`${name} has too much to do at the moment.`)
   })
 })
 
@@ -309,9 +307,9 @@ describe('who answers', () => {
     for (const task of ['tutor', 'review', 'feedback'] as const) expect(await ask({ ...question, task })).toMatchObject({ text: 'Think of the cache.', cost: 0 })
     expect(asked).toEqual(Array(3).fill('/api/ai/relay/free/chat/completions'))
     // An interview is far too long for it.
-    for (const task of ['interview', 'look', 'report'] as const) await expect(ask({ ...question, task })).rejects.toMatchObject({ setup: 'openrouter', any: true })
+    for (const task of ['interview', 'look', 'report'] as const) await expect(ask({ ...question, task })).rejects.toMatchObject({ setup: 'openrouter' })
     await site({ person, free: 0 })
-    await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'Your free answers for today are used up.', setup: 'openrouter', any: true })
+    await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'Your free answers for today are used up.', setup: 'openrouter' })
     // Without a login, there are none, but the page can say how many there would be.
     await site({ free: 10 })
     await expect(ask({ ...question, task: 'tutor' })).rejects.toMatchObject({ message: 'No AI is connected yet.' })
@@ -327,19 +325,32 @@ describe('who answers', () => {
       sent.push({ address: address.slice(address.indexOf('/api')), body: JSON.parse(String(init!.body)) })
       return new Response('data: {"response":"Sure: {\\"verdict\\":\\"Pass\\"}"}\n\ndata: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } })
     })
-    const call = { ...question, provider: 'call' } as const
+    const call = { ...question, call: true }
     expect(await ask(call)).toMatchObject({ text: 'Sure: {"verdict":"Pass"}', cost: 0 })
     expect((await ask({ ...call, task: 'report', schema: reportSchema })).text).toBe('{"verdict":"Pass"}')
     expect(sent.map(({ address }) => address)).toEqual(Array(2).fill('/api/ai/relay/call/chat/completions'))
     expect(sent.map(({ body }) => body.messages[0]!.content.includes(JSON.stringify(reportSchema)))).toEqual([false, true])
   })
 
-  test('the first service that you have connected, and the free ones come first', async () => {
-    const asked: string[] = []
-    await open((req, res) => (asked.push(req.url!.split('/')[1]!), say(res, 'Hello.')), { keys: { openai: 'test', gemini: 'test' } })
-    await ask(question)
-    await ask({ ...question, provider: 'openai' })
-    expect(asked).toEqual(['generativelanguage.googleapis.com', 'api.openai.com'])
+  test('the one in use answers everything, until you switch or disconnect it', async () => {
+    let asked: string[] = []
+    await open((req, res) => (asked.push(req.url!.split('/')[1]!), say(res, 'Hello.')), { keys: { openai: 'test', grok: 'test', groq: 'test' }, me: { person: { id: 'me', name: 'Me' }, free: 3, call: 'free' } })
+    const askAll = async () => {
+      asked = []
+      // Whoever has an AI needs neither the free answers nor the free call of this site.
+      for (const more of [{}, { task: 'tutor' }, { call: true }] as const) await ask({ ...question, ...more })
+      return [...new Set(asked)]
+    }
+    expect(await askAll()).toEqual(['api.openai.com'])
+    switchTo('groq')
+    expect(await askAll()).toEqual(['api.groq.com'])
+    // It stays like this, also after you load the page again.
+    expect((await refresh()).services).toEqual(['groq', 'openai', 'grok'])
+    disconnect('openai')
+    expect(await askAll()).toEqual(['api.groq.com'])
+    disconnect('groq')
+    expect(await askAll()).toEqual(['api.grok.com'])
+    expect(withKey()).toEqual(['grok'])
   })
 })
 
@@ -351,7 +362,6 @@ describe('the backups of Gemini', () => {
   const answers = (res: Reply) => (say(res, 'Hello.'), finish(res))
   const fails = (status: number) => (res: Reply) => refuse(status, [{ error: { code: status, message: 'Not now.' } }])(undefined!, res)
   const silent = () => {}
-  const gemini = { ...question, provider: 'gemini' } as const
 
   // The app remembers for a while who answered, so every test gets an hour of its own.
   let hour = 0
@@ -383,14 +393,14 @@ describe('the backups of Gemini', () => {
 
   test('an overloaded model is not asked twice, the next one answers at once', async () => {
     const { asked } = await models({ [best]: fails(503), [second]: fails(429), [third]: fails(503), [last]: answers })
-    expect(await ask(gemini)).toMatchObject({ text: 'Hello.', model: last })
+    expect(await ask(question)).toMatchObject({ text: 'Hello.', model: last })
     expect(asked).toEqual([best, second, third, last])
   })
 
   test.each([[second, best], [best, second]])('after five silent seconds the next one is asked, too: %s speaks first and answers alone', async (fastest, other) => {
     const { asked, left, res } = await models({ [best]: silent, [second]: silent })
     const seen: string[] = []
-    const reply = ask(gemini, (text) => seen.push(text))
+    const reply = ask(question, (text) => seen.push(text))
     await pass(4900)
     expect(asked).toEqual([best])
     await pass(100)
@@ -407,7 +417,7 @@ describe('the backups of Gemini', () => {
 
   test('a look asks only the simplest one, so that the free requests of the others last longer', async () => {
     const { asked } = await models({ [last]: fails(429) })
-    await expect(ask({ ...gemini, task: 'look' })).rejects.toThrow('Your key has reached a limit of Gemini.')
+    await expect(ask({ ...question, task: 'look' })).rejects.toThrow('Your key has reached a limit of Gemini.')
     expect(asked).toEqual([last])
   })
 
@@ -417,30 +427,30 @@ describe('the backups of Gemini', () => {
       await ask(question)
       return asked.splice(0)
     }
-    expect(await order(gemini)).toEqual([best, second, third])
+    expect(await order(question)).toEqual([best, second, third])
     await pass(14 * 60_000)
-    expect(await order(gemini)).toEqual([third])
+    expect(await order(question)).toEqual([third])
     // The report always starts with the best one, because nobody is on the phone.
-    expect(await order({ ...gemini, task: 'review' })).toEqual([best, second, third])
+    expect(await order({ ...question, task: 'review' })).toEqual([best, second, third])
     await pass(15 * 60_000)
-    expect(await order(gemini)).toEqual([best, second, third])
+    expect(await order(question)).toEqual([best, second, third])
   })
 
   test('if the stand-in is silent, too, the best one can take over again', async () => {
     const behaviour: Record<string, (res: Reply) => void> = { [best]: fails(503), [second]: answers, [third]: silent }
     const { asked } = await models(behaviour)
-    await ask(gemini)
+    await ask(question)
     Object.assign(behaviour, { [best]: answers, [second]: silent })
-    const reply = ask(gemini)
+    const reply = ask(question)
     await pass(5000)
     await reply
-    await ask(gemini)
+    await ask(question)
     expect(asked).toEqual([best, second, second, best, best])
   })
 
   test('the report gets more time, because the model thinks longer', async () => {
     const { asked, res } = await models({ [best]: silent, [second]: silent })
-    const reply = ask({ ...gemini, task: 'report', schema: reportSchema })
+    const reply = ask({ ...question, task: 'report', schema: reportSchema })
     await pass(39_000)
     expect(asked).toEqual([best])
     say(res[best]!, '{}')
@@ -454,20 +464,20 @@ describe('the backups of Gemini', () => {
   ])('if nobody can answer and $when, you read that', async ({ codes, says }) => {
     const all = [best, second, third, last]
     const { asked } = await models(Object.fromEntries(all.map((model, i) => [model, fails(codes[i]!)])))
-    await expect(ask(gemini)).rejects.toThrow(says)
+    await expect(ask(question)).rejects.toThrow(says)
     expect(asked).toEqual(all)
   })
 
   test('an answer that breaks off is not continued by another model', async () => {
     const { asked } = await models({ [best]: (res) => (say(res, 'Half'), void real(() => res.destroy(), 20)) })
-    await expect(ask(gemini)).rejects.toThrow('No answer from Gemini: ')
+    await expect(ask(question)).rejects.toThrow('No answer from Gemini: ')
     expect(asked).toEqual([best])
   })
 
   test('who leaves the page does not reach the next model', async () => {
     const { asked, left } = await models({ [best]: silent, [second]: silent })
     const leaving = new AbortController()
-    const reply = ask(gemini, undefined, leaving.signal)
+    const reply = ask(question, undefined, leaving.signal)
     await pass(1000)
     leaving.abort()
     await expect(reply).rejects.toThrow()
@@ -487,7 +497,10 @@ describe('your key', () => {
     const listen: RequestListener = (req, res) => (sent.push({ url: req.url, headers: JSON.stringify(req.headers) }), hello(req, res))
     // The one in the browser counts, also on your own computer.
     const ours = await open(listen, { keys: { groq: 'key-for-groq', grok: 'key-for-grok' }, home: { groq: 'key-at-home' } })
-    for (const provider of ['groq', 'grok'] as const) expect(await ask({ ...question, provider })).toMatchObject({ text: 'Hello.' })
+    for (const provider of ['groq', 'grok'] as const) {
+      switchTo(provider)
+      expect(await ask(question)).toMatchObject({ text: 'Hello.' })
+    }
     expect(sent.map(({ url }) => url)).toEqual(['/api.groq.com/openai/v1/chat/completions', '/api.grok.com/v1/chat/completions'])
     expect(sent.map(({ headers }) => headers.match(/key-\w+-\w+/g))).toEqual([['key-for-groq'], ['key-for-grok']])
     // Which keys there are at home, and nothing else.
@@ -499,11 +512,13 @@ describe('your key', () => {
     await open(service, { keys: { groq: 'one', grok: 'two' } })
     forgetKey('groq')
     expect([withKey(), keyOf('groq'), keyOf('grok')]).toEqual([['grok'], undefined, 'two'])
-    await expect(ask({ ...question, provider: 'groq' })).rejects.toMatchObject({ message: 'Groq is not connected in this browser.', setup: 'groq' })
+    // As if another tab had done it, so this one does not know yet.
+    await expect(ask(question)).rejects.toMatchObject({ message: 'Groq is not connected in this browser.', setup: 'groq' })
+    switchTo('grok')
     forgetKeys()
     await refresh()
     await expect(ask(question)).rejects.toThrow('No AI is connected yet.')
-    expect([withKey(), localStorage.getItem('ai-keys')]).toEqual([[], null])
+    expect([withKey(), localStorage.getItem('ai-keys'), localStorage.getItem('ai')]).toEqual([[], null, null])
     expect(service).not.toHaveBeenCalled()
   })
 
@@ -526,6 +541,8 @@ describe('your key', () => {
     const { code, code_verifier } = exchange.mock.calls[0]![0]
     expect([code, createHash('sha256').update(code_verifier!).digest('base64url')]).toEqual(['once', away.get('code_challenge')])
     expect([withKey(), keyOf('openrouter')]).toEqual([['groq', 'openrouter'], 'from-openrouter'])
+    // Whoever connects an AI wants to use it.
+    expect((await account()).services).toEqual(['openrouter', 'groq'])
     expect(ours).not.toContainEqual(expect.stringContaining('POST'))
 
     // The same answer again, one that nobody asked for, and somebody who said no.
@@ -551,7 +568,8 @@ describe('the keys in .env.local', () => {
       events(res)({ choices: [{ index: 0, delta: { content: 'Hello.' }, finish_reason: 'stop' }] })
       res.end('data: [DONE]\n\n')
     }, { keys: {}, home })
-    expect((await ask({ ...question, provider: 'openai' })).text).toBe('Hello.')
+    switchTo('openai')
+    expect((await ask(question)).text).toBe('Hello.')
     expect(ours).toEqual(['GET /api/ai/local', 'POST /api/ai/relay/openai/chat/completions'])
     expect(await (await fetch('/api/ai/local')).json()).toEqual(['claude', 'openai'])
     expect(headers).toMatchObject({ authorization: 'Bearer key-at-home' })
@@ -623,18 +641,18 @@ describe('what a service says', () => {
     ]
     for (const [status, body, problem] of errors) {
       await open(refuse(status, body), { keys: { gemini: 'test' } })
-      await expect(ask({ ...question, provider: 'gemini' })).rejects.toMatchObject(problem)
+      await expect(ask(question)).rejects.toMatchObject(problem)
     }
   })
 
   test('OpenAI says it when the credit is used up', async () => {
     await open(refuse(429, { error: { message: 'You have no credit left.', type: 'insufficient_quota', code: 'credit_balance_exhausted' } }), { keys: { openai: 'test' } })
-    await expect(ask({ ...question, provider: 'openai' })).rejects.toMatchObject({ message: 'You have no credit left.', setup: undefined })
+    await expect(ask(question)).rejects.toMatchObject({ message: 'You have no credit left.', setup: undefined })
   })
 
   test('xAI answers a wrong key with a text', async () => {
     await open(refuse(400, { code: 'Client specified an invalid argument', error: 'Incorrect API key provided: te***st. You can obtain an API key from https://console.x.ai.' }), { keys: { grok: 'test' } })
-    await expect(ask({ ...question, provider: 'grok' })).rejects.toMatchObject({ message: 'Grok does not accept this key.', setup: 'grok' })
+    await expect(ask(question)).rejects.toMatchObject({ message: 'Grok does not accept this key.', setup: 'grok' })
   })
 
   test.each(['claude', 'gemini', 'openai'] as const)('leaving the page also stops the request to %s', async (provider) => {
@@ -645,7 +663,7 @@ describe('what a service says', () => {
       events(res)(provider === 'claude' ? { type: 'ping' } : { choices: [{ index: 0, delta: { content: 'Hel' }, finish_reason: null }] })
     }, { keys: { [provider]: 'test' } })
     const leaving = new AbortController()
-    const answer = ask({ ...question, provider }, undefined, leaving.signal)
+    const answer = ask(question, undefined, leaving.signal)
     setTimeout(() => leaving.abort(), 50)
     await expect(answer).rejects.toThrow()
     await closed

@@ -2,8 +2,8 @@ import { motion } from 'motion/react'
 import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { Tick } from '@/design/board'
 import { SignIn } from '@/features/account/SignIn'
-import { atHome, refresh, useAccount } from '@/lib/account'
-import { forgetKey, keyOf, saveKey } from '@/lib/keys'
+import { atHome, disconnect, switchTo, useAccount } from '@/lib/account'
+import { keyOf, saveKey } from '@/lib/keys'
 import { connection } from './ask'
 import { nameOf, PROVIDERS, providers, type Provider } from './config'
 import { toOpenRouter } from './openrouter'
@@ -11,6 +11,9 @@ import { toOpenRouter } from './openrouter'
 const External = ({ href, children }: { href: string; children: ReactNode }) => (
   <a href={href} target="_blank" rel="noreferrer" className="font-semibold text-accent underline">{children}</a>
 )
+
+/** Both are free. OpenRouter needs no key to copy, and Gemini does not pick another model for each question. */
+const RECOMMENDED: Provider[] = ['openrouter', 'gemini']
 
 /** Where to get a key, what it costs, and what the service does with your words. */
 const KEYS: Record<Provider, { site: string; href: string; cost: string; note: ReactNode }> = {
@@ -86,13 +89,14 @@ function KeyField({ provider, onConnected }: Parameters<typeof Steps>[0]) {
     setProblem('')
     saveKey(provider, key.trim())
     const result = await connection(provider)
-    if (result !== 'ready') {
-      setProblem(result.message)
-      if (result.setup) forgetKey(provider)
-    }
-    await refresh()
     setBusy(false)
-    if (result === 'ready') onConnected?.(provider)
+    if (result === 'ready') {
+      switchTo(provider)
+      onConnected?.(provider)
+    } else {
+      disconnect(provider)
+      setProblem(result.message)
+    }
   }
 
   return (
@@ -106,30 +110,33 @@ function KeyField({ provider, onConnected }: Parameters<typeof Steps>[0]) {
   )
 }
 
-type ServicesProps = { open?: Provider; broken?: Provider[]; onOpen: (provider: Provider) => void; onConnected?: (provider: Provider) => void }
+type ServicesProps = { /** Shows at once how to connect this one. */ first?: Provider; /** Their keys do not work. */ broken?: Provider[]; onConnected?: (provider: Provider) => void; onSwitch?: () => void }
 
-/** Removes the key from this browser. Nobody else has it. */
-export async function disconnect(provider: Provider) {
-  forgetKey(provider)
-  await refresh()
-}
-
-/** All services. One of them is open and shows how to connect it. `broken` ones have a key that does not work. */
-export function Services({ open, broken = [], onOpen, onConnected }: ServicesProps) {
+/** Every AI in one list: the one in use, the others that you can switch to, and how to connect one more. */
+export function Services({ first, broken = [], onConnected, onSwitch }: ServicesProps) {
   const { services } = useAccount()
+  const [open, setOpen] = useState(first)
+  function change(provider: Provider) {
+    switchTo(provider)
+    onSwitch?.()
+  }
   return (
     <ul className="divide-y-[1.5px] divide-line border-y-[1.5px] border-line text-sm leading-relaxed">
       {providers.map((p) => services.includes(p) && !broken.includes(p) ? (
-        <li key={p} className="flex items-center gap-2 py-3">
-          <span className="mr-auto text-base font-bold">{nameOf(p)}</span>
-          <Tick className="size-4 text-pass" />
-          {keyOf(p) ? <>Connected <button className="ml-2 underline hover:text-accent" onClick={() => void disconnect(p)}>Disconnect</button></> : <>Connected by <code className="font-mono">.env.local</code></>}
+        <li key={p} className="flex min-h-12.5 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+          <span className="text-base font-bold">{nameOf(p)}</span>
+          <span className="flex items-center gap-3">
+            {p === services[0]
+              ? <span className="flex items-center gap-1.5 font-bold"><Tick className="size-4 text-pass" />In use</span>
+              : <button className="btn px-3 py-1" onClick={() => change(p)}>Switch<span className="sr-only"> to {nameOf(p)}</span></button>}
+            {keyOf(p) ? <button className="underline hover:text-accent" onClick={() => disconnect(p)}>Disconnect<span className="sr-only"> {nameOf(p)}</span></button> : <code className="font-mono">.env.local</code>}
+          </span>
         </li>
       ) : (
         <li key={p}>
-          <button aria-expanded={p === open} aria-disabled={p === open} onClick={() => onOpen(p)} className="flex w-full items-baseline gap-3 py-3 text-left aria-expanded:cursor-default not-aria-expanded:hover:text-accent">
-            <span className="mr-auto flex flex-wrap items-baseline gap-x-2 text-base font-bold">{nameOf(p)}{p === providers[0] && <span className="rounded-full bg-ink px-2 text-xs leading-5 text-canvas">Recommended</span>}</span>
-            <span className="shrink-0 text-muted">{KEYS[p].cost}</span>
+          <button aria-expanded={p === open} aria-disabled={p === open} onClick={() => setOpen(p)} className="flex w-full items-baseline gap-3 py-3 text-left aria-expanded:cursor-default not-aria-expanded:hover:text-accent">
+            <span className="mr-auto flex flex-wrap items-baseline gap-x-2 text-base font-bold">{nameOf(p)}{RECOMMENDED.includes(p) && <span className="rounded-full bg-ink px-2 text-xs leading-5 text-canvas">Recommended</span>}</span>
+            <span className="shrink-0 text-right text-muted max-[24rem]:shrink">{KEYS[p].cost}</span>
             <span aria-hidden className="w-2 text-faint">{p !== open && '+'}</span>
           </button>
           {p === open && <div className="pt-1 pb-4"><Steps provider={p} onConnected={onConnected} /></div>}
@@ -150,25 +157,25 @@ export const Why = () => (
   </div>
 )
 
-type ConnectProps = { problem: string; provider: Provider; broken: Provider[]; onChoose?: (provider: Provider) => void; onRetry: () => void }
+type ConnectProps = { problem: string; /** The one that the problem is about. */ provider?: Provider; broken?: Provider[]; /** You have just chosen it, so the others are not offered. */ only?: boolean; onRetry: () => void }
 
-/** What to do before an AI can answer: connect one of your own, or sign in for the free one of this site. With `onChoose`, any of the services will do. */
-export function Connect({ problem, provider, broken, onChoose, onRetry }: ConnectProps) {
-  const { logins, person, free, call } = useAccount()
+/** What to do before an AI can answer: connect one of your own, sign in for the free one of this site, or switch to another one that you have. */
+export function Connect({ problem, provider = providers[0]!, broken = [], only, onRetry }: ConnectProps) {
+  const { logins, person, services, free, call } = useAccount()
   const [connected, setConnected] = useState<Provider>()
   const [signing, setSigning] = useState(false)
+  const others = services.some((p) => !broken.includes(p))
   // Who can have something for free sees all services first, and none of them open.
-  const gift = !!onChoose && !person && !!logins.length && !!free
-  const [open, setOpen] = useState(!gift)
+  const gift = !others && !person && !!logins.length && !!free
   const note = (title: string, content: ReactNode) => (
     <section data-note="green" className="note max-w-prose text-sm leading-relaxed">
       <h2 className="title mb-1 text-xl">{title}</h2>
       {content}
     </section>
   )
-  if (connected) return note(`${nameOf(connected)} is connected`, <button className="btn-primary mt-3 self-start" onClick={onRetry}>Go on</button>)
+  if (connected) return note(`${nameOf(connected)} is connected`, <button className="btn-primary mt-3 self-start" onClick={() => { setConnected(undefined); onRetry() }}>Go on</button>)
   if (signing) return note('Sign in', <><div className="mt-2"><SignIn /></div><button className="mt-4 self-start font-semibold underline" onClick={() => setSigning(false)}>Connect your own AI instead</button></>)
-  return note(gift ? 'Two ways to start' : onChoose ? 'Connect your AI' : `Connect ${nameOf(provider)}`, (
+  return note(gift ? 'Two ways to start' : only ? `Connect ${nameOf(provider)}` : others ? 'Who answers?' : 'Connect your AI', (
     <>
       {gift ? (
         <>
@@ -176,21 +183,15 @@ export function Connect({ problem, provider, broken, onChoose, onRetry }: Connec
           <button className="btn-primary mt-3 self-start" onClick={() => setSigning(true)}>Sign in</button>
           <p className="mt-6"><b>With your own AI.</b> As much as you like, and without an account here.</p>
         </>
-      ) : <p role="alert" className="text-muted">{problem}{!onChoose && ` You chose ${nameOf(provider)} here.`}</p>}
-      <div className="my-4"><Why /></div>
-      {onChoose ? (
+      ) : <p role="alert" className="mb-4 text-pretty text-muted">{problem}</p>}
+      {!others && (
         <>
-          <p className="mb-3"><b>All the ways.</b> One of them is enough.</p>
-          <Services open={open ? provider : undefined} broken={broken} onOpen={(p) => { setOpen(true); onChoose(p) }} onConnected={setConnected} />
+          <div className="my-4"><Why /></div>
+          <p className="mb-3"><b>All the ways.</b> One of them is enough. You can connect more, and switch at any time.</p>
         </>
-      ) : <Steps provider={provider} onConnected={setConnected} />}
+      )}
+      {only ? <Steps provider={provider} onConnected={setConnected} /> : <Services first={gift || (others && !broken.length) ? undefined : provider} broken={broken} onConnected={setConnected} onSwitch={onRetry} />}
       {atHome && <button className="btn mt-4 self-start" onClick={onRetry}>Check again</button>}
     </>
   ))
-}
-
-/** The same, if nobody has chosen a service yet. */
-export function ConnectAny(props: Pick<ConnectProps, 'problem' | 'onRetry'>) {
-  const [provider, choose] = useState(providers[0]!)
-  return <Connect {...props} provider={provider} broken={[]} onChoose={choose} />
 }
