@@ -52,7 +52,7 @@ Three places stand in the bar at the top. **The topics hang below it, so that ev
 3. When you open an exercise, `src/app/main.tsx` finds its card by the address and shows the `Page` of its kind.
 4. That page loads the rest of the folder with `src/lib/content.ts`: story, starter, checks. **Solutions load separately**, and only when you may see them: after you have solved the exercise or given up, or when you lift the cover of a solved example.
 
-The start page needs about 244 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview, the page of a topic, every single exercise and each small picture (`scene.tsx`) load when they are shown. If it gets too heavy, look at the lists of videos: they are almost half of all cards.
+The start page needs about 247 kB (zipped, without fonts), and it must stay below 250 kB. The editor, the whiteboard, the interview, the page of a topic, every single exercise and each small picture (`scene.tsx`) load when they are shown. If it gets too heavy, look at the lists of videos: they are almost half of all cards.
 
 A kind (`src/kinds/<kind>/index.ts`) says:
 
@@ -71,6 +71,8 @@ export default {
 ```
 
 Apps, broken pages, incidents and the app of a design share one page, `src/kinds/apps/Build.tsx`, with the files, the preview and the checks. An incident gives it two more parts: the evidence before the requirements, and the report after the discovery.
+
+A lesson about one idea (`concepts`) is a small design. It has the card, the page and the simulator of `src/kinds/designs/`, and three steps instead of five. `drawing`, `build` and `call` are missing in its brief, and the page leaves out what belongs to them.
 
 ## Roles
 
@@ -97,7 +99,7 @@ A **role** is what somebody trains for: frontend, backend or testing. People put
 Every topic has the same tabs in the same order: first what you do, then what teaches it. They stand in `src/lib/tabs.ts`, and `/<track>/<tab>` is the address of one. `/<track>` opens the first, which is Practice.
 
 - **A kind says where its exercises belong**, in `places`. Chapters go to Learn. Problems, apps, broken pages and incidents go to Practice, or to Advanced practice if their level is "Advanced" (`byLevel`).
-- **An exercise can be in several tabs.** A design has its lesson in Learn, the simulator and the app in Practice, and the whiteboard and the interview in Advanced practice. `steps` names them, and the note opens at the first one that is not done.
+- **An exercise can be in several tabs.** A design has its lesson in Learn, the simulator and the app in Practice, and the whiteboard and the interview in Advanced practice. A concept is in Learn, and its simulator is also one of the "Small experiments" in Practice. `steps` names them, and the note opens at the first one that is not done.
 - **Output-based magic** plays the questions of `output.md` (`src/features/output/`). First you say what the code does, then it runs in the locked frame, and each line lands next to your guess. `?q=3` is the address of one. The answer is saved like the one to an interview question.
 - **Solved examples** is for finished designs (`solved`). Its notes lead to `?step=solution`, where a cover lies on the solution (`src/kinds/designs/Solved.tsx`). Nothing counts there, and lifting the cover does not open the solution in "Build".
 - **Watch** shows every series as a folder (`src/kinds/videos/Playlist.tsx`). Two series can have the same video, and you tick it once.
@@ -107,7 +109,7 @@ Every topic has the same tabs in the same order: first what you do, then what te
 
 ## The simulators
 
-A simulator is a function and a drawing. `simulate.ts` of a design turns the settings of the knobs into a whole **run**, as plain data, from the first moment to the last. `Stage.tsx` draws the run at the time `t`.
+A simulator is a function and a drawing. `simulate.ts` of a design or a concept turns the settings of the knobs into a whole **run**, as plain data, from the first moment to the last. `Stage.tsx` draws the run at the time `t`.
 
 `src/kinds/designs/Simulator.tsx` does the rest: the clock, the slider for the time, the lines of the measurements, the comparison with the setting before, the goals. So a new simulator is no new interface, and its claims can be tested without a browser (`testing.ts`).
 

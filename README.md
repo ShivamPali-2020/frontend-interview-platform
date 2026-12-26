@@ -19,6 +19,7 @@ Practice comes first, in every topic.
 - **Output-based magic.** What does this code print? Tap the lines in the right order, then it really runs, and each line lands next to your guess. For CSS, you choose the picture that the browser will draw.
 - **A path through every topic.** For everybody who would rather learn first: stations with videos and lessons, and then a problem. It knows where you are, and you can skip what you know.
 - **Chapters.** A React course, told as the story of one product. Every chapter explains the idea first, with examples that run. Then comes a problem, and then the interview questions.
+- **One idea at a time.** Twelve things that every design needs: how a page gets its first picture, Web Vitals, caches, live news, storage, XSS, login, safe releases. Each has a small model. Turn its knobs until it breaks, and then until it holds.
 - **Designs.** Ten big frontends, from a search box to a live match: learn the ideas, break a model of it, build the hard part, draw it, and defend it. Finished ones lie next to them, below a cover.
 - **Interview questions.** Answer out loud, then turn the note over. **Rapid fire** is ten of them in five minutes.
 - **Mock interviews** that feel like a video call. Somebody says hello, asks about you, and then "okay, let's build …". You talk, write and draw, they ask what your last answer left open, and halfway something changes. The report goes through the task line by line. New questions every time, and you can [watch one first](src/features/interview/example.ts).
@@ -72,7 +73,7 @@ Interviews, code reviews, feedback and the tutor need one. Everything else works
 
 Every exercise is a folder. Put it in the right place and into the path of its topic, and the whole site shows it.
 
-- [Writing exercises](docs/content.md): problems, apps, broken pages, questions, chapters, designs, and whole new topics
+- [Writing exercises](docs/content.md): problems, apps, broken pages, incidents, questions, chapters, lessons about one idea, designs, and whole new topics
 - [How it is built](docs/architecture.md): folders, saved data, and the locked frame that runs your code
 - [The server](docs/backend.md): signing in, progress on every device, and partners
 - [The design](DESIGN.md): colours, sticky notes and motion

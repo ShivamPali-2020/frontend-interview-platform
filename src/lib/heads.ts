@@ -57,6 +57,10 @@ const TAB: Record<Tab, (topic: string) => string> = {
   examples: (topic) => `Finished answers in ${topic} to read, each one behind a cover until you want to see it.`,
 }
 
+// The sentence about the situation is not on every card, because only this file needs it.
+const briefs = import.meta.glob<{ setting: string }>('/src/tracks/*/*/*/brief.ts', { eager: true, import: 'default' })
+const withSetting = (card: Card) => ({ ...card, setting: briefs[`/src/tracks${card.path}/brief.ts`]!.setting })
+
 const list = new Intl.ListFormat('en')
 const KIND: Record<string, (card: Card, topic: string) => string> = {
   problems: ({ setting }, topic) => `${setting} Solve it in ${topic}, with checks that run in your browser.`,
@@ -64,6 +68,7 @@ const KIND: Record<string, (card: Card, topic: string) => string> = {
   incidents: ({ setting }) => `${setting} Read the messages and the log, find out why, and repair it.`,
   pages: ({ setting }, topic) => `${setting} Find the reason, and repair the ${topic} in your browser.`,
   designs: ({ setting }) => `${setting} Find the design, break it in a simulator, draw it, then defend it.`,
+  concepts: ({ setting }) => `${setting} The idea in simple words, a small model to break, and three interview questions.`,
   playgrounds: ({ setting }) => `${setting} A small experiment in your browser.`,
   chapters: ({ concepts = [] }) => `${list.format(concepts)}: the idea first, with examples that run. Then a real problem, and the questions of an interviewer.`,
   videos: ({ setting, author, seasons = [] }) => `${setting} ${seasons.flatMap((season) => season.videos).length} videos by ${author}, and the site remembers where you were.`,
@@ -86,5 +91,5 @@ const topics = Object.entries(tracks).flatMap(([slug, { title, promise, soon }])
 export const heads: Head[] = [
   ...Object.entries(ABOUT).map(([page, about]) => head(page, about, !SOON.includes(page))),
   ...topics,
-  ...cards.map((card) => head(card.path, KIND[card.kind]!(card, tracks[card.track]!.title))),
+  ...cards.map((card) => head(card.path, KIND[card.kind]!(withSetting(card), tracks[card.track]!.title))),
 ]

@@ -1,6 +1,6 @@
 # Engineering Gym
 
-Practice for engineering interviews: problems, apps, broken pages, a React course, system designs and mock interviews. Frontend is released first. Backend, testing, TypeScript and Java say "coming soon" until then. The owner prepares for senior roles with it and shares it with friends. Practice comes first on every page, because it is what others do not have, and it matters more than platform features. So keep code minimal. It runs for free on Cloudflare, and works without an account.
+Practice for engineering interviews: problems, apps, broken pages, incidents, a React course, system designs with the ideas behind them, and mock interviews. Frontend is released first. Backend, testing, TypeScript and Java say "coming soon" until then. The owner prepares for senior roles with it and shares it with friends. Practice comes first on every page, because it is what others do not have, and it matters more than platform features. So keep code minimal. It runs for free on Cloudflare, and works without an account.
 
 ## Commands
 
@@ -8,7 +8,7 @@ Practice for engineering interviews: problems, apps, broken pages, a React cours
 - `pnpm ship` puts it online for everybody. Only the owner decides that, each time.
 - One dev server or preview at a time in this folder: they share a database in `.cloudflare/`.
 - Run every tool through pnpm (`pnpm exec …`). `.npmrc` pins Node 24, because the build reads TypeScript directly.
-- One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*` (incidents, too), `pages-*` (needs Chrome), `chapters-*` and `designs-*`. The app of a design runs with `apps-*`, and its simulator with `--project unit`, like everything else and the server.
+- One exercise: `pnpm exec vitest run --project 'problems-*' -t <slug>`. The same with `apps-*` (incidents, too), `pages-*` (needs Chrome), `chapters-*` and `designs-*` (concepts, too). The app of a design runs with `apps-*`, and its simulator with `--project unit`, like everything else and the server.
 
 ## Where things are
 

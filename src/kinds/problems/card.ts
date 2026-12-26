@@ -1,3 +1,3 @@
 import type { ProblemBrief } from '.'
 
-export const card = ({ title, order, setting, difficulty, minutes, concepts }: ProblemBrief) => ({ title, order, setting, difficulty, minutes, concepts })
+export const card = ({ title, order, difficulty, minutes, concepts }: ProblemBrief) => ({ title, order, difficulty, minutes, concepts })

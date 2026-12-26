@@ -26,16 +26,18 @@ export type DesignBrief = {
   plan: Picture
   /** The hard part, as a small app. */
   build?: Omit<AppBrief, 'order' | 'setting' | 'difficulty' | 'concepts'>
-  drawing: {
+  drawing?: {
     task: string
     /** Questions that lead to what belongs on the board. `words` is a pattern: once it is on the board, the question is answered. */
     checklist: { ask: string; words: string; why: string }[]
   }
   questions: Question[]
   /** The problem for the mock interview, as a product manager would tell it. It must not say what to ask about. */
-  call: string
+  call?: string
   /** Videos of a series about the same ideas, by their id. */
   videos: string[]
+  /** The pages where the facts come from. */
+  sources?: [title: string, address: string][]
 }
 
 /** Which stops you have been to. */
@@ -47,7 +49,7 @@ export function visited(card: Card, saved: Saved): Stop[] {
 
 export default {
   title: 'Design it',
-  order: 1,
+  order: 2,
   about: 'One big frontend at a time. Learn the ideas, break a model of it, build the hard part, draw it, and defend it.',
   unit: 'design',
   verb: 'Design',

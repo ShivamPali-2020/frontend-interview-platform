@@ -69,7 +69,7 @@ const Big = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 )
 
-function Example({ card, design: { plan, drawing }, known }: { card: Card; design: Design; known: boolean }) {
+function Example({ card, design: { setting, plan, drawing }, known }: { card: Card; design: Design; known: boolean }) {
   const app = use(loadApp(card))
   const solution = use(loadSolution(card))
   const title = useRef<HTMLDivElement>(null)
@@ -85,14 +85,14 @@ function Example({ card, design: { plan, drawing }, known }: { card: Card; desig
       <header>
         <div ref={title} tabIndex={-1} className="outline-none"><Title>{card.title}</Title></div>
         <p className="hand mt-2 text-2xl text-accent">{known ? 'There is no note on this one, because you know the solution already.' : 'A finished example, from the first box to the last line of code.'}</p>
-        <p className="mt-3 max-w-prose text-[1.08rem]">{card.setting}</p>
+        <p className="mt-3 max-w-prose text-[1.08rem]">{setting}</p>
       </header>
 
       <Big title="The finished board">
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="sheet px-4 py-6 sm:px-7 lg:sticky lg:top-[calc(var(--header)+1rem)]"><Diagram {...plan} /></div>
           <dl className="divide-y-[1.5px] divide-line border-y-[1.5px] border-line">
-            {drawing.checklist.map(({ ask, why }) => (
+            {drawing!.checklist.map(({ ask, why }) => (
               <div key={ask} className="py-3">
                 <dt className="font-semibold"><Rich text={ask} /></dt>
                 <dd className="mt-0.5 text-muted"><Rich text={why} /></dd>

@@ -12,7 +12,8 @@ const Whiteboard = lazy(() => import('@/features/interview/Whiteboard'))
 
 /** An empty whiteboard, and questions that lead through the design. Then you watch how somebody else draws it. */
 export function Draw({ design, onDone }: { design: Design; onDone: () => void }) {
-  const { slug, plan, drawing: { task, checklist } } = design
+  const { slug, plan } = design
+  const { task, checklist } = design.drawing!
   const [board, setBoard] = useState<Drawn[]>()
   const [shown, setShown] = useState<'Your board' | 'A strong board'>('Your board')
   const [strong, setStrong] = useState<Drawing>()

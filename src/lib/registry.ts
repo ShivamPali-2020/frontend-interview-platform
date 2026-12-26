@@ -61,6 +61,7 @@ export type Card = {
   order: number
   /** Only if it is not for everybody who learns the topic. */
   roles?: Role[]
+  /** One sentence about it, where there are no `concepts` to show. */
   setting?: string
   difficulty?: 'Refresher' | 'Intermediate' | 'Advanced'
   minutes?: number
@@ -71,7 +72,7 @@ export type Card = {
   docs?: string[]
   /** Questions for the drill. */
   questionCount?: number
-  /** Designs: the stops on the way through one, from "Learn" to "Interview". */
+  /** Designs and concepts: the stops on the way through one, from "Learn" to "Interview". */
   stops?: string[]
   /** A photo for its note, if it has no `scene.tsx`. */
   picture?: string

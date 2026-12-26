@@ -9,6 +9,7 @@ Every exercise is a folder: `src/tracks/<track>/<kind>/<slug>/`. As soon as it i
 | `pages` | A page with a complaint. You repair its CSS | `starter/page.html`, `starter/styles.css`, `solution/styles.css`, `tests.js`, `scene.tsx` |
 | `incidents` | Something is broken for real people. You find out why, and repair it | `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `chapters` | A lesson, a lab and interview questions | `learn.md`, `before/`, `after/`, `check.js` |
+| `concepts` | One idea, in about 20 minutes: a lesson, a model that you can break, and three questions | `learn.md`, `simulate.ts` and `simulate.test.ts`, `Stage.tsx`, `scene.tsx` |
 | `designs` | A big frontend, in five steps | `learn.md`, `simulate.ts` and `simulate.test.ts`, `Stage.tsx`, `starter/`, `solution/`, `tests.js`, `scene.tsx` |
 | `playgrounds` | An idea that you can touch | `Page.tsx` and whatever it needs |
 | `videos` | A series on YouTube | nothing |
@@ -17,7 +18,7 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 
 **For every kind:**
 
-- The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`, those of pages with `css-`, and those of incidents with `incident-`.
+- The **slug** is the name of the folder. It must be unique in the whole app, and it must never change, because progress is saved by it. Slugs of React apps start with `react-`, those of pages with `css-`, those of incidents with `incident-`, and those of lessons about one idea with `concept-`.
 - **`order`** counts from 1 inside one kind of one track, without gaps. In a course it counts inside its `part`. To put something in the middle, move the others up.
 - **The path.** Put the slug into `src/tracks/<track>/path.ts`, at the station where it fits. A station is one idea: first what teaches it, then what to do with it. A test fails until every exercise stands there exactly once.
 - **`roles`** are only for an exercise that not everybody needs who learns the topic. A design always has them, because "System design" belongs to frontends and to backends.
@@ -28,13 +29,13 @@ The types in `src/kinds/<kind>/index.ts` say what every field of a `brief.ts` me
 
 | Tab | What is in it |
 | --- | --- |
-| Practice | `problems`, `apps`, `pages` and `incidents` up to "Intermediate", the simulators and apps of `designs` |
+| Practice | `problems`, `apps`, `pages` and `incidents` up to "Intermediate", the simulators and apps of `designs`, and the ones of `concepts` as "Small experiments" |
 | Output-based magic | the questions in `output.md`: what does this code print, or draw? |
 | Advanced practice | the same kinds with the level "Advanced", the whiteboard and the interview of `designs` |
-| Rapid fire | the `questions` of all chapters and designs, and `questions.md` |
+| Rapid fire | the `questions` of all chapters, concepts and designs, and `questions.md` |
 | Path | everything, in the order in which one learns it (`path.ts`) |
 | Watch | `videos`, as folders |
-| Learn | `chapters`, `playgrounds`, the lessons of `designs` |
+| Learn | `chapters`, `concepts`, `playgrounds`, the lessons of `designs` |
 | Solved examples | the finished board and the finished app of `designs`, each below a cover |
 
 A link to a good page elsewhere needs no folder. It is one line in `resources` in `track.ts`, with the tab where it belongs.
@@ -298,6 +299,30 @@ export type Props = StageProps<typeof it>
 **`call`** is the problem for the mock interview, as a product manager would tell it. It goes to the AI, so it says neither what is hard nor what the answer is.
 
 **Solved examples.** The page behind `?step=solution` shows the finished board, the running solution and the explanations of `build`. It takes everything from the brief, so there is nothing to write for it. It is the only place where a solution is open before somebody has solved the exercise, and it has a cover that says so.
+
+## A lesson about one idea
+
+A concept is a small design with three steps: Learn, Simulate, Interview. It explains one idea that several designs need, such as caches or a login. So it stands before them in the path, and a design never has to explain it again.
+
+**`learn.md`** has 600 to 1,000 words. A test compares the headings:
+
+````md
+# The idea in plain words
+One paragraph: what the lesson is about.
+
+## What goes wrong         (a situation in which somebody has misunderstood it)
+## The idea: …             (with [picture] on a line of its own)
+## How it works: …         (one or more)
+## Choose                  (a table: You have | Take | It costs)
+## Words to know
+## Say it in one minute    (as one would say it on a call)
+````
+
+- The simulator and `plan` are the ones of a design. The first goal breaks something, and the last one is the sentence that somebody should remember.
+- `questions` are exactly three, from "Core" to "Senior" or "Advanced". An answer sounds like somebody who has done it before, and it says what they would check.
+- `sources` are the official pages that the facts come from, with their titles. The page shows them below the lesson.
+- What a browser does was tried out in a browser, also if a page says it. If we have only read it, a source stands there.
+- There is no `build`, `drawing` or `call`. If the idea needs an app, it is a design.
 
 ## Output-based magic
 

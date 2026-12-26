@@ -87,12 +87,15 @@ function Stop({ title, steps, minutes, behind, number, here, next }: StopProps) 
   )
 }
 
-/** `6 videos, then “You have 1 items”` */
+/** `6 videos and 1 idea, then “You have 1 items”` */
 function inWords(lessons: Step[], tasks: Step[]) {
+  const listed = (words: string[]) => new Intl.ListFormat('en').format(words)
+  const units = [...new Set(lessons.map(({ kind }) => kind))].map((kind) => {
+    const count = lessons.filter((step) => step.kind === kind).length
+    return `${count} ${kinds[kind]!.unit}${count > 1 ? 's' : ''}`
+  })
   const names = tasks.slice(0, 2).map((step) => `“${step.title}”`)
-  const rest = tasks.length > 2 ? [`${tasks.length - 2} more`] : []
-  const first = lessons.length > 0 && `${lessons.length} ${kinds[lessons[0]!.kind]!.unit}${lessons.length > 1 ? 's' : ''}`
-  return [first, new Intl.ListFormat('en', { style: 'long' }).format([...names, ...rest])].filter(Boolean).join(', then ')
+  return [listed(units), listed(tasks.length > 2 ? [...names, `${tasks.length - 2} more`] : names)].filter(Boolean).join(', then ')
 }
 
 const Label = ({ children }: { children: React.ReactNode }) => <h3 className="hand mb-2 text-2xl leading-tight text-accent">{children}</h3>

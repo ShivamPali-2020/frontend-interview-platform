@@ -1,6 +1,6 @@
 ---
 name: add-design
-description: Adds a new system design to Engineering Gym, with a lesson, a simulator to break, an app to build, a board to draw and interview questions, or changes an existing one. Use when somebody asks for a new design, a system design topic, a simulator, or says that one is unclear or wrong.
+description: Adds a new system design to Engineering Gym, with a lesson, a simulator to break, an app to build, a board to draw and interview questions, or a short lesson about one idea of system design (a concept), or changes an existing one. Use when somebody asks for a new design, a system design topic or concept, a simulator, or says that one is unclear or wrong.
 ---
 
 # Add a design
@@ -23,6 +23,13 @@ Read "A design" in `docs/content.md`, and one finished design from start to end,
 7. **Draw `plan`** and write the checklist. The questions lead to the boxes, and `why` says what a missing box would cost.
 8. **Write the questions** from "Core" to "Advanced", and `call`, the problem in the words of somebody who does not know what is hard about it.
 9. **Draw `scene.tsx`**, set `order` and `roles`, and choose videos of the series that fit. Put the slug into `src/tracks/system-design/path.ts`, with the videos that prepare for it.
+
+## A lesson about one idea
+
+Is it one idea that several designs need, such as caches or a login? Then it is a concept: `src/tracks/system-design/concepts/concept-<name>/`. Read "A lesson about one idea" in `docs/content.md`, and `concept-cache` from start to end. Steps 1, 3, 4, 6, 7 and 9 are the same, without the app, the checklist and the call.
+
+- Try out what a browser does before you write it down: a small server, a real Chrome, and a number that you have measured.
+- The simulator must not repeat the one of a design. The design shows a whole product, the concept only its one decision.
 
 ## Check
 

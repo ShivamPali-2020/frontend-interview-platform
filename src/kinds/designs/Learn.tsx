@@ -2,7 +2,7 @@ import { useState, ViewTransition } from 'react'
 import { Link } from 'react-router'
 import { Diagram } from '@/design/Diagram'
 import { Folder } from '@/design/Folder'
-import { Footer, Lesson, Page, Title } from '@/design/Lesson'
+import { Footer, Heading, Lesson, Page, Title } from '@/design/Lesson'
 import { Pills } from '@/design/Pills'
 import { Scene } from '@/design/Scene'
 import { Tutor } from '@/features/ai/Tutor'
@@ -19,7 +19,7 @@ export const videoOf = (id: string) => videos.find((video) => video.id === id)
 
 /** The lesson, and next to it a lab, videos about the same ideas, and the tutor. */
 export function Learn({ design, onDone }: { design: Design; onDone: () => void }) {
-  const { slug, lesson, difficulty, minutes, stops, plan } = design
+  const { slug, lesson, difficulty, minutes, stops, plan, drawing, sources } = design
   const [open, setOpen] = useState<Example | undefined>(() => lesson.steps.flatMap((step) => step.blocks).find((block) => typeof block === 'object' && 'run' in block))
   const sides = [...(open ? ['Lab'] : []), 'Videos', 'Tutor']
   const [side, setSide] = useState(sides[0]!)
@@ -33,7 +33,7 @@ export function Learn({ design, onDone }: { design: Design; onDone: () => void }
     <div data-full className="workspace lg:grid-cols-2">
       <Folder label="The lesson" tabs={['Learn']} value="Learn">
         <Page>
-          <Lesson lesson={lesson} picture={<div className="sheet px-4 py-6 sm:px-7"><Diagram {...plan} /><p className="hand mt-4 text-lg text-accent">Move the boxes, if you like. Later you draw it yourself.</p></div>} open={open} onRun={run}>
+          <Lesson lesson={lesson} picture={<div className="sheet px-4 py-6 sm:px-7"><Diagram {...plan} /><p className="hand mt-4 text-lg text-accent">Move the boxes, if you like.{drawing && ' Later you draw it yourself.'}</p></div>} open={open} onRun={run}>
             <ViewTransition name={`note-${slug}`} default="none" share="auto">
               <div className="note mb-6 w-fit max-w-full">
                 <Scene card={design} className="mb-3 h-28 self-start" />
@@ -42,6 +42,14 @@ export function Learn({ design, onDone }: { design: Design; onDone: () => void }
               </div>
             </ViewTransition>
           </Lesson>
+          {sources && (
+            <section>
+              <Heading>Where this comes from</Heading>
+              <ul className="max-w-prose list-disc space-y-1.5 pl-5 marker:text-accent">
+                {sources.map(([title, address]) => <li key={address}><a href={address} target="_blank" rel="noreferrer" className="font-semibold text-accent underline decoration-2 underline-offset-3 hover:text-ink">{title}</a></li>)}
+              </ul>
+            </section>
+          )}
           <Footer><button className="btn-primary px-5 py-2.5 text-base" onClick={onDone}>I get it. Let me break something</button></Footer>
           <Wrong />
         </Page>

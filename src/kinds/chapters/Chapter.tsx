@@ -210,7 +210,7 @@ function Practice({ lesson, progress, save, onFix, onDone }: PracticeProps) {
                   <li key={c.slug} className="grid">
                     <Note to={c.path} colour={tracks[c.track]!.colour} tilt={tiltOf(c.slug)} index={i}>
                       <span className="title text-lg leading-tight">{c.title}</span>
-                      <span className="mt-1 text-sm text-muted">{c.setting}</span>
+                      <span className="mt-1 text-sm text-muted">{c.concepts?.join(', ')}</span>
                     </Note>
                   </li>
                 ))}
