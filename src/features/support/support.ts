@@ -9,7 +9,6 @@ export const SUPPORT = {
   name: 'Shivam Ramesh Pali',
   /** The address of a page for people without UPI, such as https://buymeacoffee.com/your-name. Empty, and nothing shows. */
   coffee: '',
-  github: 'https://github.com/ShivamPali-2020/frontend-interview-platform',
 }
 
 /** The plates for the bar, in rupees. The heaviest is the largest. */
