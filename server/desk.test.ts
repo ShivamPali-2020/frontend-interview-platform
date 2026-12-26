@@ -142,7 +142,7 @@ test('anybody can write, and only who has the id can read the answer', async () 
 
   expect(await read(id)).toMatchObject([{ id, answer: null }])
   await member.ask('PUT', `/api/desk/messages/${id}`, { answer: 'You are right. Thank you!', done: true })
-  expect(await read(id, 'invented')).toEqual([{ id, kind: 'mistake', text: 'The third check is wrong.', at: expect.any(Number), answer: 'You are right. Thank you!' }])
+  expect(await read(id, 'invented')).toEqual([{ id, kind: 'mistake', text: 'The third check is wrong.', name: 'Ravi', things: null, pinned: 0, at: expect.any(Number), answer: 'You are right. Thank you!' }])
   expect(await read()).toEqual([])
   expect((await me(member)).waiting).toBe(1)
   // Ticking it off or on leaves the answer alone.
@@ -158,9 +158,29 @@ test('only a thank-you that may be shown can hang on the wall', async () => {
   const [open, secret] = [await send({ text: 'Got the job!', name: 'Priya', wall: true }), await send({ text: 'Please keep it to yourself' })]
   expect(await wall()).toEqual([])
   for (const id of [open, secret]) await member.ask('PUT', `/api/desk/messages/${id}`, { pinned: true })
-  expect(await wall()).toEqual([{ text: 'Got the job!', name: 'Priya' }])
+  expect(await wall()).toEqual([{ text: 'Got the job!', name: 'Priya', things: null }])
   await member.ask('DELETE', `/api/desk/messages/${open}`)
   expect(await wall()).toEqual([])
+})
+
+test('a treat needs no words, and everybody sees it when the team has found the payment', async () => {
+  const send = (body: object) => gym.ask('POST', '/api/messages', { body: { kind: 'thanks', name: 'Priya', wall: true, ...body } })
+  const { id } = (await send({ things: ['Chai', 'Coffee'] })).body as { id: string }
+  const own = async () => (await gym.ask('GET', `/api/messages?ids=${id}`)).body[0]
+  const wall = async () => (await gym.ask('GET', '/api/messages/wall')).body
+  expect(await own()).toMatchObject({ text: '', name: 'Priya', things: 'Chai,Coffee', pinned: 0 })
+  expect(await wall()).toEqual([])
+  expect((await member.ask('GET', '/api/desk/messages')).body).toContainEqual(expect.objectContaining({ id, things: 'Chai,Coffee', wall: 1, done: 0 }))
+  await member.ask('PUT', `/api/desk/messages/${id}`, { pinned: true, done: true })
+  expect(await wall()).toEqual([{ text: '', name: 'Priya', things: 'Chai,Coffee' }])
+  expect((await own()).pinned).toBe(1)
+  await member.ask('DELETE', `/api/desk/messages/${id}`)
+
+  for (const things of [[], 'Chai', ['<b>x</b>'], ['chai'], Array(11).fill('Chai')]) expect((await send({ things })).status).toBe(400)
+  // Nothing comes along with an idea.
+  const idea = (await send({ kind: 'idea', text: 'More chai', things: ['Chai'] })).body.id as string
+  expect((await gym.ask('GET', `/api/messages?ids=${idea}`)).body[0].things).toBeNull()
+  await member.ask('DELETE', `/api/desk/messages/${idea}`)
 })
 
 test('a day has room for a hundred messages', async () => {

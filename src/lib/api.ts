@@ -43,7 +43,7 @@ export type Staff = 'member' | 'admin' | 'owner'
 export type Rules = { free: boolean; calls: number; messages: boolean; accounts: boolean }
 /** A note at the entrance, for everybody. `to` is an address of this site or a whole one. */
 export type News = { id: number; text: string; to?: string; until: number }
-/** What somebody wrote to the team. The first five are what the writer sees. */
+/** What somebody wrote to the team. The writer sees all of it, except for the page and what the team ticked off. */
 export type Letter = {
   id: string
   kind: 'mistake' | 'idea' | 'thanks'
@@ -52,12 +52,15 @@ export type Letter = {
   answer: string | null
   name: string | null
   page: string | null
+  /** What came along with a thank-you, such as "Chai,Coffee". */
+  things: string | null
   /** Whether it may hang on the wall, and whether it does. */
   wall: 0 | 1
   pinned: 0 | 1
   done: 0 | 1
 }
-export type Thanks = Pick<Letter, 'text' | 'name'>
+/** What stands or hangs on the wall. */
+export type Thanks = Pick<Letter, 'text' | 'name' | 'things'>
 /** Somebody with an account, as an admin sees them. The dates are texts. */
 export type Member = Person & { email: string; staff?: Staff | null; since: string; seen: string | null; summary: string | null; called: 0 | 1 }
 
