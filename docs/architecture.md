@@ -154,6 +154,8 @@ Some of it looks strange until you know the reason:
 | `loops.ts` puts a call into every loop | After 2.5 seconds, the call throws, and the lesson goes on. Without it, Chrome needs seconds to start a new frame (next line), and a browser that keeps the frame in the process of the page would freeze |
 | After a hang, `useSandbox` replaces the frame up to 8 times | Chrome likes to put the next frame into the process that hangs. This still happens, because a regular expression can hang without any loop |
 | `allow="focus-without-user-activation *"`, but only during checks | Checks type into fields and need the focus. While you write code, the preview must not steal it |
+| `focus.ts` moves the focus by itself, but only in Safari | Safari never lets a locked frame have the focus before somebody has clicked inside of it. Without this, a quarter of the exercises said "failed" there although they were right |
+| `errors.ts` catches the errors of timers and listeners, but only where a browser hides them | In a frame without rights, Safari says "Script error." and nothing else. Firefox does the same in the worker |
 | `cors: { origin: 'null' }` in `vite.config.ts`, and `Access-Control-Allow-Origin` in `public/_headers` | The frame has no origin, and its scripts are modules. They have to be allowed for it |
 | `build/frame.ts` builds the frame on its own | Practice code needs the development version of React, also online: with warnings, full error messages and Strict Mode. The page has the small version |
 | The frame opens `/frame`, not `/frame.html` | Cloudflare leaves out the ending, and would only send the browser on |

@@ -1,4 +1,5 @@
 import type { Files } from '@/lib/content'
+import { addScript, tellErrors } from './errors'
 import { format, logStopwatches, type Check, type RunInput } from './harness'
 import type { WorkerMessage } from './worker'
 import workerUrl from './worker.ts?worker&url'
@@ -59,22 +60,17 @@ function run(input: RunInput) {
   const script = `import ${JSON.stringify(new URL(workerUrl, location.href).href)}`
   const worker = new Worker(`data:text/javascript,${encodeURIComponent(script)}`, { type: 'module' })
   worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => send(data)
-  // An error thrown inside a timer callback. Later checks can still run.
-  worker.onerror = (event) => {
-    event.preventDefault()
-    send({ type: 'log', text: `Uncaught ${event.message}` })
-  }
   worker.postMessage(input)
 }
 
 /** The code of a question, once. Its console speaks as the one of Chrome does, and errors that nobody catches are lines of it, too. */
 async function play({ files, steps, css }: Extract<ToFrame, { type: 'play' }>) {
-  const log = (text: string) => send({ type: 'log', text: text.startsWith('Uncaught') ? text.split('. ')[0]! : text })
+  const log = (text: string) => send({ type: 'log', text: text.startsWith('Uncaught') ? text.split(/\.(?: |$)/)[0]! : text })
   console.log = (...values) => log(values.map((value) => (typeof value === 'string' ? value : format(value))).join(' '))
   window.addEventListener('error', ({ message }) => log(message.replace(/^(?!Uncaught)/, 'Uncaught ')))
   window.addEventListener('unhandledrejection', ({ reason }) => log(`Uncaught (in promise) ${reason}`))
   // A script as on any page, and no module: `var`, `this` and names that nobody declared behave as they do there.
-  if ('script.js' in files) return document.head.append(Object.assign(document.createElement('script'), { textContent: files['script.js'] }))
+  if ('script.js' in files) return addScript(files['script.js']!)
   document.head.append(Object.assign(document.createElement('style'), { textContent: css }))
   // @ts-expect-error A script without types.
   const [app] = await Promise.all([import('./play'), import('@tailwindcss/browser')])
@@ -139,6 +135,7 @@ async function openPage() {
 }
 
 if (locked) {
+  tellErrors()
   // Single files and questions do without React, and start at once.
   const page = location.hash === '#js' ? undefined : await openPage()
   window.addEventListener('message', ({ data, origin }: MessageEvent<ToFrame>) => {

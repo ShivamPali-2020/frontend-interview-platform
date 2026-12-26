@@ -116,6 +116,8 @@ The brief is the same, without `api`, `example` and `exports`, but with two othe
 - `mount()` starts the app from scratch. `mount({ 'api.ts': { login } })` replaces what a file exports.
 - `screen`, `within`, `waitFor`, `fireEvent` and `user` from [Testing Library](https://testing-library.com/docs/queries/about/). Find things the way a person does: by role, label and text.
 - `files` is the code itself, for the few rules that no behaviour can show.
+- **A check never bets on speed.** In Safari, a click of a check takes about 100 ms, and no timer in the frame is faster than 25 ms. Wait with `findBy…` or `waitFor`, or let a pretend answer come when the check says so, and not after 30 ms.
+- **Browsers have their own words**: errors, `Intl` ("am" or "AM"), and properties for new attributes. Read an attribute with `getAttribute`.
 
 Apps can use React, React Router, Redux Toolkit, Zustand and Tailwind classes.
 

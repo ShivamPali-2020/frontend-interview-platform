@@ -1,3 +1,4 @@
+import { tellErrors } from './errors'
 import { format, logStopwatches, runMission, type Check, type RunInput } from './harness'
 
 export type WorkerMessage =
@@ -14,6 +15,12 @@ for (const level of ['log', 'info', 'warn', 'error'] as const) {
   }
 }
 logStopwatches()
+tellErrors()
+// An error thrown inside a timer callback. Later checks can still run.
+self.addEventListener('error', (event) => {
+  event.preventDefault()
+  send({ type: 'log', text: event.message.replace(/^(?!Uncaught)/, 'Uncaught ') })
+})
 
 self.onmessage = async ({ data }: MessageEvent<RunInput>) => {
   try {

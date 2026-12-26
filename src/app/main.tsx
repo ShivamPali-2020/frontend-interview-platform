@@ -33,9 +33,12 @@ keepInSync()
 countVisits()
 
 // After an update of the site, the old files are gone. Loading the page again gets the new ones.
+// Firefox and Safari also stop loading when somebody leaves the page, and nobody may be called back then.
+let left = 0
+window.addEventListener('beforeunload', () => void (left = Date.now()))
 window.addEventListener('vite:preloadError', (event) => {
   const last = Number(sessionStorage.getItem('reloaded'))
-  if (Date.now() - last < 10_000) return
+  if (Date.now() - Math.max(left, last) < 10_000) return
   event.preventDefault()
   sessionStorage.setItem('reloaded', String(Date.now()))
   location.reload()

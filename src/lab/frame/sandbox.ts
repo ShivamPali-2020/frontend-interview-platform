@@ -14,6 +14,8 @@ import * as ZustandShallow from 'zustand/react/shallow'
 import * as jsxDevRuntime from 'react/jsx-dev-runtime'
 import * as jsxRuntime from 'react/jsx-runtime'
 import { transform } from 'sucrase'
+import { addScript } from './errors'
+import { lendFocus } from './focus'
 import { runSuite, type Check } from './harness'
 import { guardLoops, tick } from './loops'
 import type { Files } from '@/lib/content'
@@ -105,7 +107,7 @@ export function show(compiled: Files, { overrides = {}, strict = false }: { over
 
   if (SCRIPT in compiled) {
     Object.assign(window, { __tick: tick })
-    return document.head.append(Object.assign(document.createElement('script'), { textContent: compiled[SCRIPT] }))
+    return addScript(compiled[SCRIPT]!)
   }
   // Plain JavaScript examples have no component. They fill the page themselves.
   if (!('App.tsx' in compiled)) return void load(compiled, 'index.js', overrides)
@@ -120,6 +122,7 @@ export function show(compiled: Files, { overrides = {}, strict = false }: { over
 
 export async function check(files: Files, tests: string, stage: 1 | 2, onCheck?: (check: Check) => void) {
   const compiled = compile(files)
+  await lendFocus()
   const user = userEvent.setup()
   const scope = {
     /** Starts the app again. `overrides` replaces exports, such as { 'api.ts': { login } }. */
