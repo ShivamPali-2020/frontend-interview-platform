@@ -40,7 +40,7 @@ function Header({ roles }: { roles?: Role[] }) {
   return (
     <header className="bar sticky top-0 z-30 h-(--header) px-3 pt-3 sm:px-5">
       <div className="sheet flex h-14 items-center gap-1 rounded-full! pr-2.5 pl-3">
-        <Link to="/" className="group title flex items-center gap-2 whitespace-nowrap sm:gap-2.5 sm:text-lg"><Logo className="size-8 shrink-0" /><span className={`${roles && roles.length > 1 ? 'max-[27rem]:sr-only' : 'max-[24.3rem]:sr-only'} ${topic ? 'max-lg:full:sr-only' : ''}`}>Engineering Gym</span></Link>
+        <Link to="/" className="group title flex items-center gap-2 whitespace-nowrap sm:gap-2.5 sm:text-lg"><Logo className="size-8 shrink-0" /><span className={`max-[27.5rem]:w-min max-[27.5rem]:text-[0.86rem] max-[27.5rem]:leading-[1.05] max-[27.5rem]:whitespace-normal md:max-[54rem]:sr-only ${roles && roles.length > 1 ? 'max-[30rem]:sr-only' : 'max-[24.3rem]:sr-only'} ${topic ? 'max-lg:full:sr-only' : ''}`}>Engineering Gym</span></Link>
         <nav aria-label="Main" className="ml-5 flex gap-1 max-md:hidden">
           {PLACES.map(({ to, title }) => (
             <NavLink key={to} to={to} end={to === '/'} className={to === '/interview' ? 'group btn-call relative mx-1.5 text-[0.94rem]' : 'group relative px-3.5 py-1.5 text-[0.94rem] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-[current=page]:text-ink'}>
@@ -63,8 +63,9 @@ function Header({ roles }: { roles?: Role[] }) {
             <MiniBar roles={roles} /><span className="max-lg:hidden max-xl:full:hidden">{nameOf(roles)}</span>
           </button>
         )}
-        <Switches className="ml-1.5 max-md:hidden" />
-        {!person && logins.length > 0 && <Link to="/profile" className="btn max-lg:hidden">Sign in</Link>}
+        <Coffee />
+        <Switches className="ml-1 max-md:hidden" />
+        {!person && logins.length > 0 && <Link to="/profile" className="btn max-[69rem]:hidden">Sign in</Link>}
         {staff && (
           <NavLink to="/admin" title="Front desk" aria-label={waiting ? `Front desk, ${waiting} waiting` : 'Front desk'} className="relative grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-raised aria-[current=page]:bg-raised aria-[current=page]:text-accent max-md:hidden">
             <Icon name="desk" />
@@ -87,6 +88,17 @@ function Header({ roles }: { roles?: Role[] }) {
     </header>
   )
 }
+
+/** How people can help stands on every page. The coffee lies on the bar already when they arrive. While you solve something, only the cup is there. */
+const Coffee = () => (
+  <Link to="/support?plate=Coffee" data-note="yellow" title="Buy me a coffee" aria-label="Buy me a coffee" className="group stick ml-1 flex h-10 min-w-10 max-[22rem]:hidden shrink-0 -rotate-2 items-center justify-center gap-2 rounded-full border-[1.5px] border-edge bg-note text-[0.94rem] font-bold whitespace-nowrap text-pen transition-transform duration-300 ease-spring hover:scale-105 hover:rotate-0 xl:not-full:px-3.5">
+    <svg viewBox="0 0 24 24" aria-hidden className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4.5 10.5h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM16.5 12h1a2.5 2.5 0 0 1 0 5h-1.4" />
+      <path className="group-hover:animate-[steam_1.3s_linear_infinite]" d="M8.3 7.2c-1.3-1.5 1.1-2.2 0-4M12.7 7.2c-1.3-1.5 1.1-2.2 0-4" />
+    </svg>
+    <span className="max-xl:hidden full:hidden">Buy me a coffee</span>
+  </Link>
+)
 
 /** Calm, night, and your own page. */
 function Switches({ className }: { className: string }) {

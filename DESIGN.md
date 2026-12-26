@@ -25,7 +25,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 | `note`, `pen` | the colour of the note, dark ink | the same | sticky notes keep their colour at night |
 
 - **A track owns a colour.** `track.ts` names it, `data-note="blue"` on an element sets it, and then `bg-note`, `.marker` and the tabs inside follow. There are seven: yellow, blue, pink, green, violet, orange, teal. Interviews are green.
-- **The strong green (`pass`) as a button means a call**: the way to the interview in the bar, "Pick up" and "Join the call". Nothing else looks like this, so that it stands out on every page.
+- **The strong green (`pass`) as a button means a call**: the way to the interview in the bar, "Pick up" and "Join the call". Nothing else looks like this, so that it stands out on every page. The only other colour in the bar is the yellow cup, which leads to the support page. Its steam moves while you point at it.
 - **A role has the colour of its plate**, through `data-plate="backend"`: strong yellow, blue and green. It is only for the bar and the rack, never for a note.
 - On a note, all pens are dark, in both themes. The class `note` takes care of it.
 - `src/design/styles.test.ts` measures the contrast of every pen on every ground, in both themes. Text needs at least 4.5 to 1.
@@ -86,7 +86,7 @@ Everything here lives in `src/design/`. `styles.css` holds all colours for both 
 
 - Look at the page by day and at night, on 1440, 820 and 390 pixels, and once with "Calm".
 - Nothing scrolls sideways, except the map, long lines of code, and rows of tabs on a phone.
-- The bar at the top has room for three plates, the way to the interview, and the button "Sign in", from 320 pixels on.
+- The bar at the top has room for three plates and the way to the interview from 320 pixels on, for the cup ("Buy me a coffee") from 352, and for the button "Sign in" from 1104.
 - On a call, draw and type yourself while the interviewer talks, on every size.
 - Everything works with the keyboard, and the focus is visible.
 - Colour is never the only sign.

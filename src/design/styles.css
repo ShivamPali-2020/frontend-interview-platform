@@ -267,6 +267,8 @@
 @keyframes sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.4deg) translateY(0.6px); } }
 @keyframes attend { 0%, 70%, 82%, 100% { transform: none; } 74%, 79% { transform: translateY(2.6px); } 76.5% { transform: translateY(0.4px); } }
 @keyframes wave { 50% { transform: scaleY(0.25); } }
+/* Only while you point at the cup in the bar. */
+@keyframes steam { from { opacity: 0; transform: translateY(2.5px); } 45% { opacity: 1; } to { opacity: 0; transform: translateY(-2.5px); } }
 @keyframes nod { 0%, 45%, 100% { transform: none; } 22%, 68% { transform: translateY(4px); } }
 
 /* Somebody is calling: circles spread around the picture. */

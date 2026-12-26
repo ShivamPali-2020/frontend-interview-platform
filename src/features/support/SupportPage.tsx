@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { Arrow, Note, tiltOf } from '@/design/board'
 import { useAccount } from '@/lib/account'
 import { api, type Thanks } from '@/lib/api'
@@ -16,6 +16,12 @@ export default function Support() {
   const [plates, setPlates] = useState<Plate[]>([])
   const [lifted, setLifted] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
+  // The cup in the bar at the top brings its plate along.
+  const [params] = useSearchParams()
+  const brought = PLATES.find(({ name }) => name === params.get('plate'))
+  useEffect(() => {
+    if (brought) change([brought])
+  }, [brought])
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
   }, [hash, messages])
