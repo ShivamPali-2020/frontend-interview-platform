@@ -80,12 +80,14 @@ test('saves every change', async () => {
 }, { stage: 2 })
 
 test('returns to the accepted quantity after a failure', async () => {
-  start(async (id, n) => { if (id === 'm' && n === 2) { await sleep(30); throw new Error('no') } })
+  let refuse
+  start(async (id, n) => { if (id === 'm' && n === 2) await new Promise((_, no) => { refuse = () => no(new Error('no')) }) })
   await press('Add Mug')
   await sleep(20)
   await press('Add Mug')
   expect(quantity('Mug'), 'before the answer').toBe('2')
   await press('Add Lamp')
+  refuse?.()
   expect((await screen.findByRole('alert')).textContent, 'alert').toBe('Could not update Mug')
   expect([quantity('Mug'), quantity('Lamp')], 'quantities').toEqual(['1', '1'])
   await press('Increase Lamp')

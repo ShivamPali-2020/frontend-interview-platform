@@ -84,7 +84,7 @@ test('only digits count, and a new one replaces the old one', async () => {
 
 test('a phone fills in the whole code', async () => {
   const { calls } = start()
-  expect(field(1).autocomplete, 'autocomplete').toBe('one-time-code')
+  expect(field(1).getAttribute('autocomplete'), 'autocomplete').toBe('one-time-code')
   expect([1, 6].map((n) => field(n).inputMode), 'inputmode').toEqual(['numeric', 'numeric'])
   expect(field(1).maxLength === -1 || field(1).maxLength >= 6, 'room for the whole code').toBe(true)
   fireEvent.change(field(1), { target: { value: '428913' } })
@@ -96,7 +96,7 @@ test('a new code can be sent, but not all the time', async () => {
   await user.click(field(1))
   await user.keyboard('42')
   await user.click(screen.getByRole('button', { name: 'Send a new code' }))
-  const button = screen.getByRole('button', { name: 'Send a new code (2)' })
+  const button = await screen.findByRole('button', { name: 'Send a new code (2)' })
   expect(button.disabled, 'disabled').toBe(true)
   expect(digits(), 'fields').toBe('______')
   await waitFor(() => focused(1))

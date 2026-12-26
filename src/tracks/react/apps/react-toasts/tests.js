@@ -64,13 +64,13 @@ test('waits while somebody reads', async () => {
 }, { stage: 2 })
 
 test('shows three, and the others wait', async () => {
-  start(900)
+  start(1500)
   await ship(1, 2, 3, 4)
   expect(shown(), 'messages').toEqual([1, 2, 3].map(sent))
   await sleep(400)
   await click(`Close: ${sent(2)}`)
   expect(shown(), 'after closing one').toEqual([1, 3, 4].map(sent))
-  await sleep(600)
+  await sleep(1250)
   expect(shown(), 'later').toEqual([sent(4)])
 }, { stage: 2 })
 

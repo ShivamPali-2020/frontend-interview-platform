@@ -12,6 +12,8 @@ const check = (name, run, options) => test(name, async () => {
   URL.revokeObjectURL = (url) => void open.delete(url)
   try { await run({ open: () => [...open.values()], made: () => made }) } finally { Object.assign(URL, { createObjectURL, revokeObjectURL }) }
 }, options)
+/** React has drawn everything. Safari needs the longest. */
+const settled = () => sleep(50)
 /** Uploads that end when the check says so. */
 function start() {
   const calls = []
@@ -19,15 +21,15 @@ function start() {
   mount({ 'api.ts': {
     MOST_BYTES: 5000,
     upload: (file, onProgress, signal) => new Promise((resolve, reject) => {
-      calls.push({ name: file.name, onProgress, signal, done: async () => { resolve({ id: `id-${file.name}` }); await sleep(10) }, fail: async () => { reject(new Error('no')); await sleep(10) } })
+      calls.push({ name: file.name, onProgress, signal, done: async () => { resolve({ id: `id-${file.name}` }); await settled() }, fail: async () => { reject(new Error('no')); await settled() } })
       signal.addEventListener('abort', () => reject(signal.reason))
     }),
     sendReport: async (ids) => void reports.push(ids),
   } })
   return { calls, reports }
 }
-const add = async (...files) => { fireEvent.change(screen.getByLabelText('Add photos'), { target: { files } }); await sleep(10) }
-const press = async (name) => { await user.click(screen.getByRole('button', { name })); await sleep(10) }
+const add = async (...files) => { fireEvent.change(screen.getByLabelText('Add photos'), { target: { files } }); await settled() }
+const press = async (name) => { await user.click(screen.getByRole('button', { name })); await settled() }
 const list = () => screen.queryAllByRole('listitem').map((item) => `${item.textContent.match(/[a-z]+\.(jpg|png)/)[0]} ${item.textContent.match(/Waiting|Uploading|Done|Failed/)?.[0]}`)
 const alerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent)
 
@@ -84,7 +86,7 @@ check('the same photo again, after it was removed', async () => {
   await add(photo('a.jpg'))
   await user.click(screen.getByRole('button', { name: 'Remove a.jpg' }))
   fireEvent.change(screen.getByLabelText('Add photos'), { target: { files: [photo('a.jpg'), photo('a.jpg', 1000, 'image/jpeg', 2)] } })
-  await sleep(20)
+  await settled()
   expect([list(), calls.length]).toEqual([['a.jpg Uploading', 'a.jpg Uploading'], 3])
   await calls[1].done()
   expect(list()).toEqual(['a.jpg Done', 'a.jpg Uploading'])
@@ -100,7 +102,7 @@ check('previews are made once, and given back', async ({ open, made }) => {
   await press('Remove a.jpg')
   expect(open(), 'open addresses').toEqual(['b.jpg'])
   start()
-  await sleep(10)
+  await settled()
   expect([open(), calls[1].signal.aborted], 'after leaving the page: open addresses, and b aborted').toEqual([[], true])
 }, { stage: 2 })
 
@@ -108,7 +110,7 @@ check('photos can be dropped', async () => {
   start()
   const files = [photo('a.jpg'), photo('plan.pdf', 10, 'application/pdf')]
   fireEvent(screen.getByLabelText('Drop photos here'), Object.defineProperty(new Event('drop', { bubbles: true, cancelable: true }), 'dataTransfer', { value: { files } }))
-  await sleep(10)
+  await settled()
   expect([list(), alerts()], 'list and alerts').toEqual([['a.jpg Uploading'], ['plan.pdf is not a photo']])
 }, { stage: 2 })
 
