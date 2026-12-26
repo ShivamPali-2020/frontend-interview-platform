@@ -20,13 +20,13 @@ env:
   SITE: https://engineeringgym.com
   DO_NOT_TRACK: 1
 
+# Exact versions everywhere, some as long numbers. `ubuntu-latest` or `v7` could be something else tomorrow.
 jobs:
   check:
     name: Tests and build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
-      # The long number is one exact version. A name like `v7` could lead to other code tomorrow.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm test
@@ -45,7 +45,7 @@ jobs:
     name: Put it online
     needs: check
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     # The key to Cloudflare lies in this environment. GitHub hands it out only to `main`, and only the step that needs it gets it.
     environment:
